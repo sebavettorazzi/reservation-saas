@@ -62,7 +62,8 @@
   color: rgba(217, 231, 223, 0.84);
 }
 
-.panel input {
+.panel input,
+.panel select {
   min-height: 48px;
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -72,7 +73,8 @@
   outline: none;
 }
 
-.panel input:focus {
+.panel input:focus,
+.panel select:focus {
   border-color: rgba(140, 240, 182, 0.45);
   box-shadow: 0 0 0 4px rgba(140, 240, 182, 0.12);
 }
@@ -97,4 +99,53 @@
   border-radius: 16px;
   color: #fecaca;
   background: rgba(185, 28, 28, 0.2);
+}
+
+.panel select option {
+  color: #fff;
+  background: #0e1713;
+}
+
+.hint {
+  color: rgba(217, 231, 223, 0.56);
+  font-size: 12px;
+}
+
+.panel > p.switch {
+  color: rgba(217, 231, 223, 0.72);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: center;
+  text-transform: none;
+}
+
+.switch a {
+  color: #8cf0b6;
+  font-weight: 700;
+}
+
+.success {
+  padding: 12px;
+  border-radius: 16px;
+  color: #bbf7d0;
+  background: rgba(21, 128, 61, 0.2);
+}
+
+.note {
+  margin: 0;
+  color: rgba(217, 231, 223, 0.7);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.link {
+  justify-self: center;
+  color: #9be7c3;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
 }
