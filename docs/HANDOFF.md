@@ -6,13 +6,13 @@ Estado revisado el 4 de diciembre de 2026. Proyecto personal pensado para conver
 - [README](../README.md)
 - [Guía de deploy](DEPLOY.md)
 
-> **Actualización (4 de diciembre de 2026).** Hay tres pull requests abiertos que avanzan parte del paso 4 de [Orden para retomar](#orden-para-retomar) y la calidad del repo. Todavía no están mergeados en `main`:
+> **Actualización (4 de diciembre de 2026).** Después de escribir este traspaso se mergearon en `main` tres pull requests que avanzan parte del paso 4 de [Orden para retomar](#orden-para-retomar) y la calidad del repo:
 >
-> - [PR 1: Fix lint errors and add CI workflow](https://github.com/sebavettorazzi/reservation-saas/pull/1). Corrige errores de lint y agrega un workflow de CI.
-> - [PR 2: Add business signup flow](https://github.com/sebavettorazzi/reservation-saas/pull/2). Alta de negocios y administradores sin depender de datos semilla.
-> - [PR 3: Add admin password recovery](https://github.com/sebavettorazzi/reservation-saas/pull/3). Recuperación de contraseña del administrador por enlace de correo. En producción el envío de correos todavía no tiene proveedor real.
+> - [PR 1: Fix lint errors and add CI workflow](https://github.com/sebavettorazzi/reservation-saas/pull/1). Corrige errores de lint y agrega un workflow de CI (`.github/workflows/ci.yml`) con lint, chequeo de tipos y build.
+> - [PR 2: Add business signup flow](https://github.com/sebavettorazzi/reservation-saas/pull/2). Alta de negocios y administradores sin depender de datos semilla (`/admin/signup`).
+> - [PR 3: Add admin password recovery](https://github.com/sebavettorazzi/reservation-saas/pull/3). Recuperación de contraseña del administrador por enlace de correo (`/admin/forgot-password` y `/admin/reset-password`). En producción el envío de correos todavía no tiene proveedor real.
 >
-> Del paso 4 siguen pendientes el cambio de contraseña desde el panel, los roles, las suscripciones y pagos y WhatsApp real. Al mergear estos PR, actualizar esta nota.
+> Del paso 4 siguen pendientes el cambio de contraseña desde el panel, los roles, las suscripciones y pagos y WhatsApp real. El PR 3 agrega una migración (`password_reset_tokens`): correr `npm run db:migrate` en local al retomar.
 
 ## Producto y decisiones acordadas
 
@@ -72,4 +72,4 @@ Estado revisado el 4 de diciembre de 2026. Proyecto personal pensado para conver
 1. **Recuperar el entorno y probar la versión actual.** Levantar Postgres y Next con Node 22. Probar login y redirección, reserva pública en móvil, agenda, configuración y rangos de fechas desde el navegador. Ejecutar `npm run check`, `npm run build` y `npm run smoke` apuntando al puerto efectivo. Revisar el diff local y decidir el destino de las imágenes generadas.
 2. **Cerrar el piloto.** Agregar o verificar la vista de horarios libres desde Agenda. Probar Base y Premium con cuentas separadas, con horarios y precios reales en pesos. Revisar el UX del rango al editar ambas fechas y al navegar entre pestañas. Verificar consistencia entre el precio histórico de Estadísticas y el importe estimado de Agenda, que actualmente toma el precio del servicio.
 3. **Preparar una demo online.** La [guía de deploy](DEPLOY.md) ya cubre Railway, Render o VPS, PostgreSQL, secretos, migraciones con `npm run db:deploy` y pruebas después de publicar. El usuario prefirió esperar para pagar infraestructura hasta poder aprovecharla. No hay confirmación de un despliegue público funcionando.
-4. **Completar el SaaS comercial.** Crear negocios y administradores sin depender de datos semilla, incorporar cambio y recuperación de contraseña, definir roles si habrá varios administradores y gestionar suscripciones y pagos. Para WhatsApp faltan proveedor, ejecución programada, confirmación entrante y reglas para reintentos, cancelaciones y falta de respuesta. Antes del lanzamiento real, probar estos flujos en un entorno de ensayo con datos ficticios. Ver la nota de actualización al inicio: los PR 2 y 3 cubren el alta de negocios y la recuperación de contraseña.
+4. **Completar el SaaS comercial.** Crear negocios y administradores sin depender de datos semilla, incorporar cambio y recuperación de contraseña, definir roles si habrá varios administradores y gestionar suscripciones y pagos. Para WhatsApp faltan proveedor, ejecución programada, confirmación entrante y reglas para reintentos, cancelaciones y falta de respuesta. Antes del lanzamiento real, probar estos flujos en un entorno de ensayo con datos ficticios. Ver la nota de actualización al inicio: el alta de negocios y la recuperación de contraseña ya están en `main` (PR 2 y 3).
