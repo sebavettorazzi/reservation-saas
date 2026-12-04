@@ -57,6 +57,8 @@ Admin demo:
 - Email: `dosdeabril@test.com`
 - Password: `test1234`
 
+Alta de negocio nuevo: [http://localhost:3000/admin/signup](http://localhost:3000/admin/signup) crea el negocio (plan BASE) y su primer admin, inicia sesión y redirige al panel. API: `POST /api/auth/signup`.
+
 ## Comandos
 
 | Comando | Uso |
