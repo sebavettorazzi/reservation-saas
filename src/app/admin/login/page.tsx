@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./page.module.css";
 
@@ -56,6 +57,9 @@ export default function AdminLoginPage() {
         <button type="submit" disabled={loading}>
           {loading ? "Ingresando..." : "Ingresar"}
         </button>
+        <Link className={styles.link} href="/admin/forgot-password">
+          ¿Olvidaste tu contraseña?
+        </Link>
       </form>
     </main>
   );
