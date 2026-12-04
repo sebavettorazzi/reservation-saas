@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
-
 require("dotenv/config");
 
 const { randomBytes, scryptSync } = require("node:crypto");
