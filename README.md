@@ -2,6 +2,8 @@
 
 Sistema multi-tenant de reservas construido con Next.js, TypeScript, Prisma y PostgreSQL. Se ejecuta igual desde macOS y Windows, incluida la terminal integrada de VS Code.
 
+Para el estado del proyecto, las decisiones de producto y el orden de trabajo pendiente, ver el traspaso en [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 ## Requisitos
 
 - Node.js 22. La version esta declarada en `.nvmrc` y `.node-version`.
