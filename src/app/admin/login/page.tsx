@@ -60,6 +60,9 @@ export default function AdminLoginPage() {
         <p className={styles.switch}>
           ¿Todavía no tenés cuenta? <Link href="/admin/signup">Crear negocio</Link>
         </p>
+        <Link className={styles.link} href="/admin/forgot-password">
+          ¿Olvidaste tu contraseña?
+        </Link>
       </form>
     </main>
   );

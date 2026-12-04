@@ -124,3 +124,28 @@
   color: #8cf0b6;
   font-weight: 700;
 }
+
+.success {
+  padding: 12px;
+  border-radius: 16px;
+  color: #bbf7d0;
+  background: rgba(21, 128, 61, 0.2);
+}
+
+.note {
+  margin: 0;
+  color: rgba(217, 231, 223, 0.7);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.link {
+  justify-self: center;
+  color: #9be7c3;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
