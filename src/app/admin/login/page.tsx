@@ -57,6 +57,9 @@ export default function AdminLoginPage() {
         <button type="submit" disabled={loading}>
           {loading ? "Ingresando..." : "Ingresar"}
         </button>
+        <p className={styles.switch}>
+          ¿Todavía no tenés cuenta? <Link href="/admin/signup">Crear negocio</Link>
+        </p>
         <Link className={styles.link} href="/admin/forgot-password">
           ¿Olvidaste tu contraseña?
         </Link>

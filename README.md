@@ -57,6 +57,8 @@ Admin demo:
 - Email: `dosdeabril@test.com`
 - Password: `test1234`
 
+Alta de negocio nuevo: [http://localhost:3000/admin/signup](http://localhost:3000/admin/signup) crea el negocio (plan BASE) y su primer admin, inicia sesión y redirige al panel. API: `POST /api/auth/signup`.
+
 Recuperar contraseña: desde el login, "¿Olvidaste tu contraseña?". En desarrollo el email no se envia: el enlace aparece en la terminal de `npm run dev`, en las lineas que empiezan con `[email]`.
 
 ## Comandos

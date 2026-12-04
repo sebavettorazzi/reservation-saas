@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
           <div className={styles.success}>{message}</div>
         ) : (
           <>
-            <p className={styles.hint}>
+            <p className={styles.note}>
               Ingresá el email de tu cuenta y te enviamos un enlace para elegir una contraseña nueva.
             </p>
             <label>
