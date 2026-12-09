@@ -15,10 +15,20 @@ export async function GET(_req: Request, context: Context) {
   const courts = await prisma.staff.findMany({
     where: { businessId: business.id },
     orderBy: { name: "asc" },
-    include: { schedules: { orderBy: { weekday: "asc" } } },
+    include: {
+      schedules: { orderBy: { weekday: "asc" } },
+      services: { select: { service: { select: { duration: true } } } },
+    },
   });
 
-  return NextResponse.json(courts);
+  // Para cada cancha se informa la duración más corta de sus servicios, así el
+  // panel puede mostrar a qué hora arranca el último turno.
+  return NextResponse.json(
+    courts.map(({ services, ...court }) => ({
+      ...court,
+      minDuration: services.length > 0 ? Math.min(...services.map(({ service }) => service.duration)) : null,
+    }))
+  );
 }
 
 export async function PATCH(req: Request, context: Context) {

@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma";
+import { resolveDayHours } from "./court-hours";
 
 type Slot = {
   start: Date;
@@ -71,13 +72,17 @@ export async function getAvailableSlots(
 ): Promise<Slot[]> {
   const parts = getArgentinaDateParts(date);
   const weekday = getWeekday(parts);
+  const dbDate = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
   const service = await prisma.service.findFirst({
     where: { id: serviceId, businessId },
     include: {
       staff: {
         include: {
           staff: {
-            include: { schedules: { where: { weekday } } },
+            include: {
+              schedules: { where: { weekday } },
+              scheduleExceptions: { where: { date: dbDate } },
+            },
           },
         },
       },
@@ -101,16 +106,17 @@ export async function getAvailableSlots(
 
   for (const staffService of service.staff) {
     const staff = staffService.staff;
-    const schedule = staff.schedules[0];
+    // Una excepción por fecha reemplaza el horario semanal de ese día.
+    const hours = resolveDayHours(staff.schedules[0], staff.scheduleExceptions[0]);
 
-    if (!schedule?.isOpen) {
+    if (!hours) {
       continue;
     }
 
     for (
-      let minute = schedule.startMinute;
-      minute + service.duration <= schedule.endMinute;
-      minute += schedule.slotInterval
+      let minute = hours.startMinute;
+      minute + service.duration <= hours.endMinute;
+      minute += hours.slotInterval
     ) {
       const slot = {
         start: argentinaDateAt(parts, minute),

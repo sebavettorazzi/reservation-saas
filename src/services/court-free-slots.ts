@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma";
 import { getAvailableSlots } from "./availability-engine";
+import { resolveDayHours, toDbDate } from "./court-hours";
 
 export type CourtFreeSlot = {
   start: string;
@@ -13,6 +14,11 @@ export type CourtFreeSlots = {
   staffId: string;
   name: string;
   slots: CourtFreeSlot[];
+  /** Horario de ese día (apertura y cierre en minutos), o null si la cancha está cerrada. */
+  hours: { startMinute: number; endMinute: number } | null;
+  /** Hay una excepción por fecha que reemplaza el horario semanal. */
+  special: boolean;
+  note: string | null;
 };
 
 /**
@@ -32,7 +38,12 @@ export async function listCourtFreeSlots(
     prisma.staff.findMany({
       where: { businessId },
       orderBy: { name: "asc" },
-      select: { id: true, name: true },
+      select: {
+        id: true,
+        name: true,
+        schedules: { where: { weekday: toDbDate(date).getUTCDay() } },
+        scheduleExceptions: { where: { date: toDbDate(date) } },
+      },
     }),
     prisma.service.findMany({
       where: { businessId },
@@ -75,11 +86,19 @@ export async function listCourtFreeSlots(
     }
   }
 
-  return courts.map((court) => ({
-    staffId: court.id,
-    name: court.name,
-    slots: Array.from(slotsByCourt.get(court.id)?.values() ?? []).sort((left, right) =>
-      left.start.localeCompare(right.start)
-    ),
-  }));
+  return courts.map((court) => {
+    const exception = court.scheduleExceptions[0] ?? null;
+    const hours = resolveDayHours(court.schedules[0], exception);
+
+    return {
+      staffId: court.id,
+      name: court.name,
+      hours: hours && { startMinute: hours.startMinute, endMinute: hours.endMinute },
+      special: exception !== null,
+      note: exception?.note ?? null,
+      slots: Array.from(slotsByCourt.get(court.id)?.values() ?? []).sort((left, right) =>
+        left.start.localeCompare(right.start)
+      ),
+    };
+  });
 }

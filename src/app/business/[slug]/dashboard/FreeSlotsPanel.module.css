@@ -38,8 +38,23 @@
 }
 
 .courtName {
+  display: grid;
+  gap: 2px;
   padding-top: 6px;
   font-weight: 600;
+}
+
+.courtName small {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.special {
+  color: #7dd3fc;
+}
+
+.closed {
+  color: #fca5a5;
 }
 
 .slotList {

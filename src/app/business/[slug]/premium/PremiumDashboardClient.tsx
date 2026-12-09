@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import BusinessDashboardClient from "../dashboard/BusinessDashboardClient";
+import BusinessDashboardClient, { type DashboardTab } from "../dashboard/BusinessDashboardClient";
 import styles from "./page.module.css";
 
 type PremiumMetric = {
@@ -95,7 +95,7 @@ type ExpenseForm = {
   expenseDate: string;
   notes: string;
 };
-type PremiumTab = "appointments" | "settings" | "analytics" | "finances";
+type PremiumTab = DashboardTab | "analytics" | "finances";
 
 const EMPTY_EXPENSE_FORM: ExpenseForm = {
   title: "",
@@ -724,6 +724,14 @@ export default function PremiumDashboardClient({ slug }: { slug: string }) {
           onClick={() => setActiveTab("appointments")}
         >
           Agenda
+        </button>
+        <button
+          type="button"
+          aria-current={activeTab === "hours" ? "page" : undefined}
+          className={activeTab === "hours" ? styles.dashboardTabActive : styles.dashboardTab}
+          onClick={() => setActiveTab("hours")}
+        >
+          Horarios
         </button>
         <button
           type="button"

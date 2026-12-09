@@ -30,6 +30,16 @@ function buildUtcDate(daysFromToday: number, hour: number, minute = 0) {
   );
 }
 
+/** Próximo día abierto del complejo (lunes a sábado), contando desde hoy. */
+function nextOpenDayOffset() {
+  return new Date().getUTCDay() === 0 ? 1 : 0;
+}
+
+/** Fecha en horario argentino (UTC-3) a partir de hoy. */
+function buildArgentinaDate(daysFromToday: number, hour: number, minute = 0) {
+  return buildUtcDate(daysFromToday, hour + 3, minute);
+}
+
 async function resetBusinessData(businessId: string) {
   const services = await prisma.service.findMany({
     where: { businessId },
@@ -285,16 +295,19 @@ async function seedSportsComplex() {
     }),
   ]);
 
+  // Horario base real: lunes a viernes de 18 a 24 (último turno 23:00),
+  // sábado de 15 a 24 (último turno 23:00) y domingo cerrado. Turnos de 1 hora.
+  // El administrador lo cambia desde el panel, sección Horarios.
   await prisma.courtSchedule.createMany({
     data: courts.flatMap((court) =>
       Array.from({ length: 7 }, (_, weekday) => ({
         id: randomUUID(),
         staffId: court.id,
         weekday,
-        startMinute: 9 * 60,
-        endMinute: 23 * 60,
-        slotInterval: 30,
-        isOpen: true,
+        startMinute: weekday === 6 ? 15 * 60 : 18 * 60,
+        endMinute: 24 * 60,
+        slotInterval: 60,
+        isOpen: weekday !== 0,
       }))
     ),
   });
@@ -372,6 +385,8 @@ async function seedSportsComplex() {
     }),
   ]);
 
+  const openDay = nextOpenDayOffset();
+
   await prisma.appointment.createMany({
     data: [
       {
@@ -380,8 +395,8 @@ async function seedSportsComplex() {
         serviceId: services[0].id,
         customerId: customers[0].id,
         staffId: courts[0].id,
-        startTime: buildUtcDate(0, 18, 0),
-        endTime: buildUtcDate(0, 19, 0),
+        startTime: buildArgentinaDate(openDay, 19, 0),
+        endTime: buildArgentinaDate(openDay, 20, 0),
         status: "CONFIRMED",
         priceSnapshot: services[0].price,
       },
@@ -391,8 +406,8 @@ async function seedSportsComplex() {
         serviceId: services[1].id,
         customerId: customers[1].id,
         staffId: courts[1].id,
-        startTime: buildUtcDate(0, 19, 0),
-        endTime: buildUtcDate(0, 20, 0),
+        startTime: buildArgentinaDate(openDay, 20, 0),
+        endTime: buildArgentinaDate(openDay, 21, 0),
         status: "CONFIRMED",
         priceSnapshot: services[1].price,
       },
@@ -402,8 +417,8 @@ async function seedSportsComplex() {
         serviceId: services[1].id,
         customerId: customers[2].id,
         staffId: courts[2].id,
-        startTime: buildUtcDate(0, 20, 30),
-        endTime: buildUtcDate(0, 21, 30),
+        startTime: buildArgentinaDate(openDay, 21, 0),
+        endTime: buildArgentinaDate(openDay, 22, 0),
         status: "CONFIRMED",
         priceSnapshot: services[1].price,
       },
