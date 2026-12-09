@@ -15,7 +15,29 @@ type CourtFreeSlots = {
   staffId: string;
   name: string;
   slots: FreeSlot[];
+  hours: { startMinute: number; endMinute: number } | null;
+  special: boolean;
+  note: string | null;
 };
+
+function formatMinutes(minutes: number) {
+  return `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** Aviso cuando el día no sigue el horario semanal: cerrada u horario especial. */
+function dayNotice(court: CourtFreeSlots) {
+  const note = court.note ? ` · ${court.note}` : "";
+
+  if (!court.hours) {
+    return `Cerrada${note}`;
+  }
+
+  if (court.special) {
+    return `Horario especial ${formatMinutes(court.hours.startMinute)} a ${formatMinutes(court.hours.endMinute)}${note}`;
+  }
+
+  return null;
+}
 
 function formatTime(value: string) {
   return new Date(value).toLocaleTimeString("es-AR", {
@@ -87,8 +109,13 @@ export default function FreeSlotsPanel({
         <div className={styles.courtList}>
           {visibleCourts.map((court) => (
             <div key={court.staffId} className={styles.courtRow}>
-              <span className={styles.courtName}>{court.name}</span>
-              {court.slots.length > 0 ? (
+              <span className={styles.courtName}>
+                {court.name}
+                {dayNotice(court) && <small className={court.hours ? styles.special : styles.closed}>{dayNotice(court)}</small>}
+              </span>
+              {!court.hours ? (
+                <span className={styles.muted}>Sin turnos: la cancha no abre este día</span>
+              ) : court.slots.length > 0 ? (
                 <div className={styles.slotList}>
                   {court.slots.map((slot) => (
                     <span

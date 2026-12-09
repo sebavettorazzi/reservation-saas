@@ -78,6 +78,7 @@ model Staff {
   business     Business      @relation(fields: [businessId], references: [id])
   appointments Appointment[]
   schedules    CourtSchedule[]
+  scheduleExceptions CourtScheduleException[]
 
   services StaffService[]
 }
@@ -173,6 +174,25 @@ model CourtSchedule {
 
   @@unique([staffId, weekday])
   @@index([staffId, weekday])
+}
+
+/// Excepción de horario para una cancha en una fecha puntual (horario argentino).
+/// Reemplaza el horario semanal de ese día: cierra la cancha o cambia la
+/// apertura y el cierre.
+model CourtScheduleException {
+  id          String   @id @default(uuid())
+  staffId     String
+  date        DateTime @db.Date
+  isOpen      Boolean  @default(false)
+  startMinute Int?
+  endMinute   Int?
+  note        String?
+  createdAt   DateTime @default(now())
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, date])
+  @@index([date])
 }
 
 model Session {

@@ -4,25 +4,20 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import styles from "./page.module.css";
 import FreeSlotsPanel from "./FreeSlotsPanel";
+import CourtHoursPanel from "./CourtHoursPanel";
 
 type StaffMember = {
   id: string;
   name: string;
 };
 
-type CourtSchedule = {
-  id: string;
-  weekday: number;
-  startMinute: number;
-  endMinute: number;
-  slotInterval: number;
-  isOpen: boolean;
+export type DashboardTab = "appointments" | "hours" | "settings";
+
+const TAB_COPY: Record<DashboardTab, { title: string; lead: string }> = {
+  appointments: { title: "Agenda", lead: "Tus reservas y pendientes, en un solo lugar." },
+  hours: { title: "Horarios", lead: "Horario semanal y días especiales de tus canchas." },
+  settings: { title: "Configuración", lead: "Administrá los precios de tus canchas." },
 };
-
-type Court = StaffMember & { schedules: CourtSchedule[] };
-type DashboardTab = "appointments" | "settings";
-
-const WEEKDAYS = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
 const STATUS_LABELS = {
   PENDING: "Pendiente",
   CONFIRMED: "Confirmado",
@@ -126,15 +121,6 @@ function addDays(value: string, days: number) {
   });
 }
 
-function toTimeInput(minutes: number) {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-}
-
-function fromTimeInput(value: string) {
-  const [hour, minute] = value.split(":").map(Number);
-  return hour * 60 + minute;
-}
-
 export default function BusinessDashboardClient({
   slug,
   activeTab: controlledTab,
@@ -159,7 +145,6 @@ export default function BusinessDashboardClient({
   }
   const [business, setBusiness] = useState<BusinessDetail | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [courts, setCourts] = useState<Court[]>([]);
   const [selectedDate, setSelectedDate] = useState(toInputDate(new Date()));
   const [statusFilter, setStatusFilter] = useState<AppointmentStatusFilter>("ACTIVE");
   const [courtFilter, setCourtFilter] = useState("ALL");
@@ -169,7 +154,6 @@ export default function BusinessDashboardClient({
   const [serviceFeedback, setServiceFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
-  const [savingCourtId, setSavingCourtId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -235,12 +219,6 @@ export default function BusinessDashboardClient({
     loadAppointments();
   }, [selectedDate, slug]);
 
-  useEffect(() => {
-    fetch(`/api/businesses/slug/${encodeURIComponent(slug)}/schedules`)
-      .then((response) => response.ok ? response.json() : Promise.reject())
-      .then(setCourts)
-      .catch(() => setError("No se pudieron cargar los horarios de las canchas."));
-  }, [slug]);
 
   const activeAppointments = useMemo(
     () => appointments.filter((appointment) => appointment.status !== "CANCELLED"),
@@ -357,37 +335,6 @@ export default function BusinessDashboardClient({
     }
   }
 
-  function updateSchedule(staffId: string, weekday: number, patch: Partial<CourtSchedule>) {
-    setCourts((current) => current.map((court) => court.id !== staffId ? court : {
-      ...court,
-      schedules: court.schedules.map((schedule) => schedule.weekday === weekday ? { ...schedule, ...patch } : schedule),
-    }));
-  }
-
-  async function saveCourtSchedules(court: Court) {
-    try {
-      setSavingCourtId(court.id);
-      const response = await fetch(`/api/businesses/slug/${encodeURIComponent(slug)}/schedules`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ schedules: court.schedules.map((schedule) => ({
-          staffId: court.id,
-          weekday: schedule.weekday,
-          startMinute: schedule.startMinute,
-          endMinute: schedule.endMinute,
-          slotInterval: schedule.slotInterval,
-          isOpen: schedule.isOpen,
-        })) }),
-      });
-      if (!response.ok) throw new Error();
-      setServiceFeedback(`Horarios de ${court.name} actualizados.`);
-    } catch {
-      setServiceFeedback("No se pudieron guardar los horarios.");
-    } finally {
-      setSavingCourtId(null);
-    }
-  }
-
   async function updateAppointmentStatus(appointmentId: string, status: "CONFIRMED" | "CANCELLED") {
     const response = await fetch(`/api/businesses/slug/${encodeURIComponent(slug)}/appointments/${appointmentId}`, {
       method: "PATCH",
@@ -426,10 +373,8 @@ export default function BusinessDashboardClient({
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>{business.name}</p>
-          <h1>{activeTab === "appointments" ? "Agenda" : "Configuración"}</h1>
-          <p className={styles.lead}>
-            {activeTab === "appointments" ? "Tus reservas y pendientes, en un solo lugar." : "Administrá los precios y horarios de tus canchas."}
-          </p>
+          <h1>{TAB_COPY[activeTab].title}</h1>
+          <p className={styles.lead}>{TAB_COPY[activeTab].lead}</p>
         </div>
 
         <div className={styles.heroActions}>
@@ -450,6 +395,14 @@ export default function BusinessDashboardClient({
         </button>
         <button
           type="button"
+          aria-current={activeTab === "hours" ? "page" : undefined}
+          className={activeTab === "hours" ? styles.tabActive : styles.tab}
+          onClick={() => selectTab("hours")}
+        >
+          Horarios
+        </button>
+        <button
+          type="button"
           aria-current={activeTab === "settings" ? "page" : undefined}
           className={activeTab === "settings" ? styles.tabActive : styles.tab}
           onClick={() => selectTab("settings")}
@@ -458,7 +411,9 @@ export default function BusinessDashboardClient({
         </button>
       </nav>}
 
-      <main className={`${styles.layout} ${activeTab === "appointments" ? styles.appointmentsLayout : styles.settingsLayout}`}>
+      {activeTab === "hours" && <main className={styles.hoursLayout}><CourtHoursPanel slug={slug} /></main>}
+
+      {activeTab !== "hours" && <main className={`${styles.layout} ${activeTab === "appointments" ? styles.appointmentsLayout : styles.settingsLayout}`}>
         {activeTab === "appointments" && <section className={styles.mainPanel}>
           <div className={styles.panelHeader}>
             <div>
@@ -652,25 +607,8 @@ export default function BusinessDashboardClient({
               ))}
             </div>
           </div>
-          <div className={styles.sideCard}>
-            <div className={styles.panelHeader}><div><p className={styles.panelEyebrow}>Horarios</p><h2>Canchas</h2></div></div>
-            {courts.map((court) => (
-              <div key={court.id} className={styles.serviceEditorCard}>
-                <div className={styles.serviceEditorHeader}><strong>{court.name}</strong></div>
-                {court.schedules.map((schedule) => (
-                  <div key={schedule.weekday} className={styles.scheduleRow}>
-                    <span>{WEEKDAYS[schedule.weekday]}</span>
-                    <input type="checkbox" checked={schedule.isOpen} onChange={(event) => updateSchedule(court.id, schedule.weekday, { isOpen: event.target.checked })} />
-                    <input type="time" value={toTimeInput(schedule.startMinute)} disabled={!schedule.isOpen} onChange={(event) => updateSchedule(court.id, schedule.weekday, { startMinute: fromTimeInput(event.target.value) })} />
-                    <input type="time" value={toTimeInput(schedule.endMinute)} disabled={!schedule.isOpen} onChange={(event) => updateSchedule(court.id, schedule.weekday, { endMinute: fromTimeInput(event.target.value) })} />
-                  </div>
-                ))}
-                <button type="button" className={styles.saveButton} disabled={savingCourtId === court.id} onClick={() => saveCourtSchedules(court)}>{savingCourtId === court.id ? "Guardando..." : "Guardar horarios"}</button>
-              </div>
-            ))}
-          </div>
         </aside>}
-      </main>
+      </main>}
     </div>
   );
 }

@@ -300,8 +300,8 @@ async function main() {
     existingAppointments.map((appointment) => `${appointment.staffId}:${appointment.startTime.toISOString()}`)
   );
   const appointments = [];
-  const weekdayHours = [18, 19, 20, 21, 22];
-  const saturdayHours = [10, 11, 12, 16, 17, 18, 19];
+  const weekdayHours = [18, 19, 20, 21, 22, 23];
+  const saturdayHours = [15, 16, 17, 18, 19, 20, 21, 22, 23];
 
   for (let cursor = startDate; cursor <= endDate; cursor = addDays(cursor, 1)) {
     const dateKey = argentinaDateKey(cursor);

@@ -166,10 +166,15 @@
   gap: 20px;
 }
 
+.hoursLayout {
+  max-width: 1320px;
+  margin: 20px auto 0;
+}
+
 .tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(120px, 1fr));
-  width: min(360px, 100%);
+  grid-template-columns: repeat(3, minmax(110px, 1fr));
+  width: min(480px, 100%);
   gap: 4px;
   margin: 16px auto 0;
   padding: 4px;

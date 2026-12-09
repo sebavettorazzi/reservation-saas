@@ -14,6 +14,8 @@ Estado revisado el 4 de diciembre de 2026. Proyecto personal pensado para conver
 >
 > Del paso 4 siguen pendientes el cambio de contraseña desde el panel, los roles, las suscripciones y pagos y WhatsApp real. El PR 3 agrega una migración (`password_reset_tokens`): correr `npm run db:migrate` en local al retomar.
 
+> **Horarios flexibles (9 de diciembre de 2026).** El panel tiene una pestaña **Horarios** separada de Configuración, con el horario semanal (para todas las canchas o una sola, con intervalo de turnos) y **días especiales** por fecha: cerrar un día o cambiar la apertura y el cierre, para todas las canchas o una. Se guardan en `CourtScheduleException` y los respetan la reserva pública, la validación al reservar y los turnos libres de la Agenda, que además avisa si la cancha está cerrada o con horario especial. Las reservas ya tomadas no se cancelan solas: al guardar un día especial se avisa cuántas quedan fuera de horario. El cierre se carga como hora de cierre (24:00 = medianoche) y el panel muestra el último turno resultante. Horario base de 2 de Abril: lunes a viernes 18 a 24 (último turno 23:00), sábado 15 a 24 (último turno 23:00), domingo cerrado, turnos de 1 hora. La migración `court_schedule_exceptions` lo aplica a la base existente.
+
 ## Producto y decisiones acordadas
 
 - **Plan Base.** Reservas públicas y panel para administrar turnos, cambiar precios y configurar horarios por cancha. Ver turnos libres desde el panel también forma parte del alcance acordado. La disponibilidad ya se calcula en el flujo público. Queda por verificar y completar su consulta desde el panel interno.
