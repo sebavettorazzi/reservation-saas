@@ -66,7 +66,8 @@ function staffIsBusy(
 export async function getAvailableSlots(
   businessId: string,
   serviceId: string,
-  date: Date | string
+  date: Date | string,
+  now: Date = new Date()
 ): Promise<Slot[]> {
   const parts = getArgentinaDateParts(date);
   const weekday = getWeekday(parts);
@@ -116,7 +117,8 @@ export async function getAvailableSlots(
         end: argentinaDateAt(parts, minute + service.duration),
       };
 
-      if (staffIsBusy(staff.id, slot, appointments)) {
+      // Un turno que ya empezó no se puede reservar.
+      if (slot.start <= now || staffIsBusy(staff.id, slot, appointments)) {
         continue;
       }
 

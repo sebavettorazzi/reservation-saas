@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import styles from "./page.module.css";
+import FreeSlotsPanel from "./FreeSlotsPanel";
 
 type StaffMember = {
   id: string;
@@ -62,6 +63,8 @@ type Appointment = {
   startTime: string;
   endTime: string;
   status: "PENDING" | "CONFIRMED" | "CANCELLED";
+  /** Precio guardado al reservar: es el que usan Estadísticas y Finanzas. */
+  priceSnapshot: number;
   customer: {
     id: string;
     name: string;
@@ -269,7 +272,7 @@ export default function BusinessDashboardClient({
     () =>
       appointments.reduce(
         (total, appointment) =>
-          appointment.status === "CONFIRMED" ? total + appointment.service.price : total,
+          appointment.status === "CONFIRMED" ? total + appointment.priceSnapshot : total,
         0
       ),
     [appointments]
@@ -539,6 +542,13 @@ export default function BusinessDashboardClient({
             {loadingAppointments ? "Actualizando reservas…" : `${filteredAppointments.length} ${filteredAppointments.length === 1 ? "reserva" : "reservas"} en esta vista`}
           </p>
 
+          <FreeSlotsPanel
+            slug={slug}
+            date={selectedDate}
+            courtFilter={courtFilter}
+            refreshKey={appointments.map((appointment) => `${appointment.id}:${appointment.status}`).join(",")}
+          />
+
           <div className={styles.reservationList}>
             {filteredAppointments.length > 0 ? (
               filteredAppointments.map((appointment) => (
@@ -568,7 +578,7 @@ export default function BusinessDashboardClient({
                           appointment.customer.email ??
                           "Sin contacto"}
                       </span>
-                      <span>{formatCurrency(appointment.service.price)}</span>
+                      <span>{formatCurrency(appointment.priceSnapshot)}</span>
                     </div>
                   </div>
 
