@@ -1,6 +1,25 @@
 # Deploy de Reservation SaaS
 
-Esta guia deja el proyecto listo para publicar en Railway, Render, un VPS o cualquier hosting que ejecute Next.js con Node y PostgreSQL.
+La opción recomendada es **Render** con el Blueprint `render.yaml` del repo: crea la app Next.js, un PostgreSQL 16 gestionado con backups y el cron de WhatsApp en un solo paso. Más abajo quedan las notas para Railway o un VPS.
+
+## Render paso a paso
+
+Costo estimado: web Starter US$7 + Postgres basic-256mb US$6 + 1 GB de disco US$0,30 + cron cada 5 minutos (menos de US$1) ≈ **US$14 por mes**. Postgres pago incluye recuperación a un punto en el tiempo de los últimos 3 días.
+
+1. Crear cuenta en [render.com](https://render.com) con GitHub y cargar una tarjeta (plan Hobby del workspace, sin costo fijo).
+2. Autorizar a Render a leer el repo `reservation-saas`.
+3. New > **Blueprint** > elegir el repo. Render lee `render.yaml` y pide los valores marcados como `sync: false`:
+   - `NEXT_PUBLIC_APP_URL` y `APP_URL` (cron): la URL que va a tener la app, por ejemplo `https://reservation-saas.onrender.com` (el nombre definitivo se ve en el panel; si cambia, actualizarlo y redeployar).
+   - Las de WhatsApp se pueden dejar vacías al principio: la app arranca en modo simulado.
+4. Aplicar. El primer deploy corre `npm ci`, `prisma generate`, `next build`, aplica migraciones (`npm run db:deploy`) y arranca. `/api/health` tiene que responder `{"status":"ok"}`.
+5. **Cargar el complejo.** Para el piloto, desde la pestaña Shell del servicio web:
+   1. En Environment, agregar `DEMO_ADMIN_EMAIL` (tu email de admin) y `DEMO_ADMIN_PASSWORD` (una contraseña larga y nueva). Lo mismo con `DEMO_SALON_EMAIL` y `DEMO_SALON_PASSWORD`, que el seed también usa.
+   2. En Shell: `SEED_CONFIRM_RESET=yes npm run db:seed`. Crea 2 de Abril (Premium) con canchas, horarios y algunos datos de ejemplo que se pueden cancelar desde la Agenda. **Correrlo una sola vez:** vuelve a borrar los turnos y clientes del complejo, por eso pide la confirmación.
+   3. Revisar precios y horarios reales desde el panel.
+6. Probar: `SMOKE_BASE_URL=https://TU-APP SMOKE_ADMIN_EMAIL=... SMOKE_ADMIN_PASSWORD=... npm run smoke` desde tu máquina (la contraseña se puede leer con `read -s` para que no quede en el historial).
+7. WhatsApp real: seguir [WHATSAPP.md](WHATSAPP.md).
+
+Dominio propio (opcional): Settings > Custom Domains en el servicio web, y un registro CNAME en el proveedor del dominio. Render emite el certificado HTTPS solo. Después actualizar `NEXT_PUBLIC_APP_URL`, `APP_URL` y la URL del webhook en Meta.
 
 ## Requisitos de produccion
 
@@ -19,6 +38,9 @@ Crear las variables en el panel del hosting. No subir secretos reales al reposit
 | `DATABASE_URL` | Conexion PostgreSQL de produccion. |
 | `NEXT_PUBLIC_APP_URL` | URL publica de la app. Obligatoria para los enlaces de recuperacion de contraseña. |
 | `EMAIL_PROVIDER` | Envio de emails. `console` los imprime en el log (solo para desarrollo). Sin valor, en produccion no se envian emails. |
+| `SIGNUP_ENABLED` | `true` abre `/admin/signup` en producción. Por defecto está cerrado. |
+| `CRON_SECRET` | Secreto del cron que llama a `POST /api/cron/notifications`. |
+| `WHATSAPP_*` | Envío real de WhatsApp. Ver [WHATSAPP.md](WHATSAPP.md). |
 | `DEMO_SALON_EMAIL` | Email demo/admin inicial para barberia, si se usa seed. |
 | `DEMO_SALON_PASSWORD` | Password demo/admin inicial para barberia. Cambiar siempre fuera del entorno local. |
 | `DEMO_ADMIN_EMAIL` | Email demo/admin inicial, si se usa seed o reset demo. |
@@ -58,7 +80,7 @@ Iniciar:
 npm run start
 ```
 
-## Railway o Render
+## Railway u otro hosting
 
 Configuracion recomendada:
 
@@ -66,6 +88,8 @@ Configuracion recomendada:
 - Start command: `npm run start`
 - Predeploy/Release command, si la plataforma lo permite: `npm run db:deploy`
 - Node version: `22`
+- Healthcheck: `/api/health`
+- Un cron cada 5 minutos que haga `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/notifications"`.
 
 Si la plataforma no tiene comando de release separado, ejecutar `npm run db:deploy` manualmente desde la consola del servicio antes del primer arranque o despues de cada cambio de schema.
 
@@ -105,6 +129,8 @@ En produccion real:
 - [ ] `.env` y secretos no estan versionados en Git.
 - [ ] `npm run smoke` pasa contra la URL publicada.
 - [ ] El dominio final usa HTTPS.
+- [ ] `CRON_SECRET` cargado y el cron corriendo cada 5 minutos.
+- [ ] `SIGNUP_ENABLED` sin valor o en `false` mientras no se abra el alta pública.
 
 ## Smoke test publicado
 

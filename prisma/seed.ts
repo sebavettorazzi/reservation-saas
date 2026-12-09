@@ -466,7 +466,24 @@ async function seedSportsComplex() {
   };
 }
 
+/**
+ * El seed borra y recrea turnos, clientes, canchas y gastos de los negocios demo.
+ * En un hosting (NODE_ENV=production o Render) exige SEED_CONFIRM_RESET=yes para
+ * no borrar reservas reales por accidente.
+ */
+function assertSeedAllowed() {
+  const isHosted = process.env.NODE_ENV === "production" || Boolean(process.env.RENDER);
+
+  if (isHosted && process.env.SEED_CONFIRM_RESET !== "yes") {
+    throw new Error(
+      "El seed borra los turnos y clientes de 2 de Abril y del negocio demo. " +
+        "Para correrlo en un hosting: SEED_CONFIRM_RESET=yes npm run db:seed"
+    );
+  }
+}
+
 async function main() {
+  assertSeedAllowed();
   console.log("Seeding database...");
 
   const salon = await seedSalon();

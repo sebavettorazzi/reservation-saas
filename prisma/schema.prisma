@@ -31,9 +31,11 @@ enum NotificationChannel {
 
 enum NotificationStatus {
   PENDING
+  SENDING
   SIMULATED
   SENT
   FAILED
+  SKIPPED
 }
 
 model User {
@@ -231,6 +233,12 @@ model Notification {
   scheduledAt   DateTime           @default(now())
   sentAt        DateTime?
   createdAt     DateTime           @default(now())
+  /// Intentos de envío realizados por el despachador.
+  attempts          Int     @default(0)
+  /// Id del mensaje en el proveedor (WhatsApp Cloud API: wamid...).
+  providerMessageId String? @unique
+  /// Último error del proveedor o motivo por el que se omitió.
+  lastError         String?
 
   business    Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
   appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)

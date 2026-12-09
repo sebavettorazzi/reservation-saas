@@ -1,10 +1,38 @@
 import { NextResponse } from "next/server";
+import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { createUserSession, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { BusinessSignupSchema } from "@/contracts/signup.contract";
 import { signUpBusiness } from "@/services/business-signup";
 
+/**
+ * En producción el alta pública queda cerrada salvo SIGNUP_ENABLED=true, para
+ * que nadie cree negocios en la instancia del piloto. En desarrollo está abierta.
+ */
+function isSignupEnabled() {
+  const flag = process.env.SIGNUP_ENABLED?.trim().toLowerCase();
+
+  if (flag) {
+    return flag === "true";
+  }
+
+  return process.env.NODE_ENV !== "production";
+}
+
 export async function POST(req: Request) {
   try {
+    if (!isSignupEnabled()) {
+      return NextResponse.json(
+        { error: "El alta de negocios está deshabilitada por ahora." },
+        { status: 403 }
+      );
+    }
+
+    const limit = rateLimit(`signup:ip:${getClientIp(req)}`, 5, 60 * 60 * 1000);
+
+    if (!limit.allowed) {
+      return tooManyRequests(limit.retryAfterSeconds);
+    }
+
     const body = await req.json().catch(() => null);
     const parsed = BusinessSignupSchema.safeParse(body);
 

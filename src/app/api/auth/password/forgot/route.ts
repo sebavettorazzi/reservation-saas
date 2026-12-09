@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email";
 import { buildAppUrl, createPasswordResetToken } from "@/lib/password-reset";
 import { prisma } from "@/lib/prisma";
@@ -14,6 +15,13 @@ export async function POST(req: Request) {
 
     if (!email) {
       return NextResponse.json({ error: "El email es obligatorio." }, { status: 400 });
+    }
+
+    const byIp = rateLimit(`forgot:ip:${getClientIp(req)}`, 10, 60 * 60 * 1000);
+    const byEmail = rateLimit(`forgot:email:${email}`, 3, 60 * 60 * 1000);
+
+    if (!byIp.allowed || !byEmail.allowed) {
+      return tooManyRequests(Math.max(byIp.retryAfterSeconds, byEmail.retryAfterSeconds));
     }
 
     const user = await prisma.user.findUnique({

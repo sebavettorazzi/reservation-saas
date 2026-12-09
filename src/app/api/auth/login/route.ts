@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { createUserSession, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
@@ -10,6 +11,14 @@ export async function POST(req: Request) {
 
     if (!email || !body.password) {
       return NextResponse.json({ error: "Email y contraseña son obligatorios." }, { status: 400 });
+    }
+
+    const ip = getClientIp(req);
+    const byIp = rateLimit(`login:ip:${ip}`, 30, 15 * 60 * 1000);
+    const byEmail = rateLimit(`login:email:${email}`, 10, 15 * 60 * 1000);
+
+    if (!byIp.allowed || !byEmail.allowed) {
+      return tooManyRequests(Math.max(byIp.retryAfterSeconds, byEmail.retryAfterSeconds));
     }
 
     const user = await prisma.user.findUnique({

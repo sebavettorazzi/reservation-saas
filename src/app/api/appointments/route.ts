@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { CreateAppointmentSchema } from "@/contracts/appointment.contract";
@@ -8,6 +9,12 @@ const CONFIRMATION_WINDOW_MS = 3 * 60 * 60 * 1000;
 
 export async function POST(req: Request) {
   try {
+    const limit = rateLimit(`booking:ip:${getClientIp(req)}`, 20, 10 * 60 * 1000);
+
+    if (!limit.allowed) {
+      return tooManyRequests(limit.retryAfterSeconds, "Demasiadas reservas seguidas. Probá de nuevo en unos minutos.");
+    }
+
     const body = await req.json();
     const parsed = CreateAppointmentSchema.safeParse(body);
 
