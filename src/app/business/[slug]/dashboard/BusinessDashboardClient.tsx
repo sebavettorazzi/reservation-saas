@@ -80,7 +80,7 @@ type Appointment = {
   staff: StaffMember | null;
 };
 
-type AppointmentStatusFilter = "ALL" | Appointment["status"];
+type AppointmentStatusFilter = "ACTIVE" | "ALL" | Appointment["status"];
 
 function toInputDate(date: Date) {
   return date.toLocaleDateString("en-CA", {
@@ -161,7 +161,7 @@ export default function BusinessDashboardClient({
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [courts, setCourts] = useState<Court[]>([]);
   const [selectedDate, setSelectedDate] = useState(toInputDate(new Date()));
-  const [statusFilter, setStatusFilter] = useState<AppointmentStatusFilter>("ALL");
+  const [statusFilter, setStatusFilter] = useState<AppointmentStatusFilter>("ACTIVE");
   const [courtFilter, setCourtFilter] = useState("ALL");
   const [serviceFilter, setServiceFilter] = useState("ALL");
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
@@ -250,12 +250,12 @@ export default function BusinessDashboardClient({
   const filteredAppointments = useMemo(
     () =>
       appointments.filter((appointment) => {
-        const matchesStatus = statusFilter === "ALL" || appointment.status === statusFilter;
+        const matchesStatus = statusFilter === "ALL" || (statusFilter === "ACTIVE" ? appointment.status !== "CANCELLED" : appointment.status === statusFilter);
         const matchesCourt = courtFilter === "ALL" || appointment.staff?.id === courtFilter;
         const matchesService = serviceFilter === "ALL" || appointment.service.id === serviceFilter;
 
         return matchesStatus && matchesCourt && matchesService;
-      }),
+      }).sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime)),
     [appointments, courtFilter, serviceFilter, statusFilter]
   );
 
@@ -268,11 +268,6 @@ export default function BusinessDashboardClient({
     [appointments]
   );
 
-  const reservedCourts = useMemo(
-    () => new Set(activeAppointments.map((appointment) => appointment.staff?.id).filter(Boolean)).size,
-    [activeAppointments]
-  );
-
   const estimatedRevenue = useMemo(
     () =>
       appointments.reduce(
@@ -282,11 +277,6 @@ export default function BusinessDashboardClient({
       ),
     [appointments]
   );
-
-  const nextAppointment = useMemo(() => {
-    const now = Date.now();
-    return activeAppointments.find((appointment) => new Date(appointment.startTime).getTime() >= now);
-  }, [activeAppointments]);
 
   async function saveServicePrice(serviceId: string) {
     const rawPrice = priceDrafts[serviceId];
@@ -435,71 +425,32 @@ export default function BusinessDashboardClient({
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Gestion interna</p>
-          <h1>{business.name}</h1>
+          <p className={styles.eyebrow}>{business.name}</p>
+          <h1>{activeTab === "appointments" ? "Agenda" : "Configuración"}</h1>
           <p className={styles.lead}>
-            Vista operativa del complejo para controlar reservas, clientes, precios y
-            ocupacion por cancha.
+            {activeTab === "appointments" ? "Tus reservas y pendientes, en un solo lugar." : "Administrá los precios y horarios de tus canchas."}
           </p>
         </div>
 
         <div className={styles.heroActions}>
-          <label className={styles.datePicker}>
-            <span>Fecha</span>
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(event) => setSelectedDate(event.target.value)}
-            />
-          </label>
           <Link href={`/business/${business.slug ?? slug}`} className={styles.secondaryLink}>
             Ver pagina publica
           </Link>
         </div>
       </header>
 
-      <section className={styles.statsGrid}>
-        <article className={styles.statCard}>
-          <span>Plan actual</span>
-          <strong>{business.plan}</strong>
-          <p>
-            {business.plan === "PREMIUM"
-              ? "Finanzas, gastos y tablero avanzado disponibles."
-              : "Base activa. El upgrade premium habilita analitica y gastos."}
-          </p>
-        </article>
-
-        <article className={styles.statCard}>
-          <span>Reservas del dia</span>
-          <strong>{activeAppointments.length}</strong>
-          <p>{appointmentSummary.confirmed} confirmadas · {appointmentSummary.pending} pendientes</p>
-        </article>
-
-        <article className={styles.statCard}>
-          <span>Canchas ocupadas</span>
-          <strong>
-            {reservedCourts}/{business.staff.length}
-          </strong>
-          <p>Uso visible en la jornada seleccionada.</p>
-        </article>
-
-        <article className={styles.statCard}>
-          <span>Facturacion estimada</span>
-          <strong>{formatCurrency(estimatedRevenue)}</strong>
-          <p>No incluye turnos cancelados ni pendientes.</p>
-        </article>
-      </section>
-
       {!hideTabs && <nav className={styles.tabs} aria-label="Secciones del panel">
         <button
           type="button"
+          aria-current={activeTab === "appointments" ? "page" : undefined}
           className={activeTab === "appointments" ? styles.tabActive : styles.tab}
           onClick={() => selectTab("appointments")}
         >
-          Turnos
+          Agenda
         </button>
         <button
           type="button"
+          aria-current={activeTab === "settings" ? "page" : undefined}
           className={activeTab === "settings" ? styles.tabActive : styles.tab}
           onClick={() => selectTab("settings")}
         >
@@ -511,11 +462,28 @@ export default function BusinessDashboardClient({
         {activeTab === "appointments" && <section className={styles.mainPanel}>
           <div className={styles.panelHeader}>
             <div>
-              <p className={styles.panelEyebrow}>Agenda</p>
-              <h2>Reservas del dia</h2>
-              <span className={styles.subtle}>{formatInputDate(selectedDate)}</span>
+              <p className={styles.panelEyebrow}>Jornada seleccionada</p>
+              <h2>{formatInputDate(selectedDate)}</h2>
             </div>
-            {loadingAppointments && <span className={styles.subtle}>Actualizando...</span>}
+            <div className={styles.heroActions}>
+              <label className={styles.datePicker}>
+                <span>Fecha</span>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(event) => { if (event.target.value) setSelectedDate(event.target.value); }}
+                />
+              </label>
+              <Link href={`/business/${business.slug ?? slug}`} className={styles.primaryLink}>Nueva reserva</Link>
+            </div>
+          </div>
+
+          <div className={styles.daySummary} aria-label="Resumen de la jornada">
+            <span><strong>{activeAppointments.length}</strong> {activeAppointments.length === 1 ? "reserva activa" : "reservas activas"}</span>
+            <button type="button" aria-pressed={statusFilter === "PENDING"} onClick={() => setStatusFilter(statusFilter === "PENDING" ? "ACTIVE" : "PENDING")}>
+              <strong>{appointmentSummary.pending}</strong> por confirmar
+            </button>
+            <span><strong>{formatCurrency(estimatedRevenue)}</strong> importe de reservas confirmadas</span>
           </div>
 
           <div className={styles.appointmentToolbar}>
@@ -537,7 +505,8 @@ export default function BusinessDashboardClient({
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value as AppointmentStatusFilter)}
               >
-                <option value="ALL">Todos</option>
+                <option value="ACTIVE">Activas</option>
+                <option value="ALL">Todos los estados</option>
                 <option value="CONFIRMED">Confirmados</option>
                 <option value="PENDING">Pendientes</option>
                 <option value="CANCELLED">Cancelados</option>
@@ -569,31 +538,9 @@ export default function BusinessDashboardClient({
             </label>
           </div>
 
-          <div className={styles.statusStrip}>
-            <span>Confirmadas: {appointmentSummary.confirmed}</span>
-            <span>Pendientes: {appointmentSummary.pending}</span>
-            <span>Canceladas: {appointmentSummary.cancelled}</span>
-            <span>Mostrando: {filteredAppointments.length}</span>
-          </div>
-
-          {nextAppointment ? (
-            <div className={styles.nextCard}>
-              <span>Proxima reserva</span>
-              <strong>
-                {formatTime(nextAppointment.startTime)} -{" "}
-                {nextAppointment.staff?.name ?? "Sin cancha"}
-              </strong>
-              <p>
-                {nextAppointment.customer.name} · {nextAppointment.service.name}
-              </p>
-            </div>
-          ) : (
-            <div className={styles.nextCard}>
-              <span>Proxima reserva</span>
-              <strong>Sin reservas pendientes para esta fecha</strong>
-              <p>La agenda esta libre en la fecha seleccionada.</p>
-            </div>
-          )}
+          <p className={styles.resultCount} role="status">
+            {loadingAppointments ? "Actualizando reservas…" : `${filteredAppointments.length} ${filteredAppointments.length === 1 ? "reserva" : "reservas"} en esta vista`}
+          </p>
 
           <FreeSlotsPanel
             slug={slug}
@@ -636,9 +583,6 @@ export default function BusinessDashboardClient({
                   </div>
 
                   <div className={styles.contactCard}>
-                    <span>Contacto</span>
-                    <strong>{appointment.customer.name}</strong>
-                    <p>{appointment.customer.phone ?? "Sin telefono"}</p>
                     {appointment.status !== "CONFIRMED" && appointment.status !== "CANCELLED" && (
                       <button type="button" className={styles.saveButton} onClick={() => updateAppointmentStatus(appointment.id, "CONFIRMED")}>Confirmar</button>
                     )}
@@ -650,8 +594,9 @@ export default function BusinessDashboardClient({
               ))
             ) : (
               <div className={styles.emptyState}>
-                <h3>Sin reservas para estos filtros</h3>
-                <p>Cambia la fecha, cancha, servicio o estado para ampliar la busqueda.</p>
+                <h3>{appointments.length === 0 ? "Todavía no hay reservas para este día" : "No hay reservas que coincidan"}</h3>
+                <p>{appointments.length === 0 ? "Podés cargar una reserva desde el botón Nueva reserva." : "Probá con otra cancha, servicio o estado."}</p>
+                {appointments.length > 0 && <button type="button" className={styles.secondaryLink} onClick={() => { setStatusFilter("ALL"); setCourtFilter("ALL"); setServiceFilter("ALL"); }}>Ver todas las reservas</button>}
               </div>
             )}
           </div>

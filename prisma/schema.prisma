@@ -43,8 +43,9 @@ model User {
   passwordHash String
   createdAt    DateTime   @default(now())
 
-  businesses Business[]
-  sessions   Session[]
+  businesses          Business[]
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Business {
@@ -184,6 +185,19 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model Notification {

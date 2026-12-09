@@ -17,7 +17,8 @@ Crear las variables en el panel del hosting. No subir secretos reales al reposit
 | Variable | Uso |
 | --- | --- |
 | `DATABASE_URL` | Conexion PostgreSQL de produccion. |
-| `NEXT_PUBLIC_APP_URL` | URL publica de la app. |
+| `NEXT_PUBLIC_APP_URL` | URL publica de la app. Obligatoria para los enlaces de recuperacion de contraseña. |
+| `EMAIL_PROVIDER` | Envio de emails. `console` los imprime en el log (solo para desarrollo). Sin valor, en produccion no se envian emails. |
 | `DEMO_SALON_EMAIL` | Email demo/admin inicial para barberia, si se usa seed. |
 | `DEMO_SALON_PASSWORD` | Password demo/admin inicial para barberia. Cambiar siempre fuera del entorno local. |
 | `DEMO_ADMIN_EMAIL` | Email demo/admin inicial, si se usa seed o reset demo. |

@@ -2,6 +2,8 @@
 
 Sistema multi-tenant de reservas construido con Next.js, TypeScript, Prisma y PostgreSQL. Se ejecuta igual desde macOS y Windows, incluida la terminal integrada de VS Code.
 
+Para el estado del proyecto, las decisiones de producto y el orden de trabajo pendiente, ver el traspaso en [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 ## Requisitos
 
 - Node.js 22. La version esta declarada en `.nvmrc` y `.node-version`.
@@ -56,6 +58,10 @@ Admin demo:
 - URL: [http://localhost:3000/admin/login](http://localhost:3000/admin/login)
 - Email: `dosdeabril@test.com`
 - Password: `test1234`
+
+Alta de negocio nuevo: [http://localhost:3000/admin/signup](http://localhost:3000/admin/signup) crea el negocio (plan BASE) y su primer admin, inicia sesión y redirige al panel. API: `POST /api/auth/signup`.
+
+Recuperar contraseña: desde el login, "¿Olvidaste tu contraseña?". En desarrollo el email no se envia: el enlace aparece en la terminal de `npm run dev`, en las lineas que empiezan con `[email]`.
 
 ## Comandos
 
