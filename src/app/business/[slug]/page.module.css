@@ -688,124 +688,167 @@
   }
 }
 
-.dialogBackdrop {
+.successOverlay {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 50;
   display: grid;
   place-items: center;
-  padding: 18px;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(6px);
-  animation: dialogFade 160ms ease-out;
-}
-
-.dialog {
-  width: min(100%, 440px);
-  max-height: calc(100dvh - 36px);
+  padding: 20px;
   overflow-y: auto;
-  padding: 26px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(6px);
+  animation: successFade 180ms ease-out;
+}
+
+.successDialog {
+  width: min(100%, 460px);
+  padding: 30px 26px 24px;
   border-radius: 28px;
-  border: 1px solid rgba(134, 239, 172, 0.24);
-  background: #07120d;
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(116, 172, 223, 0.32);
+  background: #05070a;
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #fff;
   text-align: center;
-  animation: dialogRise 200ms ease-out;
+  animation: successRise 220ms ease-out;
 }
 
-.dialog h2 {
-  margin: 14px 0 0;
-  font-size: 28px;
-  line-height: 1.1;
-}
-
-.dialogIcon {
-  display: inline-grid;
+.successIcon {
+  display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #86efac, #4ade80);
-  color: #052e16;
-  font-size: 28px;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #74acdf;
+  color: #fff;
+  font-size: 32px;
   font-weight: 800;
+  box-shadow: 0 0 0 8px rgba(116, 172, 223, 0.16);
 }
 
-.dialogIconPending {
-  background: linear-gradient(135deg, #fde68a, #facc15);
-  color: #422006;
+.successEyebrow {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #74acdf;
 }
 
-.dialogText {
-  margin: 8px 0 0;
+.successDialog h2 {
+  margin: 6px 0 8px;
+  font-size: 30px;
+}
+
+.successLead {
+  margin: 0 auto;
+  max-width: 340px;
   line-height: 1.5;
-  color: rgba(240, 253, 244, 0.78);
+  color: rgba(255, 255, 255, 0.74);
 }
 
-.dialogSummary {
-  margin: 18px 0 0;
+.successSummary {
+  display: grid;
+  gap: 0;
+  margin: 22px 0 0;
   padding: 4px 16px;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
   text-align: left;
 }
 
-.dialogSummary div {
+.successSummary div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 0;
+  padding: 11px 0;
 }
 
-.dialogSummary div + div {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+.successSummary div + div {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.dialogSummary dt {
-  font-size: 13px;
-  color: rgba(220, 252, 231, 0.64);
+.successSummary dt {
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 14px;
 }
 
-.dialogSummary dd {
+.successSummary dd {
   margin: 0;
   font-weight: 600;
   text-align: right;
 }
 
-.dialogSummary dd::first-letter {
+.successSummary dd::first-letter {
   text-transform: uppercase;
 }
 
-.dialogActions {
-  margin-top: 18px;
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-  gap: 10px;
+.successCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.08em;
+  color: #74acdf;
 }
 
-.dialogActions .backButton {
-  min-height: 54px;
-  border-radius: 20px;
-  font-weight: 600;
+.successActions {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.successPrimary,
+.successSecondary {
+  min-height: 52px;
+  border-radius: 18px;
+  font-weight: 700;
+  font-size: 15px;
   cursor: pointer;
 }
 
-.dialogActions .confirmButton {
-  margin-top: 0;
+.successPrimary {
+  border: 0;
+  background: #74acdf;
+  color: #fff;
 }
 
-@keyframes dialogFade {
-  from { opacity: 0; }
+.successPrimary:hover {
+  background: #8bbce6;
 }
 
-@keyframes dialogRise {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+.successSecondary {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: #fff;
+}
+
+.successSecondary:hover {
+  border-color: rgba(116, 172, 223, 0.5);
+}
+
+.successPrimary:focus-visible,
+.successSecondary:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@keyframes successFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes successRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dialogBackdrop,
-  .dialog {
+  .successOverlay,
+  .successDialog {
     animation: none;
   }
 }
