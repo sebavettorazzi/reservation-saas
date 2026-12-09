@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import styles from "./page.module.css";
 
 type Service = {
@@ -94,6 +94,8 @@ const STEP_LABELS: Record<BookingStep, string> = {
 const STEP_ORDER: BookingStep[] = ["date", "court", "slots", "details", "confirm"];
 const REQUEST_TIMEOUT_MS = 8000;
 const BOOKING_TIMEOUT_MS = 15000;
+// Despues de reservar, el resumen queda unos segundos y vuelve solo al inicio.
+const AUTO_RETURN_SECONDS = 8;
 
 const BOOKING_ERROR_MESSAGES: Record<string, string> = {
   "Selected slot is no longer available":
@@ -189,7 +191,12 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [slotError, setSlotError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [autoReturnSeconds, setAutoReturnSeconds] = useState(AUTO_RETURN_SECONDS);
   const successButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  const onAutoReturn = useEffectEvent(() => {
+    finishBooking();
+  });
 
   useEffect(() => {
     if (!bookingResult) {
@@ -200,15 +207,28 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    const startedAt = Date.now();
+    const intervalId = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      const remaining = Math.max(AUTO_RETURN_SECONDS - elapsed, 0);
+      setAutoReturnSeconds(remaining);
+
+      if (remaining === 0) {
+        window.clearInterval(intervalId);
+        onAutoReturn();
+      }
+    }, 250);
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        finishBooking();
+        onAutoReturn();
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      window.clearInterval(intervalId);
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
@@ -449,6 +469,7 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
         return;
       }
 
+      setAutoReturnSeconds(AUTO_RETURN_SECONDS);
       setBookingResult(payload as AppointmentResponse);
       setSelectedSlotStart(null);
       void refreshAvailability();
@@ -875,6 +896,9 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
                 Hacer otra reserva
               </button>
             </div>
+            <p className={styles.successCountdown} aria-live="polite">
+              Volvemos al inicio en {autoReturnSeconds} s
+            </p>
           </section>
         </div>
       )}
