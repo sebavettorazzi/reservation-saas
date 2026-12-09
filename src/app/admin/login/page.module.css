@@ -2,8 +2,9 @@
   position: relative;
   display: grid;
   min-height: 100vh;
+  min-height: 100dvh;
   place-items: center;
-  padding: 24px;
+  padding: 150px 20px 32px;
   overflow: hidden;
   background:
     radial-gradient(circle at 50% -10%, rgba(134, 239, 172, 0.14), transparent 28%),
@@ -18,8 +19,11 @@
   width: min(132px, 40vw);
   aspect-ratio: 292 / 173;
   background: url("/brand/malvinas-silhouette.png") center / contain no-repeat;
-  opacity: 0.8;
+  opacity: 0.85;
   transform: translateX(-50%);
+  /* The logo has a black background: blend it so it never shows as a box. */
+  mix-blend-mode: lighten;
+  pointer-events: none;
 }
 
 .panel {
@@ -27,7 +31,6 @@
   display: grid;
   width: min(100%, 380px);
   gap: 18px;
-  margin-top: 76px;
   padding: 30px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 28px;
@@ -66,6 +69,8 @@
 .panel select {
   min-height: 48px;
   padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
   color: #fff;
@@ -132,6 +137,14 @@
   background: rgba(21, 128, 61, 0.2);
 }
 
+.panel > p.note {
+  color: rgba(217, 231, 223, 0.7);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 .note {
   margin: 0;
   color: rgba(217, 231, 223, 0.7);
@@ -148,4 +161,23 @@
 
 .link:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 128px 16px 24px;
+  }
+
+  .page::before {
+    top: 36px;
+  }
+
+  .panel {
+    padding: 24px 20px;
+    border-radius: 24px;
+  }
+
+  .panel h1 {
+    font-size: 28px;
+  }
 }

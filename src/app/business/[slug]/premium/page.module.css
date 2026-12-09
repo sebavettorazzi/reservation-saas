@@ -200,7 +200,7 @@
   max-width: 1320px;
   margin: 20px auto 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -316,9 +316,34 @@
   background: rgba(255, 255, 255, 0.04);
 }
 
-.metricRow,
-.metricRowCompact {
+.metricRow {
   grid-template-columns: minmax(0, 180px) 1fr auto;
+}
+
+.metricRowCompact {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "copy amount"
+    "bar bar";
+  gap: 10px 12px;
+}
+
+.metricRowCompact .metricCopy {
+  grid-area: copy;
+}
+
+.metricRowCompact .metricBarShell {
+  grid-area: bar;
+  height: 8px;
+}
+
+.metricRowCompact .metricAmount {
+  grid-area: amount;
+}
+
+.metricCopy span {
+  display: block;
+  margin-top: 2px;
 }
 
 .metricCopy strong {
@@ -403,6 +428,15 @@
   cursor: not-allowed;
 }
 
+.expenseCard {
+  gap: 6px;
+}
+
+.expenseCard > div {
+  display: grid;
+  gap: 2px;
+}
+
 .expenseCard strong {
   font-size: 15px;
 }
@@ -473,22 +507,67 @@
     width: 100%;
   }
 
-  .highlightGrid,
-  .statsGrid {
+  .highlightGrid {
     grid-template-columns: 1fr;
   }
 
-  .metricRow,
-  .metricRowCompact {
-    grid-template-columns: 1fr;
+  .metricRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "copy amount"
+      "bar bar";
+    gap: 10px 12px;
+  }
+
+  .metricRow .metricCopy {
+    grid-area: copy;
+  }
+
+  .metricRow .metricBarShell {
+    grid-area: bar;
+    height: 8px;
+  }
+
+  .metricRow .metricAmount {
+    grid-area: amount;
+  }
+
+  .dashboardTabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: 999px;
+    scroll-snap-type: x proximity;
+  }
+
+  .dashboardTabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dashboardTab,
+  .dashboardTabActive {
+    flex: none;
+    padding: 0 14px;
+    scroll-snap-align: start;
+  }
+
+  .periodControls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .monthPicker input[type="date"] {
+    min-width: 0;
+    padding: 0 12px;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }
 
 @media (max-width: 720px) {
-  .page {
-    padding: 18px;
-  }
-
   .hero,
   .statCard,
   .mainPanel,
@@ -498,7 +577,45 @@
   .errorState,
   .lockedShell {
     padding: 20px;
-    border-radius: 24px;
+    border-radius: 16px;
+  }
+
+  .page {
+    padding: 14px;
+  }
+
+  .statCard {
+    padding: 14px;
+  }
+
+  .statCard strong {
+    margin-top: 6px;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+  }
+
+  .statCard p {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .sectionHeader h2 {
+    font-size: 22px;
+  }
+
+  .mainPanel {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .page input,
+  .page select,
+  .page textarea {
+    font-size: 16px;
   }
 }
 

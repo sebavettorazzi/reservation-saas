@@ -181,11 +181,17 @@ export async function POST(req: Request) {
     });
 
     if (requiresConfirmation && customer.phone) {
-      const formattedStart = startDate.toLocaleString("es-AR", {
+      const formattedDate = startDate.toLocaleDateString("es-AR", {
         dateStyle: "full",
-        timeStyle: "short",
         timeZone: "America/Argentina/Cordoba",
       });
+      const formattedTime = startDate.toLocaleTimeString("es-AR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: "America/Argentina/Cordoba",
+      });
+      const formattedStart = `el ${formattedDate} a las ${formattedTime} hs`;
       await prisma.notification.create({
         data: {
           businessId,
