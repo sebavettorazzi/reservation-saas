@@ -21,7 +21,7 @@ export type CourtFreeSlots = {
  * Reutiliza el mismo motor de disponibilidad que la reserva pública: consulta
  * cada servicio del negocio y agrupa los horarios libres por cancha. Si una
  * cancha ofrece más de un servicio en el mismo horario, se muestra el de menor
- * duración. Los turnos que ya empezaron no se listan.
+ * duración. El motor ya descarta los turnos que empezaron.
  */
 export async function listCourtFreeSlots(
   businessId: string,
@@ -48,7 +48,7 @@ export async function listCourtFreeSlots(
   const availability = await Promise.all(
     services.map(async (service) => ({
       service,
-      slots: await getAvailableSlots(businessId, service.id, date),
+      slots: await getAvailableSlots(businessId, service.id, date, now),
     }))
   );
 
@@ -56,10 +56,6 @@ export async function listCourtFreeSlots(
   // horario en una cancha es el más corto y se conserva.
   for (const { service, slots } of availability) {
     for (const slot of slots) {
-      if (slot.start <= now) {
-        continue;
-      }
-
       for (const staff of slot.availableStaff) {
         const courtSlots = slotsByCourt.get(staff.id);
         const key = slot.start.toISOString();

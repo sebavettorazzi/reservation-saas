@@ -687,3 +687,125 @@
     grid-template-columns: 1fr;
   }
 }
+
+.dialogBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  animation: dialogFade 160ms ease-out;
+}
+
+.dialog {
+  width: min(100%, 440px);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  padding: 26px;
+  border-radius: 28px;
+  border: 1px solid rgba(134, 239, 172, 0.24);
+  background: #07120d;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  animation: dialogRise 200ms ease-out;
+}
+
+.dialog h2 {
+  margin: 14px 0 0;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.dialogIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #86efac, #4ade80);
+  color: #052e16;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.dialogIconPending {
+  background: linear-gradient(135deg, #fde68a, #facc15);
+  color: #422006;
+}
+
+.dialogText {
+  margin: 8px 0 0;
+  line-height: 1.5;
+  color: rgba(240, 253, 244, 0.78);
+}
+
+.dialogSummary {
+  margin: 18px 0 0;
+  padding: 4px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+
+.dialogSummary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.dialogSummary div + div {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.dialogSummary dt {
+  font-size: 13px;
+  color: rgba(220, 252, 231, 0.64);
+}
+
+.dialogSummary dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.dialogSummary dd::first-letter {
+  text-transform: uppercase;
+}
+
+.dialogActions {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.dialogActions .backButton {
+  min-height: 54px;
+  border-radius: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dialogActions .confirmButton {
+  margin-top: 0;
+}
+
+@keyframes dialogFade {
+  from { opacity: 0; }
+}
+
+@keyframes dialogRise {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogBackdrop,
+  .dialog {
+    animation: none;
+  }
+}

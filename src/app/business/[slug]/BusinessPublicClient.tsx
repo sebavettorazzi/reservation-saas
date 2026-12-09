@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./page.module.css";
 
 type Service = {
@@ -49,6 +49,8 @@ type AppointmentResponse = {
   id: string;
   startTime: string;
   endTime: string;
+  status: "PENDING" | "CONFIRMED" | "CANCELLED";
+  priceSnapshot: number;
   customer: {
     name: string;
     email: string | null;
@@ -110,6 +112,7 @@ function formatTime(value: string) {
   return new Date(value).toLocaleTimeString("es-AR", {
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
     timeZone: "America/Argentina/Cordoba",
   });
 }
@@ -121,6 +124,20 @@ function formatDate(value: string) {
     month: "long",
     timeZone: "America/Argentina/Cordoba",
   });
+}
+
+function bookingErrorMessage(status: number, apiError?: string) {
+  if (status === 409) {
+    return "Ese horario se acaba de ocupar. Volvé a Horario y elegí otro.";
+  }
+
+  if (status === 400) {
+    return "Revisá los datos de la reserva e intentá de nuevo.";
+  }
+
+  return apiError && !/^[A-Z][a-z]+ /.test(apiError)
+    ? apiError
+    : "No se pudo confirmar la reserva. Intentá de nuevo en unos minutos.";
 }
 
 function formatInputDate(value: string) {
@@ -165,6 +182,7 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [slotError, setSlotError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const dialogButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     async function loadBusiness() {
@@ -341,15 +359,13 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
         }),
       });
 
-      const payload = await response.json();
+      const payload = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(payload.error || "No se pudo crear la reserva");
+        throw new Error(bookingErrorMessage(response.status, payload.error));
       }
 
       setBookingResult(payload);
-      setSelectedSlotStart(null);
-      await refreshAvailability();
     } catch (bookingError) {
       console.error(bookingError);
       setSubmitError(
@@ -361,6 +377,43 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
       setSubmitting(false);
     }
   }
+
+  function startNewBooking() {
+    setBookingResult(null);
+    setSelectedSlotStart(null);
+    setSubmitError(null);
+    goToStep("date");
+    void refreshAvailability();
+  }
+
+  function finishBooking() {
+    setBookingResult(null);
+    setSelectedSlotStart(null);
+    setCustomer(EMPTY_CUSTOMER);
+    setSubmitError(null);
+    setStep("date");
+    setBookingStarted(false);
+    void refreshAvailability();
+  }
+
+  useEffect(() => {
+    if (!bookingResult) {
+      return;
+    }
+
+    dialogButtonRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        finishBooking();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+    // finishBooking solo cambia estado local; alcanza con reaccionar al resultado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookingResult]);
 
   if (loadingBusiness) {
     return <div className={styles.loadingPage}>Cargando sistema...</div>;
@@ -636,46 +689,32 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
           <section className={styles.stepCard}>
             <p className={styles.panelEyebrow}>Paso 5</p>
             <h2>Confirmar reserva</h2>
-            {bookingResult ? (
-              <div className={styles.successCard}>
-                <p className={styles.panelEyebrow}>Reserva confirmada</p>
-                <h4>{bookingResult.service.name}</h4>
-                <p>
-                  {formatDate(bookingResult.startTime)} a las{" "}
-                  {formatTime(bookingResult.startTime)}
-                </p>
-                <p>
-                  Cancha asignada: {bookingResult.staff?.name ?? "Asignacion automatica"}
-                </p>
+            <div className={styles.summaryCard}>
+              <div>
+                <span>Fecha</span>
+                <strong>{formatInputDate(selectedDate)}</strong>
               </div>
-            ) : (
-              <div className={styles.summaryCard}>
-                <div>
-                  <span>Fecha</span>
-                  <strong>{formatInputDate(selectedDate)}</strong>
-                </div>
-                <div>
-                  <span>Cancha</span>
-                  <strong>{selectedService?.name ?? "Sin elegir"}</strong>
-                </div>
-                <div>
-                  <span>Horario</span>
-                  <strong>{selectedSlot ? formatTime(selectedSlot.start) : "Sin elegir"}</strong>
-                </div>
-                <div>
-                  <span>Asignacion</span>
-                  <strong>{selectedCourtName}</strong>
-                </div>
-                <div>
-                  <span>Responsable</span>
-                  <strong>{customer.name}</strong>
-                </div>
-                <div>
-                  <span>Telefono</span>
-                  <strong>{customer.phone}</strong>
-                </div>
+              <div>
+                <span>Cancha</span>
+                <strong>{selectedService?.name ?? "Sin elegir"}</strong>
               </div>
-            )}
+              <div>
+                <span>Horario</span>
+                <strong>{selectedSlot ? formatTime(selectedSlot.start) : "Sin elegir"}</strong>
+              </div>
+              <div>
+                <span>Asignacion</span>
+                <strong>{selectedCourtName}</strong>
+              </div>
+              <div>
+                <span>Responsable</span>
+                <strong>{customer.name}</strong>
+              </div>
+              <div>
+                <span>Telefono</span>
+                <strong>{customer.phone}</strong>
+              </div>
+            </div>
 
             {submitError && <p className={styles.error}>{submitError}</p>}
 
@@ -695,6 +734,80 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
           </section>
         )}
       </section>
+
+      {bookingResult && (
+        <div className={styles.dialogBackdrop}>
+          <div
+            className={styles.dialog}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="booking-result-title"
+            aria-describedby="booking-result-text"
+          >
+            <span
+              className={`${styles.dialogIcon} ${bookingResult.status === "PENDING" ? styles.dialogIconPending : ""}`}
+              aria-hidden="true"
+            >
+              {bookingResult.status === "PENDING" ? "!" : "✓"}
+            </span>
+            <h2 id="booking-result-title">
+              {bookingResult.status === "PENDING" ? "Turno reservado" : "¡Turno confirmado!"}
+            </h2>
+            <p id="booking-result-text" className={styles.dialogText}>
+              {bookingResult.status === "PENDING"
+                ? "Queda pendiente de confirmación. Te vamos a pedir que lo confirmes por WhatsApp 3 horas antes."
+                : "Te esperamos en la cancha. Guardá estos datos."}
+            </p>
+
+            <dl className={styles.dialogSummary}>
+              <div>
+                <dt>Complejo</dt>
+                <dd>{business.name}</dd>
+              </div>
+              <div>
+                <dt>Fecha</dt>
+                <dd>{formatDate(bookingResult.startTime)}</dd>
+              </div>
+              <div>
+                <dt>Horario</dt>
+                <dd>
+                  {formatTime(bookingResult.startTime)} a {formatTime(bookingResult.endTime)}
+                </dd>
+              </div>
+              <div>
+                <dt>Cancha</dt>
+                <dd>{bookingResult.staff?.name ?? bookingResult.service.name}</dd>
+              </div>
+              <div>
+                <dt>A nombre de</dt>
+                <dd>{bookingResult.customer.name}</dd>
+              </div>
+              <div>
+                <dt>Teléfono</dt>
+                <dd>{bookingResult.customer.phone ?? "Sin teléfono"}</dd>
+              </div>
+              <div>
+                <dt>Precio</dt>
+                <dd>{formatCurrency(bookingResult.priceSnapshot)}</dd>
+              </div>
+            </dl>
+
+            <div className={styles.dialogActions}>
+              <button type="button" className={styles.backButton} onClick={startNewBooking}>
+                Otra reserva
+              </button>
+              <button
+                ref={dialogButtonRef}
+                type="button"
+                className={styles.confirmButton}
+                onClick={finishBooking}
+              >
+                Listo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
