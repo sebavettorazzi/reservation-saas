@@ -405,7 +405,12 @@
 
 @media (max-width: 1080px) {
   .page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar,
+  .content {
+    min-width: 0;
   }
 
   .sidebar {
@@ -439,5 +444,80 @@
 
   .title {
     font-size: 34px;
+  }
+}
+
+/* Phone: compact progress strip instead of the tall step list, and the summary
+   lives in the confirm panel, so the form starts near the top of the screen. */
+@media (max-width: 720px) {
+  .content,
+  .sidebar {
+    padding: 18px 16px;
+  }
+
+  .sidebar {
+    gap: 16px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .subtitle {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+
+  .steps {
+    display: flex;
+    gap: 6px;
+    margin: 0 -16px;
+    padding: 0 16px 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .steps::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stepCard {
+    flex: none;
+    grid-template-columns: 24px auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 999px;
+  }
+
+  .stepCard p {
+    display: none;
+  }
+
+  .stepCard strong {
+    font-size: 13px;
+  }
+
+  .stepNumber {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+
+  .summaryCard {
+    display: none;
+  }
+
+  .heroCard {
+    padding: 18px 20px;
+  }
+
+  .heroCard h2 {
+    font-size: 22px;
+  }
+
+  .field input,
+  .dateInput {
+    font-size: 16px;
   }
 }

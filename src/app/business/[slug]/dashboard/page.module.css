@@ -712,3 +712,54 @@
   .contactCard button { flex: 1; }
   .daySummary { gap: 12px; }
 }
+
+/* Phone: the admin is mostly used on PC, but it has to stay comfortable on a phone. */
+@media (max-width: 820px) {
+  .appointmentToolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .appointmentToolbar .quickDates {
+    grid-column: 1 / -1;
+  }
+
+  .appointmentToolbar select {
+    padding: 0 8px;
+    text-overflow: ellipsis;
+  }
+
+  .reservationBody h3 {
+    font-size: 18px;
+  }
+
+  .reservationTime strong {
+    font-size: 20px;
+  }
+
+  .reservationTime {
+    align-self: start;
+    text-align: center;
+  }
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: 14px;
+  }
+
+  .hero {
+    gap: 14px;
+  }
+
+  .lead {
+    line-height: 1.5;
+  }
+
+  /* 16px keeps iOS Safari from zooming in when a field gets focus. */
+  .page input,
+  .page select,
+  .page textarea {
+    font-size: 16px;
+  }
+}

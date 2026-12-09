@@ -95,6 +95,7 @@ function formatTime(value: string) {
   return new Date(value).toLocaleTimeString("es-AR", {
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
     timeZone: "America/Argentina/Cordoba",
   });
 }
@@ -379,7 +380,7 @@ export default function BusinessDashboardClient({
 
         <div className={styles.heroActions}>
           <Link href={`/business/${business.slug ?? slug}`} className={styles.secondaryLink}>
-            Ver pagina publica
+            Ver página pública
           </Link>
         </div>
       </header>

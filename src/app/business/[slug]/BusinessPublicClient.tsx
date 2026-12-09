@@ -99,14 +99,14 @@ const AUTO_RETURN_SECONDS = 8;
 
 const BOOKING_ERROR_MESSAGES: Record<string, string> = {
   "Selected slot is no longer available":
-    "Ese horario ya no esta disponible. Elegi otro horario.",
-  "Slot already booked": "Ese horario se acaba de reservar. Elegi otro horario.",
+    "Ese horario ya no está disponible. Elegí otro horario.",
+  "Slot already booked": "Ese horario se acaba de reservar. Elegí otro horario.",
   "No staff is available for this slot":
-    "No hay canchas libres en ese horario. Elegi otro horario.",
+    "No hay canchas libres en ese horario. Elegí otro horario.",
   "Selected staff is not available for this slot":
-    "La cancha ya no esta libre en ese horario. Elegi otro horario.",
-  "Invalid booking payload": "Revisa tu nombre y telefono e intenta de nuevo.",
-  "Service not found for this business": "La cancha elegida ya no esta disponible.",
+    "La cancha ya no está libre en ese horario. Elegí otro horario.",
+  "Invalid booking payload": "Revisá tu nombre y teléfono e intentá de nuevo.",
+  "Service not found for this business": "La cancha elegida ya no está disponible.",
 };
 
 function translateBookingError(message: string | undefined) {
@@ -370,7 +370,7 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
       (staff) => staff.id === selectedSlot.bestStaffId
     );
 
-    return recommendedCourt?.name ?? "Asignacion automatica";
+    return recommendedCourt?.name ?? "Asignación automática";
   }, [selectedSlot]);
 
   const readyToBook =
@@ -666,7 +666,7 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
                         <span>
                           {recommendedCourt
                             ? recommendedCourt.name
-                            : "Asignacion automatica"}
+                            : "Asignación automática"}
                         </span>
                       </button>
                     );
@@ -679,13 +679,13 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
                     className={styles.moreButton}
                     onClick={() => setVisibleSlotCount((current) => current + 8)}
                   >
-                    Ver mas horarios
+                    Ver más horarios
                   </button>
                 )}
               </>
             ) : (
               <p className={styles.subtle}>
-                No hay turnos para la franja elegida. Proba otra fecha u otro horario.
+                No hay turnos para la franja elegida. Probá otra fecha u otro horario.
               </p>
             )}
 
@@ -725,7 +725,7 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
               </label>
 
               <label className={styles.field}>
-                <span>Telefono</span>
+                <span>Teléfono</span>
                 <input
                   type="tel"
                   value={customer.phone}
@@ -775,7 +775,7 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
                   <strong>{selectedSlot ? formatTime(selectedSlot.start) : "Sin elegir"}</strong>
                 </div>
                 <div>
-                  <span>Asignacion</span>
+                  <span>Asignación</span>
                   <strong>{selectedCourtName}</strong>
                 </div>
                 <div>
@@ -783,7 +783,7 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
                   <strong>{customer.name}</strong>
                 </div>
                 <div>
-                  <span>Telefono</span>
+                  <span>Teléfono</span>
                   <strong>{customer.phone}</strong>
                 </div>
                 <div>
@@ -793,7 +793,7 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
               </div>
             ) : (
               <p className={styles.stepHint}>
-                El horario elegido ya no esta disponible. Volve a elegir un horario.
+                El horario elegido ya no está disponible. Volvé a elegir un horario.
               </p>
             )}
 
@@ -868,7 +868,7 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
                 <dd>{bookingResult.customer.name}</dd>
               </div>
               <div>
-                <dt>Telefono</dt>
+                <dt>Teléfono</dt>
                 <dd>{bookingResult.customer.phone ?? "-"}</dd>
               </div>
               <div>

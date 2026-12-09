@@ -257,7 +257,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
   }
 
   if (loading) {
-    return <div className={styles.loadingPage}>Cargando modulo premium...</div>;
+    return <div className={styles.loadingPage}>Cargando módulo premium...</div>;
   }
 
   if (error || !dashboard) {
@@ -393,7 +393,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
             </article>
 
             <article className={styles.statCard}>
-              <span>Categorias</span>
+              <span>Categorías</span>
               <strong>{dashboard.expenseByCategory.length}</strong>
               <p>Rubros con egresos en el período.</p>
             </article>
@@ -414,7 +414,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
                       ? `${metrics.topService.reservations} reservas · ${formatCurrency(
                           metrics.topService.revenue
                         )}`
-                      : "Todavia no hay suficientes datos en el periodo."}
+                      : "Todavía no hay suficientes datos en el periodo."}
                   </p>
                 </div>
 
@@ -426,7 +426,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
                       ? `${metrics.topCourt.reservations} reservas · ${formatCurrency(
                           metrics.topCourt.revenue
                         )}`
-                      : "Todavia no hay suficientes datos en el periodo."}
+                      : "Todavía no hay suficientes datos en el periodo."}
                   </p>
                 </div>
               </div>
@@ -465,7 +465,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
                       </div>
                     ))
                   ) : (
-                    <p className={styles.subtle}>Aun no hay ingresos registrados en este periodo.</p>
+                    <p className={styles.subtle}>Aún no hay ingresos registrados en este período.</p>
                   )}
                 </div>
               </section>
@@ -473,7 +473,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
               <section className={styles.sectionCard}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <p className={styles.sectionEyebrow}>Operacion</p>
+                    <p className={styles.sectionEyebrow}>Operación</p>
                     <h2>Rendimiento por cancha</h2>
                   </div>
                 </div>
@@ -504,7 +504,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
                       </div>
                     ))
                   ) : (
-                    <p className={styles.subtle}>Aun no hay uso suficiente para este periodo.</p>
+                    <p className={styles.subtle}>Aún no hay uso suficiente para este periodo.</p>
                   )}
                 </div>
               </section>
@@ -530,7 +530,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
                       </div>
                     ))
                   ) : (
-                    <p className={styles.subtle}>Las reservas Premium van a generar los mensajes aqui.</p>
+                    <p className={styles.subtle}>Las reservas Premium van a generar los mensajes aquí.</p>
                   )}
                 </div>
               </div>
@@ -638,7 +638,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
               <section className={styles.sectionCard}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <p className={styles.sectionEyebrow}>Ultimos movimientos</p>
+                    <p className={styles.sectionEyebrow}>Últimos movimientos</p>
                     <h2>Gastos recientes</h2>
                   </div>
                 </div>
@@ -658,7 +658,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
                       </div>
                     ))
                   ) : (
-                    <p className={styles.subtle}>Sin gastos cargados en este periodo.</p>
+                    <p className={styles.subtle}>Sin gastos cargados en este período.</p>
                   )}
                 </div>
               </section>
@@ -668,8 +668,8 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
               <div className={styles.sideCard}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <p className={styles.sectionEyebrow}>Categorias</p>
-                    <h2>Distribucion de egresos</h2>
+                    <p className={styles.sectionEyebrow}>Categorías</p>
+                    <h2>Distribución de egresos</h2>
                   </div>
                 </div>
 
@@ -699,7 +699,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
                       </div>
                     ))
                   ) : (
-                    <p className={styles.subtle}>Todavia no hay gastos registrados en este periodo.</p>
+                    <p className={styles.subtle}>Todavía no hay gastos registrados en este período.</p>
                   )}
                 </div>
               </div>
