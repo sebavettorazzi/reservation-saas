@@ -1,0 +1,77 @@
+.panel {
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(9, 14, 28, 0.84);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(18px);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header span {
+  font-size: 12px;
+  color: rgba(219, 234, 254, 0.64);
+}
+
+.header strong {
+  font-size: 22px;
+}
+
+.courtList {
+  margin-top: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.courtRow {
+  display: grid;
+  grid-template-columns: minmax(110px, 160px) 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.courtName {
+  padding-top: 6px;
+  font-weight: 600;
+}
+
+.slotList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.slot {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  background: rgba(56, 189, 248, 0.08);
+  color: #dbeafe;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  margin: 0;
+  padding-top: 6px;
+  font-size: 13px;
+  color: rgba(219, 234, 254, 0.62);
+}
+
+@media (max-width: 640px) {
+  .courtRow {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .courtName {
+    padding-top: 0;
+  }
+}

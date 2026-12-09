@@ -219,8 +219,17 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
       }
     }, 250);
 
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onAutoReturn();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
     return () => {
       window.clearInterval(intervalId);
+      window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
   }, [bookingResult]);
