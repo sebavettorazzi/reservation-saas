@@ -1,0 +1,74 @@
+# Blueprint de Render: app Next.js + PostgreSQL 16 + cron de WhatsApp.
+# Se crea desde el panel de Render: New > Blueprint > este repo.
+# Los valores con `sync: false` los pide Render al crear el Blueprint y se
+# cargan en el panel: nunca se versionan.
+services:
+  - type: web
+    name: reservation-saas
+    runtime: node
+    plan: starter
+    region: virginia
+    branch: main
+    buildCommand: npm ci && npm run db:generate && npm run build
+    preDeployCommand: npm run db:deploy
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reservation-db
+          property: connectionString
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: SIGNUP_ENABLED
+        value: "false"
+      # WhatsApp: arranca simulado. Pasar a "meta" cuando estén las credenciales.
+      - key: WHATSAPP_PROVIDER
+        value: simulated
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_WEBHOOK_VERIFY_TOKEN
+        generateValue: true
+      - key: WHATSAPP_TEMPLATE_NAME
+        value: confirmacion_turno
+      - key: WHATSAPP_TEMPLATE_LANGUAGE
+        value: es_AR
+
+  # Cada 5 minutos le pide a la app que envíe los pedidos de confirmación vencidos.
+  - type: cron
+    name: whatsapp-dispatch
+    runtime: node
+    plan: starter
+    region: virginia
+    branch: main
+    schedule: "*/5 * * * *"
+    buildCommand: "true"
+    startCommand: >-
+      curl -fsS --max-time 60 -X POST
+      -H "Authorization: Bearer $CRON_SECRET"
+      "$APP_URL/api/cron/notifications"
+    envVars:
+      - key: APP_URL
+        sync: false
+      - key: CRON_SECRET
+        fromService:
+          type: web
+          name: reservation-saas
+          envVarKey: CRON_SECRET
+
+databases:
+  - name: reservation-db
+    plan: basic-256mb
+    region: virginia
+    postgresMajorVersion: "16"
+    databaseName: reservation_saas

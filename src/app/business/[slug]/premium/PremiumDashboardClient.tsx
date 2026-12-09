@@ -81,11 +81,24 @@ type PremiumPayload = {
     id: string;
     recipient: string;
     body: string;
-    status: "PENDING" | "SIMULATED" | "SENT" | "FAILED";
+    status: "PENDING" | "SENDING" | "SIMULATED" | "SENT" | "FAILED" | "SKIPPED";
+    lastError: string | null;
     scheduledAt: string;
     sentAt: string | null;
     createdAt: string;
   }>;
+};
+
+const NOTIFICATION_STATUS_LABELS: Record<
+  PremiumPayload["recentNotifications"][number]["status"],
+  string
+> = {
+  PENDING: "Programado",
+  SENDING: "Enviando",
+  SIMULATED: "Simulado",
+  SENT: "Enviado",
+  FAILED: "Falló",
+  SKIPPED: "Omitido",
 };
 
 type ExpenseForm = {
@@ -515,7 +528,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
                 <div className={styles.sectionHeader}>
                   <div>
                     <p className={styles.sectionEyebrow}>WhatsApp</p>
-                    <h2>Mensajes simulados</h2>
+                    <h2>Mensajes de confirmación</h2>
                   </div>
                 </div>
                 <div className={styles.expenseList}>
@@ -524,9 +537,12 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
                       <div key={notification.id} className={styles.expenseCard}>
                         <div>
                           <strong>{notification.recipient}</strong>
-                          <span>{notification.status === "PENDING" ? "Programado" : "Simulado"}</span>
+                          <span>{NOTIFICATION_STATUS_LABELS[notification.status]}</span>
                         </div>
                         <p>{notification.body}</p>
+                        {notification.lastError && notification.status !== "SENT" ? (
+                          <p className={styles.subtle}>{notification.lastError}</p>
+                        ) : null}
                       </div>
                     ))
                   ) : (

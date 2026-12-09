@@ -184,6 +184,7 @@ export async function getBusinessPremiumDashboardBySlug(
         recipient: true,
         body: true,
         status: true,
+        lastError: true,
         scheduledAt: true,
         sentAt: true,
         createdAt: true,
