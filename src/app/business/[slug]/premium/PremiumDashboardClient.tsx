@@ -286,10 +286,11 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
           </p>
           <Link
             href={`/business/${dashboard.business.slug ?? slug}/dashboard`}
-            className={styles.primaryLink}
+            className={styles.secondaryLink}
           >
             Volver al panel
           </Link>
+
         </div>
       </div>
     );
@@ -304,8 +305,8 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>{view === "analytics" ? "Premium analytics" : "Premium finance"}</p>
-          <h1>{dashboard.business.name}</h1>
+          <p className={styles.eyebrow}>{dashboard.business.name}</p>
+          <h1>{view === "analytics" ? "Estadísticas" : "Finanzas"}</h1>
           <p className={styles.lead}>
             {view === "analytics"
               ? `Rendimiento operativo, ingresos y actividad del complejo. Periodo: ${periodLabel}.`
@@ -340,12 +341,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
               />
             </label>
           </div>
-          <Link
-            href={`/business/${dashboard.business.slug ?? slug}/dashboard`}
-            className={styles.secondaryLink}
-          >
-            Volver al panel
-          </Link>
+
         </div>
       </header>
 
@@ -365,7 +361,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
             </article>
 
             <article className={styles.statCard}>
-              <span>Ingresos de hoy</span>
+              <span>Hoy · ingresos confirmados</span>
               <strong>{formatCurrency(metrics.todayRevenue)}</strong>
               <p>{metrics.reservationsToday} reservas para hoy.</p>
             </article>
@@ -391,7 +387,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
             </article>
 
             <article className={styles.statCard}>
-              <span>Gastos de hoy</span>
+              <span>Hoy · gastos registrados</span>
               <strong>{formatCurrency(metrics.todayExpenseTotal)}</strong>
               <p>Impacto financiero de la jornada.</p>
             </article>
@@ -399,7 +395,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
             <article className={styles.statCard}>
               <span>Categorias</span>
               <strong>{dashboard.expenseByCategory.length}</strong>
-              <p>Rubros con egresos en el mes.</p>
+              <p>Rubros con egresos en el período.</p>
             </article>
           </>
         )}
@@ -720,16 +716,18 @@ export default function PremiumDashboardClient({ slug }: { slug: string }) {
 
   return (
     <>
-      <nav className={styles.dashboardTabs} aria-label="Panel Premium">
+      <nav className={styles.dashboardTabs} aria-label="Secciones del negocio">
         <button
           type="button"
+          aria-current={activeTab === "appointments" ? "page" : undefined}
           className={activeTab === "appointments" ? styles.dashboardTabActive : styles.dashboardTab}
           onClick={() => setActiveTab("appointments")}
         >
-          Turnos
+          Agenda
         </button>
         <button
           type="button"
+          aria-current={activeTab === "settings" ? "page" : undefined}
           className={activeTab === "settings" ? styles.dashboardTabActive : styles.dashboardTab}
           onClick={() => setActiveTab("settings")}
         >
@@ -737,6 +735,7 @@ export default function PremiumDashboardClient({ slug }: { slug: string }) {
         </button>
         <button
           type="button"
+          aria-current={activeTab === "analytics" ? "page" : undefined}
           className={activeTab === "analytics" ? styles.dashboardTabActive : styles.dashboardTab}
           onClick={() => setActiveTab("analytics")}
         >
@@ -744,6 +743,7 @@ export default function PremiumDashboardClient({ slug }: { slug: string }) {
         </button>
         <button
           type="button"
+          aria-current={activeTab === "finances" ? "page" : undefined}
           className={activeTab === "finances" ? styles.dashboardTabActive : styles.dashboardTab}
           onClick={() => setActiveTab("finances")}
         >
