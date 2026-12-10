@@ -13,7 +13,7 @@ Costo estimado: web Starter US$7 + Postgres basic-256mb US$6 + 1 GB de disco US$
    - Las de WhatsApp se pueden dejar vacías al principio: la app arranca en modo simulado.
 4. Aplicar. El primer deploy corre `npm ci`, `prisma generate`, `next build`, aplica migraciones (`npm run db:deploy`) y arranca. `/api/health` tiene que responder `{"status":"ok"}`.
 5. **Cargar el complejo.** Para el piloto, desde la pestaña Shell del servicio web:
-   1. En Environment, agregar `DEMO_ADMIN_EMAIL` (tu email de admin) y `DEMO_ADMIN_PASSWORD` (una contraseña larga y nueva). Lo mismo con `DEMO_SALON_EMAIL` y `DEMO_SALON_PASSWORD`, que el seed también usa.
+   1. En Environment, agregar `DEMO_ADMIN_EMAIL` (tu email de admin) y `DEMO_ADMIN_PASSWORD` (una contraseña larga y nueva). En un hosting el seed solo crea 2 de Abril; la barbería demo se crea únicamente con `SEED_INCLUDE_DEMO=true` (y entonces usa `DEMO_SALON_EMAIL` y `DEMO_SALON_PASSWORD`).
    2. En Shell: `SEED_CONFIRM_RESET=yes npm run db:seed`. Crea 2 de Abril (Premium) con canchas, horarios y algunos datos de ejemplo que se pueden cancelar desde la Agenda. **Correrlo una sola vez:** vuelve a borrar los turnos y clientes del complejo, por eso pide la confirmación.
    3. Revisar precios y horarios reales desde el panel.
 6. Probar: `SMOKE_BASE_URL=https://TU-APP SMOKE_ADMIN_EMAIL=... SMOKE_ADMIN_PASSWORD=... npm run smoke` desde tu máquina (la contraseña se puede leer con `read -s` para que no quede en el historial).

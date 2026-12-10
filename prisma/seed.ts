@@ -480,18 +480,40 @@ function assertSeedAllowed() {
         "Para correrlo en un hosting: SEED_CONFIRM_RESET=yes npm run db:seed"
     );
   }
+
+  if (isHosted && (!process.env.DEMO_ADMIN_EMAIL || !process.env.DEMO_ADMIN_PASSWORD)) {
+    throw new Error(
+      "En un hosting el seed necesita DEMO_ADMIN_EMAIL y DEMO_ADMIN_PASSWORD para no crear el admin con test1234."
+    );
+  }
+
+  return { isHosted };
+}
+
+/**
+ * La barbería demo solo se crea en local o si se pide con SEED_INCLUDE_DEMO=true.
+ * En un hosting el seed carga únicamente 2 de Abril.
+ */
+function shouldSeedDemoSalon(isHosted: boolean) {
+  const flag = process.env.SEED_INCLUDE_DEMO?.trim().toLowerCase();
+
+  if (flag) {
+    return flag === "true";
+  }
+
+  return !isHosted;
 }
 
 async function main() {
-  assertSeedAllowed();
+  const { isHosted } = assertSeedAllowed();
   console.log("Seeding database...");
 
-  const salon = await seedSalon();
+  const salon = shouldSeedDemoSalon(isHosted) ? await seedSalon() : null;
   const sports = await seedSportsComplex();
 
   console.log("Seed completed successfully");
   console.log({
-    salonSlug: salon.business.slug,
+    salonSlug: salon?.business.slug ?? "(no creada)",
     sportsSlug: sports.business.slug,
     sportsDashboard: `/business/${sports.business.slug}/dashboard`,
     sportsPublic: `/business/${sports.business.slug}`,
