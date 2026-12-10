@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { TwilioWhatsAppSender } from "./twilio";
 
 /**
  * Envío de WhatsApp.
@@ -9,6 +10,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * - "meta": WhatsApp Cloud API de Meta. Necesita WHATSAPP_ACCESS_TOKEN y
  *   WHATSAPP_PHONE_NUMBER_ID. Si falta alguno, se vuelve al modo simulado y se
  *   avisa en el log.
+ * - "twilio": Twilio (proveedor oficial de WhatsApp). Necesita TWILIO_ACCOUNT_SID,
+ *   TWILIO_AUTH_TOKEN y TWILIO_WHATSAPP_FROM. Ver src/lib/whatsapp/twilio.ts.
  *
  * El pedido de confirmación es una plantilla aprobada por Meta (los mensajes
  * que inicia el negocio fuera de una conversación abierta tienen que serlo).
@@ -37,7 +40,7 @@ export type SendResult =
   | { status: "failed"; error: string; retryable: boolean };
 
 export interface WhatsAppSender {
-  readonly mode: "meta" | "simulated";
+  readonly mode: "meta" | "twilio" | "simulated";
   sendConfirmationRequest(request: ConfirmationRequest): Promise<SendResult>;
   /** Texto libre: solo vale dentro de las 24 h después de que escribió el cliente. */
   sendText(to: string, body: string): Promise<SendResult>;
@@ -194,6 +197,25 @@ export function getWhatsAppSender(): WhatsAppSender {
     console.warn(
       "[whatsapp] WHATSAPP_PROVIDER=meta sin WHATSAPP_ACCESS_TOKEN o WHATSAPP_PHONE_NUMBER_ID; se usa el modo simulado."
     );
+  } else if (provider === "twilio") {
+    const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+    const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+    const from = process.env.TWILIO_WHATSAPP_FROM?.trim();
+
+    if (accountSid && authToken && from) {
+      return new TwilioWhatsAppSender({
+        accountSid,
+        authToken,
+        from,
+        contentSid: process.env.TWILIO_CONTENT_SID?.trim() || null,
+        statusCallbackUrl: getPublicUrl("/api/whatsapp/twilio"),
+        apiBaseUrl: process.env.TWILIO_API_BASE_URL?.trim() || "https://api.twilio.com",
+      });
+    }
+
+    console.warn(
+      "[whatsapp] WHATSAPP_PROVIDER=twilio sin TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN o TWILIO_WHATSAPP_FROM; se usa el modo simulado."
+    );
   } else if (provider !== "simulated") {
     console.warn(`[whatsapp] WHATSAPP_PROVIDER desconocido "${provider}"; se usa el modo simulado.`);
   }
@@ -218,4 +240,10 @@ export function verifyMetaSignature(rawBody: string, signatureHeader: string | n
 
 export function maskPhone(phone: string) {
   return phone.length > 4 ? `${"*".repeat(phone.length - 4)}${phone.slice(-4)}` : "****";
+}
+
+/** URL pública de la app (NEXT_PUBLIC_APP_URL) para un path, o null si no está configurada. */
+export function getPublicUrl(path: string) {
+  const base = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  return base ? `${base}${path}` : null;
 }
