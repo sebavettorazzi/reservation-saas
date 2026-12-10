@@ -94,94 +94,111 @@ export async function dispatchDueNotifications(options: { now?: Date; limit?: nu
     }
 
     summary.processed += 1;
-    const attempts = notification.attempts + 1;
-    const appointment = notification.appointment;
 
-    const skipReason = !appointment
-      ? "La reserva ya no existe."
-      : appointment.status !== "PENDING"
-        ? `La reserva ya está ${appointment.status === "CONFIRMED" ? "confirmada" : "cancelada"}.`
-        : appointment.startTime <= now
-          ? "El turno ya empezó."
-          : null;
+    try {
+      const attempts = notification.attempts + 1;
+      const appointment = notification.appointment;
 
-    if (skipReason || !appointment) {
-      await prisma.notification.update({
-        where: { id: notification.id },
-        data: { status: "SKIPPED", lastError: skipReason },
+      const skipReason = !appointment
+        ? "La reserva ya no existe."
+        : appointment.status !== "PENDING"
+          ? `La reserva ya está ${appointment.status === "CONFIRMED" ? "confirmada" : "cancelada"}.`
+          : appointment.startTime <= now
+            ? "El turno ya empezó."
+            : null;
+
+      if (skipReason || !appointment) {
+        await prisma.notification.update({
+          where: { id: notification.id },
+          data: { status: "SKIPPED", lastError: skipReason },
+        });
+        summary.skipped += 1;
+        continue;
+      }
+
+      const to = toWhatsAppNumber(notification.recipient);
+
+      if (!to) {
+        await prisma.notification.update({
+          where: { id: notification.id },
+          data: { status: "FAILED", lastError: "Teléfono inválido para WhatsApp." },
+        });
+        summary.failed += 1;
+        continue;
+      }
+
+      const token = appointment.confirmationToken ?? randomBytes(18).toString("base64url");
+
+      if (!appointment.confirmationToken) {
+        await prisma.appointment.update({
+          where: { id: appointment.id },
+          data: { confirmationToken: token, confirmationExpiresAt: appointment.startTime },
+        });
+      }
+
+      const { dateLabel, timeLabel } = formatAppointmentLabels(appointment.startTime);
+      const result = await sender.sendConfirmationRequest({
+        to,
+        customerName: appointment.customer.name,
+        businessName: notification.business.name,
+        dateLabel,
+        timeLabel,
+        resourceLabel: appointment.staff?.name ?? appointment.service.name,
+        confirmPayload: `${CONFIRM_PREFIX}${token}`,
+        cancelPayload: `${CANCEL_PREFIX}${token}`,
       });
-      summary.skipped += 1;
-      continue;
-    }
 
-    const to = toWhatsAppNumber(notification.recipient);
-
-    if (!to) {
-      await prisma.notification.update({
-        where: { id: notification.id },
-        data: { status: "FAILED", lastError: "Teléfono inválido para WhatsApp." },
-      });
+      if (result.status === "sent") {
+        await prisma.notification.update({
+          where: { id: notification.id },
+          data: {
+            status: "SENT",
+            sentAt: new Date(),
+            providerMessageId: result.providerMessageId,
+            lastError: null,
+          },
+        });
+        summary.sent += 1;
+      } else if (result.status === "simulated") {
+        await prisma.notification.update({
+          where: { id: notification.id },
+          data: { status: "SIMULATED", sentAt: new Date(), lastError: null },
+        });
+        summary.simulated += 1;
+      } else if (result.retryable && attempts < MAX_ATTEMPTS) {
+        await prisma.notification.update({
+          where: { id: notification.id },
+          data: {
+            status: "PENDING",
+            scheduledAt: new Date(now.getTime() + RETRY_DELAY_MS * attempts),
+            lastError: result.error,
+          },
+        });
+        summary.retrying += 1;
+      } else {
+        await prisma.notification.update({
+          where: { id: notification.id },
+          data: { status: "FAILED", lastError: result.error },
+        });
+        summary.failed += 1;
+        console.error(
+          `[whatsapp] Falló el aviso ${notification.id} para ${maskPhone(to)}: ${result.error}`
+        );
+      }
+    } catch (error) {
+      // Un error inesperado con un aviso no frena al resto. Se marca FAILED para
+      // que no se reenvíe solo y quede visible en el panel.
       summary.failed += 1;
-      continue;
-    }
-
-    const token = appointment.confirmationToken ?? randomBytes(18).toString("base64url");
-
-    if (!appointment.confirmationToken) {
-      await prisma.appointment.update({
-        where: { id: appointment.id },
-        data: { confirmationToken: token, confirmationExpiresAt: appointment.startTime },
-      });
-    }
-
-    const { dateLabel, timeLabel } = formatAppointmentLabels(appointment.startTime);
-    const result = await sender.sendConfirmationRequest({
-      to,
-      customerName: appointment.customer.name,
-      businessName: notification.business.name,
-      dateLabel,
-      timeLabel,
-      resourceLabel: appointment.staff?.name ?? appointment.service.name,
-      confirmPayload: `${CONFIRM_PREFIX}${token}`,
-      cancelPayload: `${CANCEL_PREFIX}${token}`,
-    });
-
-    if (result.status === "sent") {
-      await prisma.notification.update({
-        where: { id: notification.id },
-        data: {
-          status: "SENT",
-          sentAt: new Date(),
-          providerMessageId: result.providerMessageId,
-          lastError: null,
-        },
-      });
-      summary.sent += 1;
-    } else if (result.status === "simulated") {
-      await prisma.notification.update({
-        where: { id: notification.id },
-        data: { status: "SIMULATED", sentAt: new Date(), lastError: null },
-      });
-      summary.simulated += 1;
-    } else if (result.retryable && attempts < MAX_ATTEMPTS) {
-      await prisma.notification.update({
-        where: { id: notification.id },
-        data: {
-          status: "PENDING",
-          scheduledAt: new Date(now.getTime() + RETRY_DELAY_MS * attempts),
-          lastError: result.error,
-        },
-      });
-      summary.retrying += 1;
-    } else {
-      await prisma.notification.update({
-        where: { id: notification.id },
-        data: { status: "FAILED", lastError: result.error },
-      });
-      summary.failed += 1;
-      console.error(
-        `[whatsapp] Falló el aviso ${notification.id} para ${maskPhone(to)}: ${result.error}`
-      );
+      console.error(`[whatsapp] Error procesando el aviso ${notification.id}:`, error);
+      await prisma.notification
+        .update({
+          where: { id: notification.id },
+          data: {
+            status: "FAILED",
+            lastError: `Error interno: ${error instanceof Error ? error.message.slice(0, 300) : String(error)}`,
+          },
+        })
+        .catch(() => undefined);
     }
   }
 
@@ -276,14 +293,28 @@ async function findAppointmentForReply(from: string, token: string | null) {
   return candidates.find((candidate) => toWhatsAppNumber(candidate.recipient) === from)?.appointment ?? null;
 }
 
-async function applyReply(message: InboundMessage, sender: WhatsAppSender) {
-  const from = toWhatsAppNumber(message.from ? `+${message.from}` : null);
+export type InboundReply = {
+  /** Número del cliente tal como lo manda el proveedor (con o sin "+" / "whatsapp:"). */
+  from: string;
+  /** Payload del botón, si el proveedor lo informa. */
+  buttonPayload?: string | null;
+  /** Texto del mensaje o del botón. */
+  text?: string | null;
+};
+
+/**
+ * Aplica la respuesta de un cliente: confirma o cancela su reserva pendiente.
+ * Sirve para cualquier proveedor. Idempotente.
+ */
+export async function handleInboundReply(reply: InboundReply, sender: WhatsAppSender = getWhatsAppSender()) {
+  const rawFrom = reply.from.replace(/^whatsapp:/, "").trim();
+  const from = toWhatsAppNumber(rawFrom.startsWith("+") ? rawFrom : `+${rawFrom}`);
 
   if (!from) {
     return;
   }
 
-  const buttonPayload = message.button?.payload ?? message.interactive?.button_reply?.id ?? null;
+  const buttonPayload = reply.buttonPayload ?? null;
   let intent: ReplyIntent | null = null;
   let token: string | null = null;
 
@@ -294,8 +325,7 @@ async function applyReply(message: InboundMessage, sender: WhatsAppSender) {
     intent = "cancel";
     token = buttonPayload.slice(CANCEL_PREFIX.length);
   } else {
-    const text = message.text?.body ?? message.button?.text ?? message.interactive?.button_reply?.title;
-    intent = text ? parseReplyIntent(text) : null;
+    intent = reply.text ? parseReplyIntent(reply.text) : null;
   }
 
   if (!intent) {
@@ -322,17 +352,25 @@ async function applyReply(message: InboundMessage, sender: WhatsAppSender) {
   }
 
   const { dateLabel, timeLabel } = formatAppointmentLabels(appointment.startTime);
-  const reply =
+  const answer =
     intent === "confirm"
       ? `¡Listo! Tu turno en ${appointment.business.name} del ${dateLabel} a las ${timeLabel} hs quedó confirmado.`
       : `Cancelamos tu turno en ${appointment.business.name} del ${dateLabel} a las ${timeLabel} hs. ¡Gracias por avisar!`;
 
   // Dentro de la ventana de 24 h abierta por el cliente: texto libre, sin plantilla.
-  const result = await sender.sendText(from, reply);
+  const result = await sender.sendText(from, answer);
 
   if (result.status === "failed") {
     console.warn(`[whatsapp] No se pudo enviar la respuesta a ${maskPhone(from)}: ${result.error}`);
   }
+}
+
+/** Marca como fallido el aviso cuyo mensaje el proveedor no pudo entregar. */
+export async function markDeliveryFailed(providerMessageId: string, error: string) {
+  await prisma.notification.updateMany({
+    where: { providerMessageId, status: { in: ["SENT", "SENDING"] } },
+    data: { status: "FAILED", lastError: error },
+  });
 }
 
 /** Procesa un webhook de WhatsApp Cloud API ya verificado. Idempotente. */
@@ -346,20 +384,29 @@ export async function handleWhatsAppWebhook(payload: WebhookPayload) {
       for (const status of value?.statuses ?? []) {
         if (status.status === "failed" && status.id) {
           const error = status.errors?.[0];
-          await prisma.notification.updateMany({
-            where: { providerMessageId: status.id },
-            data: {
-              status: "FAILED",
-              lastError: error
-                ? `${error.title ?? error.message ?? "Error"} (code ${error.code ?? "?"})`
-                : "Meta informó que el mensaje no se entregó.",
-            },
-          });
+          await markDeliveryFailed(
+            status.id,
+            error
+              ? `${error.title ?? error.message ?? "Error"} (code ${error.code ?? "?"})`
+              : "Meta informó que el mensaje no se entregó."
+          );
         }
       }
 
       for (const message of value?.messages ?? []) {
-        await applyReply(message, sender);
+        if (!message.from) {
+          continue;
+        }
+
+        await handleInboundReply(
+          {
+            from: message.from,
+            buttonPayload: message.button?.payload ?? message.interactive?.button_reply?.id ?? null,
+            text:
+              message.text?.body ?? message.button?.text ?? message.interactive?.button_reply?.title ?? null,
+          },
+          sender
+        );
       }
     }
   }
