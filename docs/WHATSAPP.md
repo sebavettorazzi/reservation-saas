@@ -64,10 +64,12 @@ En WhatsApp Manager > Plantillas de mensajes > Crear plantilla:
   Hola {{1}}, tenés un turno en {{2}} el {{3}} a las {{4}} hs ({{5}}). ¿Lo confirmás?
   ```
 
-  Ejemplos para la revisión: `Ana`, `2 de Abril`, `viernes, 11 de diciembre`, `20:00`, `Cancha 1`.
+  Ejemplos para la revisión: `Ana`, `2 de Abril`, `viernes 11 de diciembre`, `20:00`, `Cancha 1`.
 - **Botones:** dos de respuesta rápida, en este orden: `Confirmar` y `Cancelar`.
 
-La app manda en cada botón un código propio de la reserva, así que no importa el texto exacto del botón, pero sí el orden (primero Confirmar).
+Con Meta directo la app manda en cada botón un código propio de la reserva, así que no importa el texto exacto del botón, pero sí el orden (primero Confirmar).
+
+Con Twilio los botones tienen un id fijo: la app reconoce el texto del botón ("Confirmar" o "Cancelar", también "sí" / "no" escritos) y busca la reserva por el mensaje al que respondió el cliente (`OriginalRepliedMessageSid`). Si se cambia el texto de los botones, tiene que seguir empezando con una de esas palabras.
 
 ## Meta directo: pasos (los hace el dueño de la cuenta)
 

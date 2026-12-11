@@ -1,5 +1,5 @@
 import { getPublicUrl } from "@/lib/whatsapp";
-import { verifyTwilioSignature } from "@/lib/whatsapp/twilio";
+import { parseTwilioInbound, verifyTwilioSignature } from "@/lib/whatsapp/twilio";
 import { handleInboundReply, markDeliveryFailed } from "@/services/whatsapp-notifications";
 
 export const dynamic = "force-dynamic";
@@ -33,29 +33,17 @@ export async function POST(req: Request) {
   }
 
   try {
-    const messageStatus = params.get("MessageStatus");
-    const messageSid = params.get("MessageSid");
+    const inbound = parseTwilioInbound(params);
 
-    if (messageStatus && !params.get("Body") && !params.get("ButtonPayload")) {
-      if ((messageStatus === "failed" || messageStatus === "undelivered") && messageSid) {
-        const code = params.get("ErrorCode");
+    if (inbound.kind === "status") {
+      if ((inbound.status === "failed" || inbound.status === "undelivered") && inbound.messageSid) {
         await markDeliveryFailed(
-          messageSid,
-          `Twilio informó que el mensaje no se entregó${code ? ` (code ${code})` : ""}.`
+          inbound.messageSid,
+          `Twilio informó que el mensaje no se entregó${inbound.errorCode ? ` (code ${inbound.errorCode})` : ""}.`
         );
       }
-
-      return twiml();
-    }
-
-    const from = params.get("From");
-
-    if (from) {
-      await handleInboundReply({
-        from,
-        buttonPayload: params.get("ButtonPayload"),
-        text: params.get("ButtonText") ?? params.get("Body"),
-      });
+    } else if (inbound.kind === "reply") {
+      await handleInboundReply(inbound.reply);
     }
   } catch (error) {
     // 500 hace que Twilio reintente; las operaciones son idempotentes.
