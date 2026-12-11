@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, type check and build
+    name: Lint, type check, tests and build
     runs-on: ubuntu-latest
     env:
       # Placeholder so Prisma and Next can load config; no database is used.
@@ -36,6 +36,9 @@ jobs:
 
       - name: Type check
         run: npm run typecheck
+
+      - name: Tests
+        run: npm test
 
       - name: Build
         run: npm run build
