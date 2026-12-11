@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { ConfirmationRequest, SendResult, WhatsAppSender } from "./index";
+import type { InboundReply } from "./confirmation";
 
 /**
  * WhatsApp por Twilio.
@@ -11,7 +12,9 @@ import type { ConfirmationRequest, SendResult, WhatsAppSender } from "./index";
  *   en el sandbox y dentro de las 24 h después de que el cliente escribió.
  *
  * La respuesta del cliente llega a /api/whatsapp/twilio y se interpreta por el
- * texto del botón o del mensaje ("Confirmar", "sí", "Cancelar", "no").
+ * texto del botón o del mensaje ("Confirmar", "sí", "Cancelar", "no"). Los botones
+ * de una plantilla de Twilio tienen id fijo, así que la reserva se busca por el
+ * mensaje al que respondió (OriginalRepliedMessageSid).
  */
 type TwilioConfig = {
   accountSid: string;
@@ -32,6 +35,71 @@ function toWhatsAppAddress(value: string) {
   return `whatsapp:${value.startsWith("+") ? value : `+${value}`}`;
 }
 
+/**
+ * Meta rechaza variables vacías o con saltos de línea, tabs o más de cuatro
+ * espacios seguidos: se dejan en una sola línea y nunca vacías.
+ */
+function templateValue(value: string) {
+  return value.replace(/\s+/g, " ").trim() || "-";
+}
+
+/**
+ * Variables de la plantilla, en este orden:
+ * "Hola {{1}}, tenés un turno en {{2}} el {{3}} a las {{4}} hs ({{5}}). ¿Lo confirmás?"
+ * 1 nombre, 2 negocio, 3 fecha ("viernes 12 de diciembre"), 4 hora ("20:00"), 5 cancha.
+ */
+export function buildContentVariables(request: ConfirmationRequest) {
+  return JSON.stringify({
+    "1": templateValue(request.customerName),
+    "2": templateValue(request.businessName),
+    "3": templateValue(request.dateLabel),
+    "4": templateValue(request.timeLabel),
+    "5": templateValue(request.resourceLabel),
+  });
+}
+
+export type TwilioInbound =
+  | { kind: "status"; messageSid: string | null; status: string; errorCode: string | null }
+  | { kind: "reply"; reply: InboundReply }
+  | { kind: "ignore" };
+
+/**
+ * Clasifica un POST de Twilio: estado de entrega (StatusCallback) o mensaje del
+ * cliente. Un botón de plantilla llega con ButtonText ("Confirmar"), ButtonPayload
+ * (el id del botón), Body (igual al texto) y OriginalRepliedMessageSid.
+ */
+export function parseTwilioInbound(params: URLSearchParams): TwilioInbound {
+  const messageStatus = params.get("MessageStatus");
+  const body = params.get("Body");
+  const buttonText = params.get("ButtonText");
+  const buttonPayload = params.get("ButtonPayload");
+
+  if (messageStatus && !body && !buttonText && !buttonPayload) {
+    return {
+      kind: "status",
+      messageSid: params.get("MessageSid"),
+      status: messageStatus,
+      errorCode: params.get("ErrorCode"),
+    };
+  }
+
+  const from = params.get("From");
+
+  if (!from) {
+    return { kind: "ignore" };
+  }
+
+  return {
+    kind: "reply",
+    reply: {
+      from,
+      buttonPayload,
+      text: buttonText || body,
+      repliedToMessageId: params.get("OriginalRepliedMessageSid"),
+    },
+  };
+}
+
 export class TwilioWhatsAppSender implements WhatsAppSender {
   readonly mode = "twilio" as const;
 
@@ -41,13 +109,7 @@ export class TwilioWhatsAppSender implements WhatsAppSender {
     if (this.config.contentSid) {
       return this.post(request.to, {
         ContentSid: this.config.contentSid,
-        ContentVariables: JSON.stringify({
-          1: request.customerName,
-          2: request.businessName,
-          3: request.dateLabel,
-          4: request.timeLabel,
-          5: request.resourceLabel,
-        }),
+        ContentVariables: buildContentVariables(request),
       });
     }
 

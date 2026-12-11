@@ -12,6 +12,7 @@
     "smoke": "node scripts/smoke-test.cjs",
     "check": "npm run lint && npm run typecheck",
     "typecheck": "tsc --noEmit",
+    "test": "node --require ./tests/register.cjs --test tests/*.test.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Node maintenance scripts are plain CommonJS, so require() is expected there.
   {
-    files: ["scripts/**/*.cjs"],
+    files: ["scripts/**/*.cjs", "tests/**/*.cjs"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
     },

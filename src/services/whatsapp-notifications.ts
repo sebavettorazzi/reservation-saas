@@ -1,16 +1,21 @@
 import { randomBytes } from "node:crypto";
 import { prisma } from "../lib/prisma";
 import { getWhatsAppSender, maskPhone, type WhatsAppSender } from "../lib/whatsapp";
+import {
+  CANCEL_PREFIX,
+  CONFIRM_PREFIX,
+  formatAppointmentLabels,
+  resolveReplyIntent,
+  type InboundReply,
+} from "../lib/whatsapp/confirmation";
 import { toWhatsAppNumber } from "../lib/whatsapp/phone";
 
-const ARGENTINA_TIME_ZONE = "America/Argentina/Cordoba";
+export type { InboundReply };
+
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 5 * 60 * 1000;
 /** Un aviso en SENDING más viejo que esto se considera trabado (el proceso murió). */
 const STUCK_SENDING_MS = 10 * 60 * 1000;
-
-const CONFIRM_PREFIX = "CONFIRM:";
-const CANCEL_PREFIX = "CANCEL:";
 
 export type DispatchSummary = {
   mode: WhatsAppSender["mode"];
@@ -21,23 +26,6 @@ export type DispatchSummary = {
   failed: number;
   retrying: number;
 };
-
-function formatAppointmentLabels(startTime: Date) {
-  const dateLabel = startTime.toLocaleDateString("es-AR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: ARGENTINA_TIME_ZONE,
-  });
-  const timeLabel = startTime.toLocaleTimeString("es-AR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: ARGENTINA_TIME_ZONE,
-  });
-
-  return { dateLabel, timeLabel };
-}
 
 /**
  * Envía los pedidos de confirmación vencidos (status PENDING y scheduledAt <= ahora).
@@ -205,38 +193,12 @@ export async function dispatchDueNotifications(options: { now?: Date; limit?: nu
   return summary;
 }
 
-type ReplyIntent = "confirm" | "cancel";
-
-/** Interpreta una respuesta escrita: "sí", "si", "confirmo", "no", "cancelar"... */
-export function parseReplyIntent(text: string): ReplyIntent | null {
-  const normalized = text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z\s]/g, " ")
-    .trim()
-    .split(/\s+/)[0];
-
-  if (!normalized) {
-    return null;
-  }
-
-  if (["si", "confirmo", "confirmar", "confirmado", "ok", "dale"].includes(normalized)) {
-    return "confirm";
-  }
-
-  if (["no", "cancelo", "cancelar", "cancelado", "cancela"].includes(normalized)) {
-    return "cancel";
-  }
-
-  return null;
-}
-
 type InboundMessage = {
   from?: string;
   type?: string;
   text?: { body?: string };
   button?: { payload?: string; text?: string };
+  context?: { id?: string };
   interactive?: { button_reply?: { id?: string; title?: string } };
 };
 
@@ -256,7 +218,7 @@ type WebhookPayload = {
   }[];
 };
 
-async function findAppointmentForReply(from: string, token: string | null) {
+async function findAppointmentForReply(from: string, token: string | null, repliedToMessageId: string | null) {
   const select = {
     id: true,
     status: true,
@@ -279,6 +241,19 @@ async function findAppointmentForReply(from: string, token: string | null) {
     return null;
   }
 
+  // Botón de una plantilla con id fijo (Twilio): el proveedor dice a qué mensaje
+  // respondió, así que se busca ese pedido exacto aunque haya otros pendientes.
+  if (repliedToMessageId) {
+    const notification = await prisma.notification.findFirst({
+      where: { providerMessageId: repliedToMessageId },
+      select: { recipient: true, appointment: { select } },
+    });
+
+    if (notification?.appointment && toWhatsAppNumber(notification.recipient) === from) {
+      return notification.appointment;
+    }
+  }
+
   // Respuesta escrita: el último pedido enviado a ese número con la reserva pendiente.
   const candidates = await prisma.notification.findMany({
     where: {
@@ -293,15 +268,6 @@ async function findAppointmentForReply(from: string, token: string | null) {
   return candidates.find((candidate) => toWhatsAppNumber(candidate.recipient) === from)?.appointment ?? null;
 }
 
-export type InboundReply = {
-  /** Número del cliente tal como lo manda el proveedor (con o sin "+" / "whatsapp:"). */
-  from: string;
-  /** Payload del botón, si el proveedor lo informa. */
-  buttonPayload?: string | null;
-  /** Texto del mensaje o del botón. */
-  text?: string | null;
-};
-
 /**
  * Aplica la respuesta de un cliente: confirma o cancela su reserva pendiente.
  * Sirve para cualquier proveedor. Idempotente.
@@ -314,25 +280,13 @@ export async function handleInboundReply(reply: InboundReply, sender: WhatsAppSe
     return;
   }
 
-  const buttonPayload = reply.buttonPayload ?? null;
-  let intent: ReplyIntent | null = null;
-  let token: string | null = null;
-
-  if (buttonPayload?.startsWith(CONFIRM_PREFIX)) {
-    intent = "confirm";
-    token = buttonPayload.slice(CONFIRM_PREFIX.length);
-  } else if (buttonPayload?.startsWith(CANCEL_PREFIX)) {
-    intent = "cancel";
-    token = buttonPayload.slice(CANCEL_PREFIX.length);
-  } else {
-    intent = reply.text ? parseReplyIntent(reply.text) : null;
-  }
+  const { intent, token } = resolveReplyIntent(reply);
 
   if (!intent) {
     return;
   }
 
-  const appointment = await findAppointmentForReply(from, token);
+  const appointment = await findAppointmentForReply(from, token, reply.repliedToMessageId ?? null);
 
   if (!appointment) {
     return;
@@ -404,6 +358,7 @@ export async function handleWhatsAppWebhook(payload: WebhookPayload) {
             buttonPayload: message.button?.payload ?? message.interactive?.button_reply?.id ?? null,
             text:
               message.text?.body ?? message.button?.text ?? message.interactive?.button_reply?.title ?? null,
+            repliedToMessageId: message.context?.id ?? null,
           },
           sender
         );
