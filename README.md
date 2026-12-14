@@ -81,6 +81,7 @@ Recuperar contraseña: desde el login, "¿Olvidaste tu contraseña?". En desarro
 | `npm run db:seed` | Carga datos demo. |
 | `npm run db:simulate-year` | Carga un ano de turnos, clientes y gastos simulados para probar el panel premium. |
 | `npm run db:verify` | Verifica que el motor de disponibilidad responda. |
+| `npm run plan:set -- <slug> [base\|premium]` | Muestra o cambia el plan de un negocio al instante. Ver [docs/PLANS.md](docs/PLANS.md). |
 
 ## Estructura
 

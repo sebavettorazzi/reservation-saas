@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { prisma } from "../lib/prisma";
+import { hasFeature } from "../lib/plans";
 import { getWhatsAppSender, maskPhone, type WhatsAppSender } from "../lib/whatsapp";
 import {
   CANCEL_PREFIX,
@@ -56,7 +57,7 @@ export async function dispatchDueNotifications(options: { now?: Date; limit?: nu
     orderBy: { scheduledAt: "asc" },
     take: limit,
     include: {
-      business: { select: { name: true } },
+      business: { select: { name: true, plan: true } },
       appointment: {
         select: {
           id: true,
@@ -87,7 +88,9 @@ export async function dispatchDueNotifications(options: { now?: Date; limit?: nu
       const attempts = notification.attempts + 1;
       const appointment = notification.appointment;
 
-      const skipReason = !appointment
+      const skipReason = !hasFeature(notification.business.plan, "whatsappConfirmation")
+        ? "El negocio no tiene la confirmación por WhatsApp de su plan."
+        : !appointment
         ? "La reserva ya no existe."
         : appointment.status !== "PENDING"
           ? `La reserva ya está ${appointment.status === "CONFIRMED" ? "confirmada" : "cancelada"}.`

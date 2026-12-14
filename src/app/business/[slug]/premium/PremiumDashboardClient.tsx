@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import BusinessDashboardClient, { type DashboardTab } from "../dashboard/BusinessDashboardClient";
+import { hasFeature, type Plan } from "@/lib/plans";
 import styles from "./page.module.css";
 
 type PremiumMetric = {
@@ -156,7 +157,69 @@ async function fetchPremiumDashboard(slug: string, startDate: string, endDate: s
   return (await response.json()) as PremiumPayload;
 }
 
-function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytics" | "finances" }) {
+const PREMIUM_PERKS = [
+  {
+    title: "Confirmación por WhatsApp",
+    text: "Tres horas antes del turno el cliente recibe un mensaje con botones para confirmar o cancelar.",
+  },
+  {
+    title: "Estadísticas",
+    text: "Ingresos, ocupación y actividad por cancha y por servicio en el rango de fechas que elijas.",
+  },
+  {
+    title: "Finanzas",
+    text: "Registro de gastos, ingresos de turnos confirmados y resultado del período.",
+  },
+];
+
+function PremiumUpsell({
+  view,
+  upgradeUrl,
+}: {
+  view: "analytics" | "finances";
+  upgradeUrl: string | null;
+}) {
+  return (
+    <div className={styles.page}>
+      <div className={styles.lockedShell}>
+        <p className={styles.eyebrow}>
+          <span aria-hidden="true">🔒 </span>Plan Premium
+        </p>
+        <h1>{view === "analytics" ? "Estadísticas" : "Finanzas"} es parte de Premium</h1>
+        <p className={styles.lead}>
+          Tu negocio está en plan Base. Pasate a Premium para sumar:
+        </p>
+        <ul className={styles.upsellList}>
+          {PREMIUM_PERKS.map((perk) => (
+            <li key={perk.title}>
+              <strong>{perk.title}</strong>
+              <span>{perk.text}</span>
+            </li>
+          ))}
+        </ul>
+        {upgradeUrl ? (
+          <a href={upgradeUrl} className={styles.primaryButton} target="_blank" rel="noreferrer">
+            Pasate a Premium
+          </a>
+        ) : (
+          <p className={styles.upsellNote}>
+            Para pasarte a Premium, pedíselo a quien te dio acceso al sistema. El cambio es al instante.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PremiumAnalyticsContent({
+  slug,
+  view,
+  upgradeUrl,
+}: {
+  slug: string;
+  view: "analytics" | "finances";
+  upgradeUrl: string | null;
+}) {
   const todayInput = toDateInput(new Date());
   const [startDate, setStartDate] = useState(toDateInput(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000)));
   const [endDate, setEndDate] = useState(todayInput);
@@ -288,25 +351,7 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
   }
 
   if (!dashboard.premiumUnlocked || !dashboard.metrics) {
-    return (
-      <div className={styles.page}>
-        <div className={styles.lockedShell}>
-          <p className={styles.eyebrow}>Premium module</p>
-          <h1>Activa PREMIUM para ver finanzas y gastos</h1>
-          <p className={styles.lead}>
-            Este negocio hoy esta en plan base. Al pasar a premium se habilitan metricas,
-            ingresos, egresos, recordatorios y reportes.
-          </p>
-          <Link
-            href={`/business/${dashboard.business.slug ?? slug}/dashboard`}
-            className={styles.secondaryLink}
-          >
-            Volver al panel
-          </Link>
-
-        </div>
-      </div>
-    );
+    return <PremiumUpsell view={view} upgradeUrl={upgradeUrl} />;
   }
 
   const metrics = dashboard.metrics;
@@ -727,55 +772,53 @@ function PremiumAnalyticsContent({ slug, view }: { slug: string; view: "analytic
   );
 }
 
-export default function PremiumDashboardClient({ slug }: { slug: string }) {
+/**
+ * Panel del negocio, igual para todos los planes. Lo que incluye cada plan sale
+ * de `src/lib/plans.ts`: en Base, Estadísticas y Finanzas se ven con candado y
+ * una invitación a pasarse a Premium (el servidor tampoco devuelve esos datos).
+ */
+export default function PremiumDashboardClient({
+  slug,
+  plan,
+  upgradeUrl,
+}: {
+  slug: string;
+  plan: Plan;
+  upgradeUrl: string | null;
+}) {
   const [activeTab, setActiveTab] = useState<PremiumTab>("appointments");
+  const tabs: { id: PremiumTab; label: string; locked: boolean }[] = [
+    { id: "appointments", label: "Agenda", locked: false },
+    { id: "hours", label: "Horarios", locked: false },
+    { id: "settings", label: "Configuración", locked: false },
+    { id: "analytics", label: "Estadísticas", locked: !hasFeature(plan, "analytics") },
+    { id: "finances", label: "Finanzas", locked: !hasFeature(plan, "finances") },
+  ];
+  const activeLocked = tabs.find((tab) => tab.id === activeTab)?.locked ?? false;
 
   return (
     <>
       <nav className={styles.dashboardTabs} aria-label="Secciones del negocio">
-        <button
-          type="button"
-          aria-current={activeTab === "appointments" ? "page" : undefined}
-          className={activeTab === "appointments" ? styles.dashboardTabActive : styles.dashboardTab}
-          onClick={() => setActiveTab("appointments")}
-        >
-          Agenda
-        </button>
-        <button
-          type="button"
-          aria-current={activeTab === "hours" ? "page" : undefined}
-          className={activeTab === "hours" ? styles.dashboardTabActive : styles.dashboardTab}
-          onClick={() => setActiveTab("hours")}
-        >
-          Horarios
-        </button>
-        <button
-          type="button"
-          aria-current={activeTab === "settings" ? "page" : undefined}
-          className={activeTab === "settings" ? styles.dashboardTabActive : styles.dashboardTab}
-          onClick={() => setActiveTab("settings")}
-        >
-          Configuración
-        </button>
-        <button
-          type="button"
-          aria-current={activeTab === "analytics" ? "page" : undefined}
-          className={activeTab === "analytics" ? styles.dashboardTabActive : styles.dashboardTab}
-          onClick={() => setActiveTab("analytics")}
-        >
-          Estadísticas
-        </button>
-        <button
-          type="button"
-          aria-current={activeTab === "finances" ? "page" : undefined}
-          className={activeTab === "finances" ? styles.dashboardTabActive : styles.dashboardTab}
-          onClick={() => setActiveTab("finances")}
-        >
-          Finanzas
-        </button>
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            aria-current={activeTab === tab.id ? "page" : undefined}
+            className={activeTab === tab.id ? styles.dashboardTabActive : styles.dashboardTab}
+            onClick={() => setActiveTab(tab.id)}
+            title={tab.locked ? "Disponible en plan Premium" : undefined}
+          >
+            {tab.locked && <span aria-label="Premium">🔒 </span>}
+            {tab.label}
+          </button>
+        ))}
       </nav>
       {activeTab === "analytics" || activeTab === "finances" ? (
-        <PremiumAnalyticsContent slug={slug} view={activeTab} />
+        activeLocked ? (
+          <PremiumUpsell view={activeTab} upgradeUrl={upgradeUrl} />
+        ) : (
+          <PremiumAnalyticsContent slug={slug} view={activeTab} upgradeUrl={upgradeUrl} />
+        )
       ) : (
         <BusinessDashboardClient
           slug={slug}

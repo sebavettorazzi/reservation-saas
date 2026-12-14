@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { hasFeature } from "@/lib/plans";
 import type { CreateExpenseInput } from "@/contracts/expense.contract";
 
 const ARGENTINA_UTC_OFFSET_HOURS = 3;
@@ -116,7 +117,7 @@ export async function getBusinessPremiumDashboardBySlug(
     return null;
   }
 
-  if (business.plan !== "PREMIUM") {
+  if (!hasFeature(business.plan, "analytics")) {
     return {
       business,
       premiumUnlocked: false,
@@ -354,7 +355,7 @@ export async function createBusinessExpenseBySlug(
     return { status: "business_not_found" };
   }
 
-  if (business.plan !== "PREMIUM") {
+  if (!hasFeature(business.plan, "finances")) {
     return {
       status: "premium_required",
       business,
