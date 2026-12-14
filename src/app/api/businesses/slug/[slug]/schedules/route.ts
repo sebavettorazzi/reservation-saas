@@ -8,7 +8,7 @@ type Context = { params: Promise<{ slug: string }> };
 export async function GET(_req: Request, context: Context) {
   const { slug } = await context.params;
   const user = await getCurrentUser();
-  const business = user ? await getOwnedBusiness(user.id, slug) : null;
+  const business = user ? await getOwnedBusiness(user, slug) : null;
 
   if (!business) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -34,7 +34,7 @@ export async function GET(_req: Request, context: Context) {
 export async function PATCH(req: Request, context: Context) {
   const { slug } = await context.params;
   const user = await getCurrentUser();
-  const business = user ? await getOwnedBusiness(user.id, slug) : null;
+  const business = user ? await getOwnedBusiness(user, slug) : null;
 
   if (!business) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

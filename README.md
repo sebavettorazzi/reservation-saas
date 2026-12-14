@@ -61,6 +61,8 @@ Admin demo:
 
 Alta de negocio nuevo: [http://localhost:3000/admin/signup](http://localhost:3000/admin/signup) crea el negocio (plan BASE) y su primer admin, inicia sesión y redirige al panel. API: `POST /api/auth/signup`.
 
+Super admin: [http://localhost:3000/superadmin](http://localhost:3000/superadmin) para crear negocios y admins y cambiar planes. Cargá tu email en `SUPERADMIN_EMAILS` (ver [docs/SUPERADMIN.md](docs/SUPERADMIN.md)).
+
 Recuperar contraseña: desde el login, "¿Olvidaste tu contraseña?". En desarrollo el email no se envia: el enlace aparece en la terminal de `npm run dev`, en las lineas que empiezan con `[email]`.
 
 ## Comandos

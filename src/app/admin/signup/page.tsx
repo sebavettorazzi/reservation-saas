@@ -4,14 +4,8 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "../login/page.module.css";
+import { CATEGORY_OPTIONS, type BusinessCategoryValue } from "@/lib/business-categories";
 
-const CATEGORY_OPTIONS = [
-  { value: "GENERAL", label: "General" },
-  { value: "SPORTS", label: "Complejo deportivo" },
-  { value: "SALON", label: "Peluquería / barbería" },
-  { value: "BEAUTY", label: "Estética" },
-  { value: "DENTAL", label: "Consultorio" },
-] as const;
 
 type SignupResponse = {
   error?: string;
@@ -25,7 +19,7 @@ export default function BusinessSignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [businessName, setBusinessName] = useState("");
-  const [category, setCategory] = useState<(typeof CATEGORY_OPTIONS)[number]["value"]>("GENERAL");
+  const [category, setCategory] = useState<BusinessCategoryValue>("GENERAL");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 

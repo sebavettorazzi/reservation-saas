@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
-import { createUserSession, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { createUserSession, getHomePath, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
+import { bootstrapSuperAdmin } from "@/lib/superadmin";
 
 export async function POST(req: Request) {
   try {
@@ -21,16 +22,9 @@ export async function POST(req: Request) {
       return tooManyRequests(Math.max(byIp.retryAfterSeconds, byEmail.retryAfterSeconds));
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-      include: {
-        businesses: {
-          orderBy: { createdAt: "asc" },
-          select: { slug: true },
-          take: 1,
-        },
-      },
-    });
+    const user =
+      (await prisma.user.findUnique({ where: { email } })) ??
+      (await bootstrapSuperAdmin(email, body.password));
 
     if (!user || !verifyPassword(body.password, user.passwordHash)) {
       return NextResponse.json({ error: "Credenciales inválidas." }, { status: 401 });
@@ -43,7 +37,7 @@ export async function POST(req: Request) {
       });
     }
 
-    const redirectTo = user.businesses[0]?.slug ? `/business/${user.businesses[0].slug}/dashboard` : "/";
+    const redirectTo = await getHomePath(user);
     const { token, expiresAt } = await createUserSession(user.id);
     const response = NextResponse.json({ name: user.name, email: user.email, redirectTo });
 

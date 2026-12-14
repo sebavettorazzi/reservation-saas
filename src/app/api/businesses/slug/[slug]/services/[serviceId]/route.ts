@@ -15,7 +15,7 @@ export async function PATCH(req: Request, context: Context) {
     const { slug, serviceId } = await context.params;
     const user = await getCurrentUser();
 
-    if (!user || !(await getOwnedBusiness(user.id, slug))) {
+    if (!user || !(await getOwnedBusiness(user, slug))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const body = await req.json();

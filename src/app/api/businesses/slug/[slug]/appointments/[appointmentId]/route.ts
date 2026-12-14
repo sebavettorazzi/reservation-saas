@@ -8,7 +8,7 @@ type Context = { params: Promise<{ slug: string; appointmentId: string }> };
 export async function PATCH(req: Request, context: Context) {
   const { slug, appointmentId } = await context.params;
   const user = await getCurrentUser();
-  const business = user ? await getOwnedBusiness(user.id, slug) : null;
+  const business = user ? await getOwnedBusiness(user, slug) : null;
   if (!business) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const parsed = UpdateAppointmentStatusSchema.safeParse(await req.json());

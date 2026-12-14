@@ -28,6 +28,9 @@ services:
         generateValue: true
       - key: SIGNUP_ENABLED
         value: "false"
+      # Panel /superadmin: tu email. Ver docs/SUPERADMIN.md.
+      - key: SUPERADMIN_EMAILS
+        sync: false
       # WhatsApp: arranca simulado. Pasar a "twilio" o "meta" cuando estén las
       # credenciales (ver docs/WHATSAPP.md).
       - key: WHATSAPP_PROVIDER
