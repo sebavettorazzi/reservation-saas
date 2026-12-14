@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser, getOwnedBusiness } from "@/lib/auth";
-import BusinessDashboardClient from "./BusinessDashboardClient";
 import PremiumDashboardClient from "../premium/PremiumDashboardClient";
 
 export const metadata: Metadata = {
@@ -26,9 +25,12 @@ export default async function BusinessDashboardPage({ params }: PageProps) {
     redirect(`/admin/login?next=${encodeURIComponent(`/business/${slug}/dashboard`)}`);
   }
 
-  return business.plan === "PREMIUM" ? (
-    <PremiumDashboardClient slug={slug} />
-  ) : (
-    <BusinessDashboardClient slug={slug} />
+  // El plan se lee de la base en cada carga: cambiarlo no requiere deploy.
+  return (
+    <PremiumDashboardClient
+      slug={slug}
+      plan={business.plan}
+      upgradeUrl={process.env.PREMIUM_UPGRADE_URL?.trim() || null}
+    />
   );
 }

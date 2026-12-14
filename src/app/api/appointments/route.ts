@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasFeature } from "@/lib/plans";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -147,9 +148,9 @@ export async function POST(req: Request) {
           },
         });
 
-    const isPremium = service.business.plan === "PREMIUM";
     const confirmationAt = new Date(startDate.getTime() - CONFIRMATION_WINDOW_MS);
-    const requiresConfirmation = isPremium && confirmationAt > new Date();
+    const requiresConfirmation =
+      hasFeature(service.business.plan, "whatsappConfirmation") && confirmationAt > new Date();
     const appointment = await prisma.appointment.create({
       data: {
         businessId,
