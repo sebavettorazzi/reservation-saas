@@ -77,6 +77,8 @@ export async function getAvailableSlots(
     where: { id: serviceId, businessId },
     include: {
       staff: {
+        // Las canchas desactivadas no se ofrecen.
+        where: { staff: { active: true } },
         include: {
           staff: {
             include: {

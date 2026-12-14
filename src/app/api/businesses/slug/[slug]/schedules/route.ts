@@ -13,7 +13,7 @@ export async function GET(_req: Request, context: Context) {
   if (!business) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const courts = await prisma.staff.findMany({
-    where: { businessId: business.id },
+    where: { businessId: business.id, active: true },
     orderBy: { name: "asc" },
     include: {
       schedules: { orderBy: { weekday: "asc" } },

@@ -93,6 +93,9 @@ model Staff {
   id         String   @id @default(uuid())
   name       String
   businessId String
+  /// Una cancha desactivada no se ofrece en la reserva pública ni en Horarios,
+  /// pero sus turnos pasados siguen contando en Estadísticas y Finanzas.
+  active     Boolean  @default(true)
 
   business     Business      @relation(fields: [businessId], references: [id])
   appointments Appointment[]
