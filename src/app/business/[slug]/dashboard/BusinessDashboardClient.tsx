@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import styles from "./page.module.css";
 import FreeSlotsPanel from "./FreeSlotsPanel";
 import CourtHoursPanel from "./CourtHoursPanel";
+import CourtsPanel from "./CourtsPanel";
 
 type StaffMember = {
   id: string;
@@ -16,7 +17,7 @@ export type DashboardTab = "appointments" | "hours" | "settings";
 const TAB_COPY: Record<DashboardTab, { title: string; lead: string }> = {
   appointments: { title: "Agenda", lead: "Tus reservas y pendientes, en un solo lugar." },
   hours: { title: "Horarios", lead: "Horario semanal y días especiales de tus canchas." },
-  settings: { title: "Configuración", lead: "Administrá los precios de tus canchas." },
+  settings: { title: "Configuración", lead: "Tus canchas y sus precios." },
 };
 const STATUS_LABELS = {
   PENDING: "Pendiente",
@@ -154,13 +155,15 @@ export default function BusinessDashboardClient({
   const [savingServiceId, setSavingServiceId] = useState<string | null>(null);
   const [serviceFeedback, setServiceFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Se incrementa al agregar o desactivar una cancha, para recargar canchas y precios. */
+  const [businessVersion, setBusinessVersion] = useState(0);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadBusiness() {
       try {
-        setLoading(true);
+        if (businessVersion === 0) setLoading(true);
         setError(null);
 
         const response = await fetch(`/api/businesses/slug/${encodeURIComponent(slug)}`);
@@ -185,7 +188,7 @@ export default function BusinessDashboardClient({
     }
 
     loadBusiness();
-  }, [slug]);
+  }, [slug, businessVersion]);
 
   useEffect(() => {
     async function loadAppointments() {
@@ -559,6 +562,12 @@ export default function BusinessDashboardClient({
         </section>}
 
         {activeTab === "settings" && <aside className={styles.sidePanel}>
+          <CourtsPanel
+            slug={slug}
+            refreshKey={business.services.map((service) => `${service.id}:${service.price}`).join(",")}
+            onChange={() => setBusinessVersion((version) => version + 1)}
+          />
+
           <div className={styles.sideCard}>
             <div className={styles.panelHeader}>
               <div>

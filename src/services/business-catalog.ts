@@ -23,16 +23,17 @@ export async function listBookingBusinesses() {
       _count: {
         select: {
           services: true,
-          staff: true,
+          staff: { where: { active: true } },
         },
       },
     },
   });
 }
 
+/** Tarifas que se pueden reservar: las que tienen al menos una cancha activa. */
 export async function listBusinessServices(businessId: string) {
   return prisma.service.findMany({
-    where: { businessId },
+    where: { businessId, staff: { some: { staff: { active: true } } } },
     orderBy: [{ duration: "asc" }, { price: "asc" }, { name: "asc" }],
     select: {
       id: true,
@@ -43,7 +44,7 @@ export async function listBusinessServices(businessId: string) {
       businessId: true,
       _count: {
         select: {
-          staff: true,
+          staff: { where: { staff: { active: true } } },
         },
       },
     },
@@ -63,6 +64,7 @@ export async function getBusinessBySlug(slug: string) {
       description: true,
       createdAt: true,
       staff: {
+        where: { active: true },
         orderBy: { name: "asc" },
         select: {
           id: true,
@@ -71,7 +73,7 @@ export async function getBusinessBySlug(slug: string) {
       },
       _count: {
         select: {
-          staff: true,
+          staff: { where: { active: true } },
           services: true,
           appointments: true,
         },

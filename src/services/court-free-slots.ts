@@ -36,7 +36,7 @@ export async function listCourtFreeSlots(
 ): Promise<CourtFreeSlots[]> {
   const [courts, services] = await Promise.all([
     prisma.staff.findMany({
-      where: { businessId },
+      where: { businessId, active: true },
       orderBy: { name: "asc" },
       select: {
         id: true,
