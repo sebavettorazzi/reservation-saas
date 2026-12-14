@@ -46,6 +46,7 @@ model User {
   createdAt    DateTime   @default(now())
 
   businesses          Business[]
+  memberships         BusinessMember[]
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
 }
@@ -68,8 +69,24 @@ model Business {
   appointments Appointment[]
   expenses   Expense[]
   notifications Notification[]
+  members    BusinessMember[]
 
   @@unique([name, ownerId])
+}
+
+/// Administradores extra de un negocio, además del dueño (`Business.ownerId`).
+/// Los crea el super admin; entran al mismo panel que el dueño.
+model BusinessMember {
+  id         String   @id @default(uuid())
+  businessId String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId])
+  @@index([userId])
 }
 
 model Staff {

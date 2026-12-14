@@ -40,6 +40,8 @@ Crear las variables en el panel del hosting. No subir secretos reales al reposit
 | `EMAIL_PROVIDER` | Envio de emails. `console` los imprime en el log (solo para desarrollo). Sin valor, en produccion no se envian emails. |
 | `SIGNUP_ENABLED` | `true` abre `/admin/signup` en producción. Por defecto está cerrado. |
 | `CRON_SECRET` | Secreto del cron que llama a `POST /api/cron/notifications`. |
+| `SUPERADMIN_EMAILS` | Tu email: habilita el panel `/superadmin`. Ver [SUPERADMIN.md](SUPERADMIN.md). |
+| `SUPERADMIN_INITIAL_PASSWORD` | Opcional, solo para crear tu cuenta en el primer ingreso. Borrarla después. |
 | `PREMIUM_UPGRADE_URL` | Opcional. Destino del botón "Pasate a Premium" en el panel de negocios Base. Ver [PLANS.md](PLANS.md). |
 | `WHATSAPP_*` | Envío real de WhatsApp. Ver [WHATSAPP.md](WHATSAPP.md). |
 | `DEMO_SALON_EMAIL` | Email demo/admin inicial para barberia, si se usa seed. |

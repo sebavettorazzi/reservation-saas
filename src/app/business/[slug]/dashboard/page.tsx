@@ -19,7 +19,7 @@ type PageProps = {
 export default async function BusinessDashboardPage({ params }: PageProps) {
   const { slug } = await params;
   const user = await getCurrentUser();
-  const business = user ? await getOwnedBusiness(user.id, slug) : null;
+  const business = user ? await getOwnedBusiness(user, slug) : null;
 
   if (!business) {
     redirect(`/admin/login?next=${encodeURIComponent(`/business/${slug}/dashboard`)}`);

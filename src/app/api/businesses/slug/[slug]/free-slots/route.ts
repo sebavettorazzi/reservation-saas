@@ -11,7 +11,7 @@ export async function GET(req: Request, context: Context) {
   try {
     const { slug } = await context.params;
     const user = await getCurrentUser();
-    const business = user ? await getOwnedBusiness(user.id, slug) : null;
+    const business = user ? await getOwnedBusiness(user, slug) : null;
 
     if (!business) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

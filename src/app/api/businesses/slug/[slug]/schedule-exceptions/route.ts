@@ -12,7 +12,7 @@ type Context = { params: Promise<{ slug: string }> };
 async function getBusiness(context: Context) {
   const { slug } = await context.params;
   const user = await getCurrentUser();
-  return user ? getOwnedBusiness(user.id, slug) : null;
+  return user ? getOwnedBusiness(user, slug) : null;
 }
 
 function todayInArgentina() {

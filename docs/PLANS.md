@@ -22,6 +22,8 @@ Para que el botón **Pasate a Premium** lleve a algún lado (un WhatsApp, un for
 
 ## Cambiar el plan de un negocio
 
+Lo más simple es el panel de super admin: `/superadmin` → botones **Base / Premium** del negocio → **Confirmar**. Ver [SUPERADMIN.md](SUPERADMIN.md). También se puede por consola:
+
 ```bash
 npm run plan:set -- 2-de-abril            # muestra el plan actual
 npm run plan:set -- 2-de-abril base       # pasa a Base
@@ -46,5 +48,4 @@ La migración `20261214130000_two_de_abril_premium` deja a 2 de Abril en Premium
 ## Pendiente
 
 - Cobro de la suscripción y cambio de plan automático al pagar (Mercado Pago).
-- Panel interno para ver negocios y cambiar el plan sin consola.
 - Varios usuarios por negocio (dueño y empleados) como función de Premium.

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
+import { isSuperAdminEmail } from "./superadmin";
 
 export const SESSION_COOKIE_NAME = "reservation_session";
 const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 14;
@@ -44,14 +45,48 @@ export async function getCurrentUser() {
   return session.user;
 }
 
-export async function getOwnedBusiness(userId: string, slug: string) {
+/** El usuario logueado si es super admin (ver src/lib/superadmin.ts); si no, null. */
+export async function getSuperAdmin() {
+  const user = await getCurrentUser();
+  return user && isSuperAdminEmail(user.email) ? user : null;
+}
+
+/**
+ * El negocio `slug` si el usuario puede administrarlo: es el dueño, es uno de
+ * sus administradores o es super admin (ve todos los negocios).
+ */
+export async function getOwnedBusiness(user: { id: string; email: string }, slug: string) {
+  const select = { id: true, slug: true, name: true, plan: true } as const;
+
+  if (isSuperAdminEmail(user.email)) {
+    return prisma.business.findUnique({ where: { slug }, select });
+  }
+
   return prisma.business.findFirst({
     where: {
       slug,
-      ownerId: userId,
+      OR: [{ ownerId: user.id }, { members: { some: { userId: user.id } } }],
     },
-    select: { id: true, slug: true, name: true, plan: true },
+    select,
   });
+}
+
+/** A dónde mandar al usuario después de entrar. */
+export async function getHomePath(user: { id: string; email: string }) {
+  if (isSuperAdminEmail(user.email)) {
+    return "/superadmin";
+  }
+
+  const business = await prisma.business.findFirst({
+    where: {
+      slug: { not: null },
+      OR: [{ ownerId: user.id }, { members: { some: { userId: user.id } } }],
+    },
+    orderBy: { createdAt: "asc" },
+    select: { slug: true },
+  });
+
+  return business?.slug ? `/business/${business.slug}/dashboard` : "/";
 }
 
 export async function deleteCurrentSession() {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createUserSession, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { createUserSession, getHomePath, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { findValidPasswordResetToken, MIN_PASSWORD_LENGTH, resetPasswordWithToken } from "@/lib/password-reset";
 import { prisma } from "@/lib/prisma";
 
@@ -36,12 +36,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: INVALID_TOKEN }, { status: 400 });
     }
 
-    const business = await prisma.business.findFirst({
-      where: { ownerId: userId },
-      orderBy: { createdAt: "asc" },
-      select: { slug: true },
-    });
-    const redirectTo = business?.slug ? `/business/${business.slug}/dashboard` : "/";
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true } });
+    const redirectTo = await getHomePath(user);
     const { token: sessionToken, expiresAt } = await createUserSession(userId);
     const response = NextResponse.json({ ok: true, redirectTo });
 

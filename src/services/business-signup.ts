@@ -23,7 +23,7 @@ export function slugifyBusinessName(name: string) {
     .replace(/-+$/g, "");
 }
 
-function isUniqueViolation(error: unknown, field: string) {
+export function isUniqueViolation(error: unknown, field: string) {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
     return false;
   }
@@ -34,7 +34,7 @@ function isUniqueViolation(error: unknown, field: string) {
   return fields.some((value) => value.includes(field));
 }
 
-async function findAvailableSlug(base: string) {
+export async function findAvailableSlug(base: string) {
   const root = base.length >= 3 ? base : `${base || "negocio"}-turnos`.replace(/^-/, "");
 
   for (let attempt = 0; attempt < 20; attempt += 1) {
