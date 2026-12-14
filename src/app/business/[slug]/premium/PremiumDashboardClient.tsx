@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import OwnerAlertsCard from "./OwnerAlertsCard";
 import BusinessDashboardClient, { type DashboardTab } from "../dashboard/BusinessDashboardClient";
 import { hasFeature, type Plan } from "@/lib/plans";
 import styles from "./page.module.css";
@@ -38,6 +39,7 @@ type PremiumPayload = {
     plan: "BASE" | "PREMIUM";
     category: "GENERAL" | "SALON" | "SPORTS" | "DENTAL" | "BEAUTY";
     tagline: string | null;
+    ownerAlertPhone: string | null;
     _count: {
       staff: number;
       services: number;
@@ -80,6 +82,7 @@ type PremiumPayload = {
   }>;
   recentNotifications: Array<{
     id: string;
+    kind: "CUSTOMER_CONFIRMATION" | "OWNER_NEW_BOOKING" | "OWNER_CONFIRMED" | "OWNER_CANCELLED";
     recipient: string;
     body: string;
     status: "PENDING" | "SENDING" | "SIMULATED" | "SENT" | "FAILED" | "SKIPPED";
@@ -100,6 +103,16 @@ const NOTIFICATION_STATUS_LABELS: Record<
   SENT: "Enviado",
   FAILED: "Falló",
   SKIPPED: "Omitido",
+};
+
+const NOTIFICATION_KIND_LABELS: Record<
+  PremiumPayload["recentNotifications"][number]["kind"],
+  string
+> = {
+  CUSTOMER_CONFIRMATION: "Al cliente",
+  OWNER_NEW_BOOKING: "Al dueño · Reserva nueva",
+  OWNER_CONFIRMED: "Al dueño · Confirmado",
+  OWNER_CANCELLED: "Al dueño · Cancelado",
 };
 
 type ExpenseForm = {
@@ -569,11 +582,12 @@ function PremiumAnalyticsContent({
             </section>
 
             <aside className={styles.sidePanel}>
+              <OwnerAlertsCard slug={slug} initialPhone={dashboard.business.ownerAlertPhone} />
               <div className={styles.sideCard}>
                 <div className={styles.sectionHeader}>
                   <div>
                     <p className={styles.sectionEyebrow}>WhatsApp</p>
-                    <h2>Mensajes de confirmación</h2>
+                    <h2>Últimos mensajes</h2>
                   </div>
                 </div>
                 <div className={styles.expenseList}>
@@ -582,7 +596,10 @@ function PremiumAnalyticsContent({
                       <div key={notification.id} className={styles.expenseCard}>
                         <div>
                           <strong>{notification.recipient}</strong>
-                          <span>{NOTIFICATION_STATUS_LABELS[notification.status]}</span>
+                          <span>
+                            {NOTIFICATION_KIND_LABELS[notification.kind]} ·{" "}
+                            {NOTIFICATION_STATUS_LABELS[notification.status]}
+                          </span>
                         </div>
                         <p>{notification.body}</p>
                         {notification.lastError && notification.status !== "SENT" ? (

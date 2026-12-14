@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { hasFeature } from "@/lib/plans";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { CreateAppointmentSchema } from "@/contracts/appointment.contract";
 import { getAvailableSlots } from "@/services/availability-engine";
+import { notifyOwner } from "@/services/whatsapp-notifications";
 
 const CONFIRMATION_WINDOW_MS = 3 * 60 * 60 * 1000;
 
@@ -211,6 +212,9 @@ export async function POST(req: Request) {
         },
       });
     }
+
+    // Aviso al dueño por WhatsApp (Premium, si cargó su número), después de responder.
+    after(() => notifyOwner(appointment.id, "OWNER_NEW_BOOKING"));
 
     return NextResponse.json(appointment, { status: 201 });
   } catch (error) {

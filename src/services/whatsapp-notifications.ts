@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { hasFeature } from "../lib/plans";
-import { getWhatsAppSender, maskPhone, type WhatsAppSender } from "../lib/whatsapp";
+import { getWhatsAppSender, maskPhone, type SendResult, type WhatsAppSender } from "../lib/whatsapp";
 import {
   CANCEL_PREFIX,
   CONFIRM_PREFIX,
@@ -9,6 +10,7 @@ import {
   resolveReplyIntent,
   type InboundReply,
 } from "../lib/whatsapp/confirmation";
+import { buildOwnerAlertText, displayPhone, type OwnerAlertKind } from "../lib/whatsapp/owner-alerts";
 import { toWhatsAppNumber } from "../lib/whatsapp/phone";
 
 export type { InboundReply };
@@ -17,6 +19,8 @@ const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 5 * 60 * 1000;
 /** Un aviso en SENDING más viejo que esto se considera trabado (el proceso murió). */
 const STUCK_SENDING_MS = 10 * 60 * 1000;
+/** Un aviso al dueño que no salió en este tiempo ya no sirve (por ejemplo, si el cron estuvo caído). */
+const OWNER_ALERT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 export type DispatchSummary = {
   mode: WhatsAppSender["mode"];
@@ -28,8 +32,28 @@ export type DispatchSummary = {
   retrying: number;
 };
 
+type Outcome = "sent" | "simulated" | "skipped" | "failed" | "retrying";
+
+const notificationInclude = {
+  business: { select: { name: true, plan: true } },
+  appointment: {
+    select: {
+      id: true,
+      status: true,
+      startTime: true,
+      confirmationToken: true,
+      customer: { select: { name: true, phone: true } },
+      staff: { select: { name: true } },
+      service: { select: { name: true } },
+    },
+  },
+} satisfies Prisma.NotificationInclude;
+
+type QueuedNotification = Prisma.NotificationGetPayload<{ include: typeof notificationInclude }>;
+
 /**
- * Envía los pedidos de confirmación vencidos (status PENDING y scheduledAt <= ahora).
+ * Envía los avisos vencidos (status PENDING y scheduledAt <= ahora): pedidos de
+ * confirmación al cliente y avisos al dueño que no pudieron salir en el momento.
  * Pensado para correr cada pocos minutos desde un cron. Es seguro correrlo en
  * paralelo: cada aviso se reclama con un update condicionado antes de enviarse.
  */
@@ -56,68 +80,110 @@ export async function dispatchDueNotifications(options: { now?: Date; limit?: nu
     where: { status: "PENDING", scheduledAt: { lte: now } },
     orderBy: { scheduledAt: "asc" },
     take: limit,
-    include: {
-      business: { select: { name: true, plan: true } },
-      appointment: {
-        select: {
-          id: true,
-          status: true,
-          startTime: true,
-          confirmationToken: true,
-          customer: { select: { name: true } },
-          staff: { select: { name: true } },
-          service: { select: { name: true } },
-        },
-      },
-    },
+    include: notificationInclude,
   });
 
   for (const notification of due) {
-    const claim = await prisma.notification.updateMany({
-      where: { id: notification.id, status: "PENDING" },
-      data: { status: "SENDING", scheduledAt: now, attempts: { increment: 1 } },
-    });
-
-    if (claim.count === 0) {
+    if (!(await claimNotification(notification.id, now))) {
       continue;
     }
 
     summary.processed += 1;
+    summary[await processClaimedNotification(notification, sender, now)] += 1;
+  }
 
-    try {
-      const attempts = notification.attempts + 1;
-      const appointment = notification.appointment;
+  return summary;
+}
 
-      const skipReason = !hasFeature(notification.business.plan, "whatsappConfirmation")
-        ? "El negocio no tiene la confirmación por WhatsApp de su plan."
-        : !appointment
+/**
+ * Envía ya mismo un aviso pendiente (lo usan los avisos al dueño, para no
+ * esperar al cron). Si falla con un error transitorio queda para el cron.
+ */
+export async function dispatchNotificationById(
+  notificationId: string,
+  options: { now?: Date; sender?: WhatsAppSender } = {}
+): Promise<Outcome | null> {
+  const now = options.now ?? new Date();
+  const notification = await prisma.notification.findFirst({
+    where: { id: notificationId, status: "PENDING" },
+    include: notificationInclude,
+  });
+
+  if (!notification || !(await claimNotification(notification.id, now))) {
+    return null;
+  }
+
+  return processClaimedNotification(notification, options.sender ?? getWhatsAppSender(), now);
+}
+
+async function claimNotification(notificationId: string, now: Date) {
+  const claim = await prisma.notification.updateMany({
+    where: { id: notificationId, status: "PENDING" },
+    data: { status: "SENDING", scheduledAt: now, attempts: { increment: 1 } },
+  });
+
+  return claim.count > 0;
+}
+
+function getSkipReason(notification: QueuedNotification, now: Date) {
+  const { appointment, business } = notification;
+
+  if (notification.kind === "CUSTOMER_CONFIRMATION") {
+    return !hasFeature(business.plan, "whatsappConfirmation")
+      ? "El negocio no tiene la confirmación por WhatsApp de su plan."
+      : !appointment
         ? "La reserva ya no existe."
         : appointment.status !== "PENDING"
           ? `La reserva ya está ${appointment.status === "CONFIRMED" ? "confirmada" : "cancelada"}.`
           : appointment.startTime <= now
             ? "El turno ya empezó."
             : null;
+  }
 
-      if (skipReason || !appointment) {
-        await prisma.notification.update({
-          where: { id: notification.id },
-          data: { status: "SKIPPED", lastError: skipReason },
-        });
-        summary.skipped += 1;
-        continue;
-      }
+  return !hasFeature(business.plan, "whatsappOwnerAlerts")
+    ? "El negocio no tiene avisos al dueño en su plan."
+    : !appointment
+      ? "La reserva ya no existe."
+      : notification.kind === "OWNER_NEW_BOOKING" && appointment.status === "CANCELLED"
+        ? "La reserva ya se canceló."
+        : now.getTime() - notification.createdAt.getTime() > OWNER_ALERT_MAX_AGE_MS
+          ? "El aviso quedó viejo sin enviarse."
+          : null;
+}
 
-      const to = toWhatsAppNumber(notification.recipient);
+async function processClaimedNotification(
+  notification: QueuedNotification,
+  sender: WhatsAppSender,
+  now: Date
+): Promise<Outcome> {
+  try {
+    const attempts = notification.attempts + 1;
+    const appointment = notification.appointment;
+    const skipReason = getSkipReason(notification, now);
 
-      if (!to) {
-        await prisma.notification.update({
-          where: { id: notification.id },
-          data: { status: "FAILED", lastError: "Teléfono inválido para WhatsApp." },
-        });
-        summary.failed += 1;
-        continue;
-      }
+    if (skipReason || !appointment) {
+      await prisma.notification.update({
+        where: { id: notification.id },
+        data: { status: "SKIPPED", lastError: skipReason },
+      });
+      return "skipped";
+    }
 
+    const to = toWhatsAppNumber(notification.recipient);
+
+    if (!to) {
+      await prisma.notification.update({
+        where: { id: notification.id },
+        data: { status: "FAILED", lastError: "Teléfono inválido para WhatsApp." },
+      });
+      return "failed";
+    }
+
+    const { dateLabel, timeLabel } = formatAppointmentLabels(appointment.startTime);
+    const resourceLabel = appointment.staff?.name ?? appointment.service.name;
+    let result: SendResult;
+
+    if (notification.kind === "CUSTOMER_CONFIRMATION") {
       const token = appointment.confirmationToken ?? randomBytes(18).toString("base64url");
 
       if (!appointment.confirmationToken) {
@@ -127,73 +193,140 @@ export async function dispatchDueNotifications(options: { now?: Date; limit?: nu
         });
       }
 
-      const { dateLabel, timeLabel } = formatAppointmentLabels(appointment.startTime);
-      const result = await sender.sendConfirmationRequest({
+      result = await sender.sendConfirmationRequest({
         to,
         customerName: appointment.customer.name,
         businessName: notification.business.name,
         dateLabel,
         timeLabel,
-        resourceLabel: appointment.staff?.name ?? appointment.service.name,
+        resourceLabel,
         confirmPayload: `${CONFIRM_PREFIX}${token}`,
         cancelPayload: `${CANCEL_PREFIX}${token}`,
       });
-
-      if (result.status === "sent") {
-        await prisma.notification.update({
-          where: { id: notification.id },
-          data: {
-            status: "SENT",
-            sentAt: new Date(),
-            providerMessageId: result.providerMessageId,
-            lastError: null,
-          },
-        });
-        summary.sent += 1;
-      } else if (result.status === "simulated") {
-        await prisma.notification.update({
-          where: { id: notification.id },
-          data: { status: "SIMULATED", sentAt: new Date(), lastError: null },
-        });
-        summary.simulated += 1;
-      } else if (result.retryable && attempts < MAX_ATTEMPTS) {
-        await prisma.notification.update({
-          where: { id: notification.id },
-          data: {
-            status: "PENDING",
-            scheduledAt: new Date(now.getTime() + RETRY_DELAY_MS * attempts),
-            lastError: result.error,
-          },
-        });
-        summary.retrying += 1;
-      } else {
-        await prisma.notification.update({
-          where: { id: notification.id },
-          data: { status: "FAILED", lastError: result.error },
-        });
-        summary.failed += 1;
-        console.error(
-          `[whatsapp] Falló el aviso ${notification.id} para ${maskPhone(to)}: ${result.error}`
-        );
-      }
-    } catch (error) {
-      // Un error inesperado con un aviso no frena al resto. Se marca FAILED para
-      // que no se reenvíe solo y quede visible en el panel.
-      summary.failed += 1;
-      console.error(`[whatsapp] Error procesando el aviso ${notification.id}:`, error);
-      await prisma.notification
-        .update({
-          where: { id: notification.id },
-          data: {
-            status: "FAILED",
-            lastError: `Error interno: ${error instanceof Error ? error.message.slice(0, 300) : String(error)}`,
-          },
-        })
-        .catch(() => undefined);
+    } else {
+      result = await sender.sendOwnerAlert({
+        kind: notification.kind,
+        to,
+        businessName: notification.business.name,
+        customerName: appointment.customer.name,
+        customerPhone: displayPhone(toWhatsAppNumber(appointment.customer.phone), appointment.customer.phone),
+        dateLabel,
+        timeLabel,
+        resourceLabel,
+      });
     }
-  }
 
-  return summary;
+    if (result.status === "sent") {
+      await prisma.notification.update({
+        where: { id: notification.id },
+        data: {
+          status: "SENT",
+          sentAt: new Date(),
+          providerMessageId: result.providerMessageId,
+          lastError: null,
+        },
+      });
+      return "sent";
+    }
+
+    if (result.status === "simulated") {
+      await prisma.notification.update({
+        where: { id: notification.id },
+        data: { status: "SIMULATED", sentAt: new Date(), lastError: null },
+      });
+      return "simulated";
+    }
+
+    if (result.retryable && attempts < MAX_ATTEMPTS) {
+      await prisma.notification.update({
+        where: { id: notification.id },
+        data: {
+          status: "PENDING",
+          scheduledAt: new Date(now.getTime() + RETRY_DELAY_MS * attempts),
+          lastError: result.error,
+        },
+      });
+      return "retrying";
+    }
+
+    await prisma.notification.update({
+      where: { id: notification.id },
+      data: { status: "FAILED", lastError: result.error },
+    });
+    console.error(`[whatsapp] Falló el aviso ${notification.id} para ${maskPhone(to)}: ${result.error}`);
+    return "failed";
+  } catch (error) {
+    // Un error inesperado con un aviso no frena al resto. Se marca FAILED para
+    // que no se reenvíe solo y quede visible en el panel.
+    console.error(`[whatsapp] Error procesando el aviso ${notification.id}:`, error);
+    await prisma.notification
+      .update({
+        where: { id: notification.id },
+        data: {
+          status: "FAILED",
+          lastError: `Error interno: ${error instanceof Error ? error.message.slice(0, 300) : String(error)}`,
+        },
+      })
+      .catch(() => undefined);
+    return "failed";
+  }
+}
+
+/**
+ * Deja registrado un aviso al dueño sobre esta reserva y lo manda en el momento.
+ * No hace nada si el negocio no tiene avisos al dueño en su plan o no cargó su
+ * WhatsApp. Nunca tira error: un aviso que falla no puede romper la reserva.
+ */
+export async function notifyOwner(
+  appointmentId: string,
+  kind: OwnerAlertKind,
+  options: { sender?: WhatsAppSender; now?: Date } = {}
+) {
+  try {
+    const appointment = await prisma.appointment.findUnique({
+      where: { id: appointmentId },
+      select: {
+        businessId: true,
+        startTime: true,
+        business: { select: { name: true, plan: true, ownerAlertPhone: true } },
+        customer: { select: { name: true, phone: true } },
+        staff: { select: { name: true } },
+        service: { select: { name: true } },
+      },
+    });
+
+    const recipient = appointment?.business.ownerAlertPhone?.trim();
+
+    if (!appointment || !recipient || !hasFeature(appointment.business.plan, "whatsappOwnerAlerts")) {
+      return null;
+    }
+
+    const { dateLabel, timeLabel } = formatAppointmentLabels(appointment.startTime);
+    const notification = await prisma.notification.create({
+      data: {
+        businessId: appointment.businessId,
+        appointmentId,
+        kind,
+        recipient,
+        body: buildOwnerAlertText(kind, {
+          businessName: appointment.business.name,
+          customerName: appointment.customer.name,
+          customerPhone: displayPhone(toWhatsAppNumber(appointment.customer.phone), appointment.customer.phone),
+          dateLabel,
+          timeLabel,
+          resourceLabel: appointment.staff?.name ?? appointment.service.name,
+        }),
+        status: "PENDING",
+        scheduledAt: options.now ?? new Date(),
+      },
+      select: { id: true },
+    });
+
+    return await dispatchNotificationById(notification.id, options);
+  } catch (error) {
+    console.error(`[whatsapp] No se pudo avisar al dueño (${kind}) de la reserva ${appointmentId}:`, error);
+    return null;
+  }
 }
 
 type InboundMessage = {
@@ -248,7 +381,7 @@ async function findAppointmentForReply(from: string, token: string | null, repli
   // respondió, así que se busca ese pedido exacto aunque haya otros pendientes.
   if (repliedToMessageId) {
     const notification = await prisma.notification.findFirst({
-      where: { providerMessageId: repliedToMessageId },
+      where: { providerMessageId: repliedToMessageId, kind: "CUSTOMER_CONFIRMATION" },
       select: { recipient: true, appointment: { select } },
     });
 
@@ -260,6 +393,7 @@ async function findAppointmentForReply(from: string, token: string | null, repli
   // Respuesta escrita: el último pedido enviado a ese número con la reserva pendiente.
   const candidates = await prisma.notification.findMany({
     where: {
+      kind: "CUSTOMER_CONFIRMATION",
       status: "SENT",
       appointment: { status: "PENDING", startTime: { gt: new Date() } },
     },
@@ -320,6 +454,8 @@ export async function handleInboundReply(reply: InboundReply, sender: WhatsAppSe
   if (result.status === "failed") {
     console.warn(`[whatsapp] No se pudo enviar la respuesta a ${maskPhone(from)}: ${result.error}`);
   }
+
+  await notifyOwner(appointment.id, intent === "confirm" ? "OWNER_CONFIRMED" : "OWNER_CANCELLED", { sender });
 }
 
 /** Marca como fallido el aviso cuyo mensaje el proveedor no pudo entregar. */

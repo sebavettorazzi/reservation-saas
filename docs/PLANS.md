@@ -13,6 +13,7 @@ La lista vive en un solo lugar: [`src/lib/plans.ts`](../src/lib/plans.ts).
 | Canchas, precios, horarios y días especiales | ✓ | ✓ |
 | Cargar, confirmar y cancelar turnos a mano | ✓ | ✓ |
 | Confirmación por WhatsApp 3 h antes (`whatsappConfirmation`) | | ✓ |
+| Avisos al dueño por WhatsApp: reserva nueva, confirmado, cancelado (`whatsappOwnerAlerts`) | | ✓ |
 | Estadísticas (`analytics`) | | ✓ |
 | Finanzas (`finances`) | | ✓ |
 

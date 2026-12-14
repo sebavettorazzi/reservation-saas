@@ -56,7 +56,7 @@ export async function changeBusinessPlan(slug: string, plan: Plan): Promise<Chan
             businessId: business.id,
             status: "PENDING",
             startTime: { gt: now },
-            notifications: { some: {} },
+            notifications: { some: { kind: "CUSTOMER_CONFIRMATION" } },
           },
           data: { status: "CONFIRMED" },
         })
