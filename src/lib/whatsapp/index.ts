@@ -1,5 +1,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { TwilioWhatsAppSender } from "./twilio";
+import {
+  buildOwnerAlertVariables,
+  OWNER_ALERT_TEMPLATES,
+  type OwnerAlert,
+  type OwnerAlertKind,
+} from "./owner-alerts";
+
+export type { OwnerAlert, OwnerAlertKind };
 
 /**
  * Envío de WhatsApp.
@@ -42,6 +50,8 @@ export type SendResult =
 export interface WhatsAppSender {
   readonly mode: "meta" | "twilio" | "simulated";
   sendConfirmationRequest(request: ConfirmationRequest): Promise<SendResult>;
+  /** Aviso al dueño del negocio: plantilla si está configurada, si no texto libre. */
+  sendOwnerAlert(alert: OwnerAlert): Promise<SendResult>;
   /** Texto libre: solo vale dentro de las 24 h después de que escribió el cliente. */
   sendText(to: string, body: string): Promise<SendResult>;
 }
@@ -51,6 +61,11 @@ export class SimulatedWhatsAppSender implements WhatsAppSender {
 
   async sendConfirmationRequest(request: ConfirmationRequest): Promise<SendResult> {
     console.info(`[whatsapp:simulated] Pedido de confirmación para ${maskPhone(request.to)}.`);
+    return { status: "simulated" };
+  }
+
+  async sendOwnerAlert(alert: OwnerAlert): Promise<SendResult> {
+    console.info(`[whatsapp:simulated] Aviso ${alert.kind} al dueño ${maskPhone(alert.to)}.`);
     return { status: "simulated" };
   }
 
@@ -66,6 +81,8 @@ type MetaConfig = {
   apiVersion: string;
   templateName: string;
   templateLanguage: string;
+  /** Nombre de la plantilla de cada aviso al dueño. */
+  ownerTemplates: Record<OwnerAlertKind, string>;
   /** Solo para pruebas locales con un servidor falso. */
   apiBaseUrl: string;
 };
@@ -107,6 +124,26 @@ export class MetaWhatsAppSender implements WhatsAppSender {
             sub_type: "quick_reply",
             index: "1",
             parameters: [{ type: "payload", payload: request.cancelPayload }],
+          },
+        ],
+      },
+    });
+  }
+
+  async sendOwnerAlert(alert: OwnerAlert): Promise<SendResult> {
+    const variables = buildOwnerAlertVariables(alert);
+
+    return this.post({
+      messaging_product: "whatsapp",
+      to: alert.to,
+      type: "template",
+      template: {
+        name: this.config.ownerTemplates[alert.kind],
+        language: { code: this.config.templateLanguage },
+        components: [
+          {
+            type: "body",
+            parameters: Object.values(variables).map((value) => ({ type: "text", text: value })),
           },
         ],
       },
@@ -165,6 +202,15 @@ export class MetaWhatsAppSender implements WhatsAppSender {
   }
 }
 
+function metaOwnerTemplate(kind: OwnerAlertKind) {
+  const template = OWNER_ALERT_TEMPLATES[kind];
+  return process.env[template.metaTemplateEnv]?.trim() || template.name;
+}
+
+function twilioOwnerContentSid(kind: OwnerAlertKind) {
+  return process.env[OWNER_ALERT_TEMPLATES[kind].twilioContentSidEnv]?.trim() || null;
+}
+
 let overrideSender: WhatsAppSender | null = null;
 
 /** Para tests: reemplaza el sender. */
@@ -190,6 +236,11 @@ export function getWhatsAppSender(): WhatsAppSender {
         apiVersion: process.env.WHATSAPP_API_VERSION?.trim() || "v25.0",
         templateName: process.env.WHATSAPP_TEMPLATE_NAME?.trim() || "confirmacion_turno",
         templateLanguage: process.env.WHATSAPP_TEMPLATE_LANGUAGE?.trim() || "es_AR",
+        ownerTemplates: {
+          OWNER_NEW_BOOKING: metaOwnerTemplate("OWNER_NEW_BOOKING"),
+          OWNER_CONFIRMED: metaOwnerTemplate("OWNER_CONFIRMED"),
+          OWNER_CANCELLED: metaOwnerTemplate("OWNER_CANCELLED"),
+        },
         apiBaseUrl: process.env.WHATSAPP_API_BASE_URL?.trim() || "https://graph.facebook.com",
       });
     }
@@ -208,6 +259,11 @@ export function getWhatsAppSender(): WhatsAppSender {
         authToken,
         from,
         contentSid: process.env.TWILIO_CONTENT_SID?.trim() || null,
+        ownerContentSids: {
+          OWNER_NEW_BOOKING: twilioOwnerContentSid("OWNER_NEW_BOOKING"),
+          OWNER_CONFIRMED: twilioOwnerContentSid("OWNER_CONFIRMED"),
+          OWNER_CANCELLED: twilioOwnerContentSid("OWNER_CANCELLED"),
+        },
         statusCallbackUrl: getPublicUrl("/api/whatsapp/twilio"),
         apiBaseUrl: process.env.TWILIO_API_BASE_URL?.trim() || "https://api.twilio.com",
       });

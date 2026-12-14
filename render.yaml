@@ -55,6 +55,13 @@ services:
         sync: false
       - key: TWILIO_CONTENT_SID
         sync: false
+      # Plantillas de los avisos al dueño (HX...). Ver docs/WHATSAPP.md.
+      - key: TWILIO_CONTENT_SID_OWNER_NEW_BOOKING
+        sync: false
+      - key: TWILIO_CONTENT_SID_OWNER_CONFIRMED
+        sync: false
+      - key: TWILIO_CONTENT_SID_OWNER_CANCELLED
+        sync: false
 
   # Cada 5 minutos le pide a la app que envíe los pedidos de confirmación vencidos.
   - type: cron

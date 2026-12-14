@@ -658,3 +658,20 @@
   color: rgba(219, 234, 254, 0.72);
   line-height: 1.6;
 }
+
+/* Avisos al dueño por WhatsApp */
+.ownerAlerts {
+  display: grid;
+  gap: 14px;
+}
+
+button.secondaryLink {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.primaryButton:disabled,
+button.secondaryLink:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

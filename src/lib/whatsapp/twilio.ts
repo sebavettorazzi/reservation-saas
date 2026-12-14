@@ -1,5 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { ConfirmationRequest, SendResult, WhatsAppSender } from "./index";
+import {
+  buildOwnerAlertText,
+  buildOwnerAlertVariables,
+  templateValue,
+  type OwnerAlert,
+  type OwnerAlertKind,
+} from "./owner-alerts";
 import type { InboundReply } from "./confirmation";
 
 /**
@@ -22,6 +29,8 @@ type TwilioConfig = {
   /** Remitente, por ejemplo "whatsapp:+14155238886" (sandbox). */
   from: string;
   contentSid: string | null;
+  /** Plantilla de cada aviso al dueño (HX...), o null si todavía no está aprobada. */
+  ownerContentSids?: Partial<Record<OwnerAlertKind, string | null>>;
   statusCallbackUrl: string | null;
   /** Solo para pruebas locales con un servidor falso. */
   apiBaseUrl: string;
@@ -33,14 +42,6 @@ function toWhatsAppAddress(value: string) {
   }
 
   return `whatsapp:${value.startsWith("+") ? value : `+${value}`}`;
-}
-
-/**
- * Meta rechaza variables vacías o con saltos de línea, tabs o más de cuatro
- * espacios seguidos: se dejan en una sola línea y nunca vacías.
- */
-function templateValue(value: string) {
-  return value.replace(/\s+/g, " ").trim() || "-";
 }
 
 /**
@@ -119,6 +120,25 @@ export class TwilioWhatsAppSender implements WhatsAppSender {
         `el ${request.dateLabel} a las ${request.timeLabel} hs (${request.resourceLabel}). ` +
         "Respondé SI para confirmarlo o NO para cancelarlo.",
     });
+  }
+
+  /**
+   * Con la plantilla del aviso (TWILIO_CONTENT_SID_OWNER_*) llega siempre. Sin
+   * ella va como texto libre, que WhatsApp solo entrega si el dueño le escribió
+   * al número del negocio en las últimas 24 h; si no, Twilio lo informa como no
+   * entregado (code 63016) y el aviso queda "Falló" en el panel.
+   */
+  async sendOwnerAlert(alert: OwnerAlert): Promise<SendResult> {
+    const contentSid = this.config.ownerContentSids?.[alert.kind];
+
+    if (contentSid) {
+      return this.post(alert.to, {
+        ContentSid: contentSid,
+        ContentVariables: JSON.stringify(buildOwnerAlertVariables(alert)),
+      });
+    }
+
+    return this.post(alert.to, { Body: buildOwnerAlertText(alert.kind, alert) });
   }
 
   async sendText(to: string, body: string): Promise<SendResult> {

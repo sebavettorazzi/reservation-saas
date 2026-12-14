@@ -103,6 +103,7 @@ export async function getBusinessPremiumDashboardBySlug(
       plan: true,
       category: true,
       tagline: true,
+      ownerAlertPhone: true,
       _count: {
         select: {
           staff: true,
@@ -182,6 +183,7 @@ export async function getBusinessPremiumDashboardBySlug(
       take: 12,
       select: {
         id: true,
+        kind: true,
         recipient: true,
         body: true,
         status: true,

@@ -29,6 +29,15 @@ enum NotificationChannel {
   WHATSAPP
 }
 
+/// Qué es cada aviso de WhatsApp: el pedido de confirmación al cliente o un
+/// aviso al dueño del negocio (Business.ownerAlertPhone).
+enum NotificationKind {
+  CUSTOMER_CONFIRMATION
+  OWNER_NEW_BOOKING
+  OWNER_CONFIRMED
+  OWNER_CANCELLED
+}
+
 enum NotificationStatus {
   PENDING
   SENDING
@@ -59,6 +68,9 @@ model Business {
   plan        SubscriptionPlan @default(BASE)
   tagline     String?
   description String?
+  /// WhatsApp del dueño para avisos de reservas (Premium), con código de país:
+  /// "+5491123456789". Vacío = sin avisos.
+  ownerAlertPhone String?
   ownerId     String
   createdAt   DateTime         @default(now())
 
@@ -244,6 +256,7 @@ model Notification {
   businessId    String
   appointmentId String?
   channel       NotificationChannel @default(WHATSAPP)
+  kind          NotificationKind   @default(CUSTOMER_CONFIRMATION)
   recipient     String
   body          String
   status        NotificationStatus @default(PENDING)

@@ -14,13 +14,15 @@ export type PlanFeature =
   /** Pestaña Finanzas: gastos, ingresos y resultado. */
   | "finances"
   /** Pedido de confirmación por WhatsApp 3 h antes del turno. */
-  | "whatsappConfirmation";
+  | "whatsappConfirmation"
+  /** Aviso por WhatsApp al dueño: reserva nueva, turno confirmado y turno cancelado. */
+  | "whatsappOwnerAlerts";
 
 export const PLANS: readonly Plan[] = ["BASE", "PREMIUM"];
 
 const PLAN_FEATURES: Record<Plan, readonly PlanFeature[]> = {
   BASE: [],
-  PREMIUM: ["analytics", "finances", "whatsappConfirmation"],
+  PREMIUM: ["analytics", "finances", "whatsappConfirmation", "whatsappOwnerAlerts"],
 };
 
 export const PLAN_LABELS: Record<Plan, string> = {

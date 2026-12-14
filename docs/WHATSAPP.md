@@ -29,12 +29,16 @@ Los teléfonos se normalizan para Argentina: `11 15 2345-6789`, `011 15 2345 678
 | `TWILIO_AUTH_TOKEN` | Auth Token de Twilio. Firma los webhooks. Secreto. |
 | `TWILIO_WHATSAPP_FROM` | Remitente: `whatsapp:+14155238886` en el sandbox, o tu número aprobado. |
 | `TWILIO_CONTENT_SID` | Opcional: plantilla de Twilio Content (`HX...`) con botones. Sin ella se manda texto pidiendo SI o NO. |
+| `TWILIO_CONTENT_SID_OWNER_NEW_BOOKING` | Opcional: plantilla del aviso al dueño "reserva nueva" (`HX...`). |
+| `TWILIO_CONTENT_SID_OWNER_CONFIRMED` | Opcional: plantilla del aviso al dueño "turno confirmado" (`HX...`). |
+| `TWILIO_CONTENT_SID_OWNER_CANCELLED` | Opcional: plantilla del aviso al dueño "turno cancelado" (`HX...`). |
 | `WHATSAPP_ACCESS_TOKEN` | Token permanente de un usuario del sistema de Meta. Secreto. |
 | `WHATSAPP_PHONE_NUMBER_ID` | Id del número en WhatsApp Manager (no es el número de teléfono). |
 | `WHATSAPP_APP_SECRET` | App Secret de la app de Meta, para verificar los webhooks. Secreto. |
 | `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Texto libre que se repite al configurar el webhook en Meta. |
 | `WHATSAPP_TEMPLATE_NAME` | Nombre de la plantilla. Por defecto `confirmacion_turno`. |
 | `WHATSAPP_TEMPLATE_LANGUAGE` | Idioma de la plantilla. Por defecto `es_AR`. |
+| `WHATSAPP_TEMPLATE_OWNER_NEW_BOOKING`, `..._CONFIRMED`, `..._CANCELLED` | Solo Meta directo: nombre de las plantillas de avisos al dueño. Por defecto `aviso_reserva_nueva`, `aviso_turno_confirmado` y `aviso_turno_cancelado`. |
 | `WHATSAPP_API_VERSION` | Versión de la Graph API. Por defecto `v25.0`. |
 | `CRON_SECRET` | Secreto compartido entre el cron y la app. |
 
@@ -70,6 +74,32 @@ En WhatsApp Manager > Plantillas de mensajes > Crear plantilla:
 Con Meta directo la app manda en cada botón un código propio de la reserva, así que no importa el texto exacto del botón, pero sí el orden (primero Confirmar).
 
 Con Twilio los botones tienen un id fijo: la app reconoce el texto del botón ("Confirmar" o "Cancelar", también "sí" / "no" escritos) y busca la reserva por el mensaje al que respondió el cliente (`OriginalRepliedMessageSid`). Si se cambia el texto de los botones, tiene que seguir empezando con una de esas palabras.
+
+## Avisos al dueño (Premium)
+
+Además del pedido de confirmación al cliente, el dueño recibe un WhatsApp cuando:
+
+- entra una reserva nueva desde la página pública;
+- un cliente confirma su turno por WhatsApp;
+- un cliente cancela su turno por WhatsApp.
+
+Los cambios que hace el propio admin desde la Agenda no generan aviso.
+
+El número se carga en el panel Premium, pestaña Estadísticas, tarjeta **Avisos al dueño** (`Business.ownerAlertPhone`). Vacío = sin avisos. Cada aviso queda en la tabla `Notification` con su `kind` (`OWNER_NEW_BOOKING`, `OWNER_CONFIRMED`, `OWNER_CANCELLED`) y se ve en "Últimos mensajes". Se manda en el momento; si Twilio da un error transitorio, lo reintenta el cron. Un aviso que no pudo salir en 12 h se omite. Si el dueño responde a un aviso, no se toca ninguna reserva.
+
+Son mensajes que inicia el negocio, así que necesitan una plantilla aprobada por Meta, una por aviso. Sin la plantilla cargada se manda el mismo texto como mensaje libre, que WhatsApp solo entrega si el dueño le escribió al número del negocio en las últimas 24 h (si no, queda "Falló" con code 63016).
+
+### Plantillas (Twilio > Messaging > Content Template Builder)
+
+Las tres: tipo **Text** (sin botones), categoría **Utility**, el mismo idioma que `confirmacion_turno`. Variables, iguales en las tres: `{{1}}` negocio, `{{2}}` cliente, `{{3}}` fecha, `{{4}}` hora, `{{5}}` cancha, `{{6}}` teléfono del cliente. Ejemplos para la revisión: `2 de Abril`, `Ana`, `sábado 12 de diciembre`, `20:00`, `Cancha 1`, `+5491122334455`.
+
+| Nombre | Cuerpo | Variable de entorno |
+| --- | --- | --- |
+| `aviso_reserva_nueva` | `Nueva reserva en {{1}}: {{2}} reservó el {{3}} a las {{4}} hs ({{5}}). Teléfono del cliente: {{6}}. La podés ver en la Agenda del panel.` | `TWILIO_CONTENT_SID_OWNER_NEW_BOOKING` |
+| `aviso_turno_confirmado` | `Turno confirmado en {{1}}: {{2}} confirmó por WhatsApp su turno del {{3}} a las {{4}} hs ({{5}}). Teléfono del cliente: {{6}}. Ya figura como confirmado en la Agenda.` | `TWILIO_CONTENT_SID_OWNER_CONFIRMED` |
+| `aviso_turno_cancelado` | `Turno cancelado en {{1}}: {{2}} canceló por WhatsApp su turno del {{3}} a las {{4}} hs ({{5}}). Teléfono del cliente: {{6}}. El horario quedó libre en la Agenda.` | `TWILIO_CONTENT_SID_OWNER_CANCELLED` |
+
+El texto tiene que coincidir con `src/lib/whatsapp/owner-alerts.ts`. Cuando Meta aprueba cada una, su SID (`HX...`) va en el servicio web `reservation-saas` (no en el cron) y se redeploya.
 
 ## Meta directo: pasos (los hace el dueño de la cuenta)
 
