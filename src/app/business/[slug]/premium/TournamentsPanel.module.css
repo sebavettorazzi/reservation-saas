@@ -227,13 +227,14 @@
 
 .fieldRow {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
 .field {
   display: grid;
   gap: 6px;
+  min-width: 0;
 }
 
 .field span,
@@ -247,6 +248,7 @@
 .field textarea,
 .linkRow input {
   width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 0 14px;
   border-radius: 14px;
@@ -263,6 +265,7 @@
 }
 
 .fieldset {
+  min-width: 0;
   margin: 0;
   padding: 14px;
   border-radius: 14px;
@@ -301,7 +304,7 @@
 
 .categoryRow {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 10px;
   align-items: end;
 }
@@ -313,6 +316,12 @@
 }
 
 /* Categoría */
+
+/* Lista de buena fe abierta: ocupa todo el ancho de la fila, debajo de los botones. */
+.rosterRow {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
 
 .stats {
   display: flex;
@@ -341,7 +350,7 @@
 
 .teamRow {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 10px;
   align-items: center;
   padding: 10px 14px;
@@ -510,7 +519,7 @@
   }
 
   .categoryRow {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .categoryRow > label:first-child {
@@ -518,7 +527,7 @@
   }
 
   .teamRow {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .stats {

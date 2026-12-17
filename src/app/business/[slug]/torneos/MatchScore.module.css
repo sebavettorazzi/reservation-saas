@@ -1,5 +1,7 @@
 .card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 4px;
   width: 100%;
   padding: 10px 12px;
@@ -31,6 +33,7 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -81,9 +84,8 @@
 .name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* En columnas angostas (zonas, cuadro) el nombre baja de renglón en vez de cortarse. */
+  overflow-wrap: anywhere;
 }
 
 .set,
