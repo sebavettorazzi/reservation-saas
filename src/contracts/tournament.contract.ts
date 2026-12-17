@@ -10,8 +10,6 @@ const TimeSchema = z
     return hours * 60 + minutes;
   });
 
-const MatchMinutesSchema = z.coerce.number().int().min(30).max(180);
-
 export const TournamentCategorySchema = z.object({
   name: z.string().trim().min(1, "Poné el nombre de la categoría.").max(40),
   maxTeams: z.coerce.number().int().min(3, "El cupo mínimo es de 3 parejas.").max(64),
@@ -29,7 +27,6 @@ export const CreateTournamentSchema = z
     courtIds: z.array(z.string().uuid()).min(1, "Elegí al menos una cancha."),
     goldenPoint: z.boolean().default(true),
     superTiebreak: z.boolean().default(true),
-    matchMinutes: MatchMinutesSchema.default(90),
     askAvailability: z.boolean().default(false),
     categories: z.array(TournamentCategorySchema).min(1, "Agregá al menos una categoría."),
   })
@@ -85,7 +82,6 @@ export const TournamentActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("clear_fixture"), categoryId: z.string().uuid() }),
   z.object({
     action: z.literal("update_settings"),
-    matchMinutes: MatchMinutesSchema.optional(),
     askAvailability: z.boolean().optional(),
   }),
   z.object({ action: z.literal("schedule_matches") }),
@@ -103,6 +99,10 @@ const SetSchema = z.object({
 
 export const ScoreMatchSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("point"), side: z.enum(["A", "B"]) }),
+  z.object({ action: z.literal("game"), side: z.enum(["A", "B"]) }),
+  z.object({ action: z.literal("serve"), side: z.enum(["A", "B"]) }),
+  z.object({ action: z.literal("clock_start") }),
+  z.object({ action: z.literal("clock_pause") }),
   z.object({ action: z.literal("undo") }),
   z.object({ action: z.literal("manual"), sets: z.array(SetSchema).min(1).max(5) }),
   z.object({ action: z.literal("reset") }),
@@ -113,4 +113,16 @@ export const ScoreMatchSchema = z.discriminatedUnion("action", [
     courtId: z.string().uuid("Elegí una cancha."),
   }),
   z.object({ action: z.literal("unschedule") }),
+  z.object({ action: z.literal("create_link") }),
+  z.object({ action: z.literal("revoke_link") }),
+]);
+
+/** Lo que se puede hacer desde el link del partido: solo el punto a punto. */
+export const ScorerActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("point"), side: z.enum(["A", "B"]) }),
+  z.object({ action: z.literal("game"), side: z.enum(["A", "B"]) }),
+  z.object({ action: z.literal("serve"), side: z.enum(["A", "B"]) }),
+  z.object({ action: z.literal("clock_start") }),
+  z.object({ action: z.literal("clock_pause") }),
+  z.object({ action: z.literal("undo") }),
 ]);

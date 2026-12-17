@@ -5,6 +5,12 @@
  * lo pide, los días y horas que puede jugar.
  */
 
+/**
+ * Turno de cada partido en la grilla: dos partidos de la misma cancha tienen
+ * que estar separados al menos esto. No se pide al organizador.
+ */
+export const MATCH_SLOT_MINUTES = 60;
+
 /** Descanso mínimo de una pareja entre el fin de un partido y el comienzo del siguiente. */
 export const REST_MINUTES = 30;
 

@@ -13,6 +13,8 @@ export type MatchScoreView = {
     points: { a: string; b: string };
     tiebreak: boolean;
     superTiebreak: boolean;
+    server?: "A" | "B" | null;
+    goldenPoint?: boolean;
   } | null;
   winner: "A" | "B" | null;
   /** Horario asignado, si tiene. */
@@ -20,7 +22,24 @@ export type MatchScoreView = {
   court?: string | null;
   /** Choques de horario (solo en el panel). */
   warnings?: string[];
+  /** Cronómetro: segundos acumulados y desde cuándo corre. */
+  clock?: { seconds: number; runningSince: string | null };
 };
+
+/** Segundos del cronómetro a "1:05:09" o "45:09". */
+export function formatClock(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
+}
+
+/** Duración "1 h 12 min" o "48 min". */
+export function formatDuration(totalSeconds: number) {
+  const minutes = Math.round(totalSeconds / 60);
+  return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
+}
 
 export function formatMatchTime(value: string) {
   const date = new Date(value);
@@ -89,11 +108,18 @@ export default function MatchScore({
             {match.court ? ` · ${match.court}` : ""}
           </span>
         )}
-        {match.status === "FINISHED" && <em className={styles.doneBadge}>Final</em>}
+        {match.status === "FINISHED" && (
+          <em className={styles.doneBadge}>
+            Final{match.clock && match.clock.seconds > 0 ? ` · ${formatDuration(match.clock.seconds)}` : ""}
+          </em>
+        )}
       </span>
       {rows.map((row) => (
         <span key={row.side} className={`${styles.row} ${row.won ? styles.winner : ""}`}>
-          <span className={styles.name}>{row.name}</span>
+          <span className={styles.name}>
+            {live && match.current?.server === row.side && <span className={styles.ball}>● </span>}
+            {row.name}
+          </span>
           {row.sets.map((value, index) => (
             <span key={index} className={styles.set}>
               {value}

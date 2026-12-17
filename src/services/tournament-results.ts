@@ -32,6 +32,9 @@ export type ResultMatch = {
   pointLog: string;
   manualSets: unknown;
   scoreUpdatedAt: Date | null;
+  firstServer: string | null;
+  clockSeconds: number;
+  clockStartedAt: Date | null;
   staffId: string | null;
   startTime: Date | null;
   endTime: Date | null;
@@ -66,6 +69,8 @@ export type TournamentMatchView = {
   court: string | null;
   /** Choques de horario: pareja con otro partido encima o fuera de su disponibilidad. */
   warnings: string[];
+  /** Cronómetro: segundos acumulados y desde cuándo corre (null = pausado). */
+  clock: { seconds: number; runningSince: string | null };
 };
 
 export type GroupTable = {
@@ -85,12 +90,16 @@ export function parseManualSets(value: unknown): { a: number; b: number }[] | nu
 }
 
 /** Marcador de un partido: el cargado a mano si lo hay, si no el punto a punto. */
-export function matchScore(match: Pick<ResultMatch, "pointLog" | "manualSets">, rules: ScoreRules): LiveScore & { manual: boolean } {
+export function matchScore(
+  match: Pick<ResultMatch, "pointLog" | "manualSets"> & { firstServer?: string | null },
+  rules: ScoreRules
+): LiveScore & { manual: boolean } {
   const manualSets = parseManualSets(match.manualSets);
   if (manualSets) {
     return { sets: manualSets, current: null, winner: manualWinner({ sets: manualSets }, rules), manual: true };
   }
-  return { ...scoreFromPoints(match.pointLog, rules), manual: false };
+  const firstServer = match.firstServer === "A" || match.firstServer === "B" ? match.firstServer : null;
+  return { ...scoreFromPoints(match.pointLog, rules, firstServer), manual: false };
 }
 
 export function matchTitle(match: Pick<ResultMatch, "stage" | "groupLabel" | "round" | "position">) {
@@ -175,6 +184,7 @@ export function resolveCategory(teams: readonly ResultTeam[], matches: readonly 
       endTime: match.endTime?.toISOString() ?? null,
       court: null,
       warnings: [],
+      clock: { seconds: match.clockSeconds, runningSince: match.clockStartedAt?.toISOString() ?? null },
     });
   }
 

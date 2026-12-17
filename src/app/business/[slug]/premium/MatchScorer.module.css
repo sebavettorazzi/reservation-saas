@@ -232,3 +232,24 @@
 .scheduleActions button {
   padding: 0 16px;
 }
+
+.linkRow {
+  display: flex;
+  gap: 6px;
+}
+
+.linkRow input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(9, 14, 28, 0.9);
+  color: #eff6ff;
+  font-size: 13px;
+}
+
+.linkRow button {
+  padding: 0 14px;
+}

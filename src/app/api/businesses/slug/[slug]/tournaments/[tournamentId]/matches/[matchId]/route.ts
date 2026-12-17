@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ScoreMatchSchema } from "@/contracts/tournament.contract";
-import { scoreMatch, setMatchSchedule } from "@/services/tournaments";
+import { createScorerLink, revokeScorerLink, scoreMatch, setMatchSchedule } from "@/services/tournaments";
 import { authorizeTournaments, invalid } from "../../../authorize";
 
 type Context = { params: Promise<{ slug: string; tournamentId: string; matchId: string }> };
@@ -15,6 +15,17 @@ export async function POST(req: Request, context: Context) {
   if (!parsed.success) return invalid(parsed.error.issues);
 
   const input = parsed.data;
+  if (input.action === "create_link") {
+    const token = await createScorerLink(auth.business.id, matchId);
+    return token
+      ? NextResponse.json({ token })
+      : NextResponse.json({ error: "Partido no encontrado." }, { status: 404 });
+  }
+  if (input.action === "revoke_link") {
+    return (await revokeScorerLink(auth.business.id, matchId))
+      ? NextResponse.json({ ok: true })
+      : NextResponse.json({ error: "Partido no encontrado." }, { status: 404 });
+  }
   if (input.action === "schedule" || input.action === "unschedule") {
     const [hours, minutes] = input.action === "schedule" ? input.time.split(":").map(Number) : [0, 0];
     const scheduled = await setMatchSchedule(
@@ -32,7 +43,7 @@ export async function POST(req: Request, context: Context) {
       case "out_of_range":
         return NextResponse.json({ error: "Ese día no es del torneo." }, { status: 400 });
       case "court_taken":
-        return NextResponse.json({ error: `La cancha está ocupada a esa hora (${scheduled.by}).` }, { status: 409 });
+        return NextResponse.json({ error: `En esa cancha ya hay un partido a menos de 60 minutos (${scheduled.by}).` }, { status: 409 });
     }
   }
 

@@ -36,6 +36,10 @@ export type LiveScore = {
     points: { a: string; b: string };
     tiebreak: boolean;
     superTiebreak: boolean;
+    /** Quién saca, si se marcó quién sacó primero. */
+    server: Side | null;
+    /** 40-40 con punto de oro: el próximo punto define el game. */
+    goldenPoint: boolean;
   } | null;
   winner: Side | null;
 };
@@ -59,56 +63,78 @@ function tiebreakWinner(points: { a: number; b: number }, target: number): Side 
   return null;
 }
 
-/** Recalcula el marcador desde la lista de puntos. Los puntos de más, después de terminado, se ignoran. */
-export function scoreFromPoints(log: string, rules: ScoreRules = DEFAULT_RULES): LiveScore {
+/**
+ * Recalcula el marcador desde la lista: "A"/"B" es un punto para esa pareja y
+ * "a"/"b" un game entero (el botón "+game"). Lo que venga después de
+ * terminado el partido se ignora. Con `firstServer` calcula quién saca:
+ * cambia cada game y, en el tie-break, después del primer punto y cada dos.
+ */
+export function scoreFromPoints(
+  log: string,
+  rules: ScoreRules = DEFAULT_RULES,
+  firstServer: Side | null = null
+): LiveScore {
   const sets: SetScore[] = [];
   let games = { a: 0, b: 0 };
   let points = { a: 0, b: 0 };
   let winner: Side | null = null;
+  let gamesPlayed = 0;
 
   const isSuper = () =>
     rules.superTiebreak && sets.length === rules.setsToWin * 2 - 2 && setsWon(sets, "A") === setsWon(sets, "B");
   const isTiebreak = () => isSuper() || (games.a === rules.gamesPerSet && games.b === rules.gamesPerSet);
 
+  const closeTiebreak = (gameWinner: Side) => {
+    const tiebreak = { ...points };
+    if (isSuper()) {
+      sets.push({ a: gameWinner === "A" ? 1 : 0, b: gameWinner === "B" ? 1 : 0, tiebreak });
+    } else {
+      sets.push({ ...games, [gameWinner === "A" ? "a" : "b"]: rules.gamesPerSet + 1, tiebreak });
+    }
+    games = { a: 0, b: 0 };
+    points = { a: 0, b: 0 };
+    gamesPlayed++;
+  };
+
+  const closeGame = (gameWinner: Side) => {
+    const key = gameWinner === "A" ? "a" : "b";
+    games = { ...games, [key]: games[key] + 1 };
+    points = { a: 0, b: 0 };
+    gamesPlayed++;
+    const setWon = (games.a >= rules.gamesPerSet || games.b >= rules.gamesPerSet) && Math.abs(games.a - games.b) >= 2;
+    if (setWon) {
+      sets.push({ ...games });
+      games = { a: 0, b: 0 };
+    }
+  };
+
   for (const char of log) {
     if (winner) break;
-    if (char !== "A" && char !== "B") continue;
-    const key = char === "A" ? "a" : "b";
-    points = { ...points, [key]: points[key] + 1 };
 
-    let gameWinner: Side | null = null;
-    if (isTiebreak()) {
-      const target = isSuper() ? 10 : 7;
-      gameWinner = tiebreakWinner(points, target);
-      if (gameWinner) {
-        const tiebreak = { ...points };
-        if (isSuper()) {
-          sets.push({ a: gameWinner === "A" ? 1 : 0, b: gameWinner === "B" ? 1 : 0, tiebreak });
-        } else {
-          const final = { ...games, [gameWinner === "A" ? "a" : "b"]: rules.gamesPerSet + 1 };
-          sets.push({ ...final, tiebreak });
+    if (char === "a" || char === "b") {
+      const side: Side = char === "a" ? "A" : "B";
+      if (isTiebreak()) closeTiebreak(side);
+      else closeGame(side);
+    } else if (char === "A" || char === "B") {
+      const key = char === "A" ? "a" : "b";
+      points = { ...points, [key]: points[key] + 1 };
+
+      if (isTiebreak()) {
+        const gameWinner = tiebreakWinner(points, isSuper() ? 10 : 7);
+        if (gameWinner) closeTiebreak(gameWinner);
+      } else {
+        const lead = points.a - points.b;
+        const deuce = points.a >= 3 && points.b >= 3;
+        let gameWinner: Side | null = null;
+        if (rules.goldenPoint && deuce && points.a + points.b === 7) {
+          gameWinner = lead > 0 ? "A" : "B";
+        } else if ((points.a >= 4 || points.b >= 4) && Math.abs(lead) >= 2) {
+          gameWinner = lead > 0 ? "A" : "B";
         }
-        games = { a: 0, b: 0 };
-        points = { a: 0, b: 0 };
+        if (gameWinner) closeGame(gameWinner);
       }
     } else {
-      const lead = points.a - points.b;
-      const deuce = points.a >= 3 && points.b >= 3;
-      if (rules.goldenPoint && deuce && points.a + points.b === 7) {
-        gameWinner = lead > 0 ? "A" : "B";
-      } else if ((points.a >= 4 || points.b >= 4) && Math.abs(lead) >= 2) {
-        gameWinner = lead > 0 ? "A" : "B";
-      }
-      if (gameWinner) {
-        games = { ...games, [gameWinner === "A" ? "a" : "b"]: games[gameWinner === "A" ? "a" : "b"] + 1 };
-        points = { a: 0, b: 0 };
-        const setWon =
-          (games.a >= rules.gamesPerSet || games.b >= rules.gamesPerSet) && Math.abs(games.a - games.b) >= 2;
-        if (setWon) {
-          sets.push({ ...games });
-          games = { a: 0, b: 0 };
-        }
-      }
+      continue;
     }
 
     if (setsWon(sets, "A") === rules.setsToWin) winner = "A";
@@ -118,6 +144,15 @@ export function scoreFromPoints(log: string, rules: ScoreRules = DEFAULT_RULES):
   if (winner) return { sets, current: null, winner };
 
   const tiebreak = isTiebreak();
+  const other = (side: Side): Side => (side === "A" ? "B" : "A");
+  let server: Side | null = null;
+  if (firstServer) {
+    server = gamesPlayed % 2 === 0 ? firstServer : other(firstServer);
+    // En el tie-break saca uno el primer punto y después cambia cada dos.
+    const played = points.a + points.b;
+    if (tiebreak && played > 0 && Math.floor((played - 1) / 2) % 2 === 0) server = other(server);
+  }
+
   return {
     sets,
     winner: null,
@@ -126,6 +161,8 @@ export function scoreFromPoints(log: string, rules: ScoreRules = DEFAULT_RULES):
       tiebreak,
       superTiebreak: isSuper(),
       points: tiebreak ? { a: String(points.a), b: String(points.b) } : gamePoints(points),
+      server,
+      goldenPoint: rules.goldenPoint && !tiebreak && points.a === 3 && points.b === 3,
     },
   };
 }

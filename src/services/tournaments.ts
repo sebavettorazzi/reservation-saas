@@ -1,4 +1,6 @@
+import { randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
+import { hasFeature } from "../lib/plans";
 import { prisma } from "../lib/prisma";
 import type { CreateTournamentInput, RegisterTeamInput } from "../contracts/tournament.contract";
 import { argentinaDayRange, fromDbDate, toDbDate } from "./court-hours";
@@ -11,6 +13,7 @@ import {
 } from "./tournament-results";
 import { DEFAULT_RULES, manualWinner, scoreFromPoints, trimPointLog, type ScoreRules, type Side } from "./tournament-score";
 import {
+  MATCH_SLOT_MINUTES,
   scheduleMatches,
   scheduleWarnings,
   type ScheduleSlot,
@@ -51,6 +54,9 @@ const MATCH_SELECT = {
   pointLog: true,
   manualSets: true,
   scoreUpdatedAt: true,
+  firstServer: true,
+  clockSeconds: true,
+  clockStartedAt: true,
   staffId: true,
   startTime: true,
   endTime: true,
@@ -182,7 +188,6 @@ export async function createTournament(
       dayEndMinute: input.dayEnd,
       goldenPoint: input.goldenPoint,
       superTiebreak: input.superTiebreak,
-      matchMinutes: input.matchMinutes,
       askAvailability: input.askAvailability,
       courts: { create: courtIds.map((staffId) => ({ staffId })) },
       categories: { create: input.categories },
@@ -261,9 +266,17 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
     tournament.courts.map(({ staff }) => staff)
   );
 
+  const scorerTokens = new Map(
+    (
+      await prisma.tournamentMatch.findMany({
+        where: { tournamentId: tournament.id, scorerToken: { not: null } },
+        select: { id: true, scorerToken: true },
+      })
+    ).map((match) => [match.id, match.scorerToken])
+  );
+
   return {
     id: tournament.id,
-    matchMinutes: tournament.matchMinutes,
     askAvailability: tournament.askAvailability,
     name: tournament.name,
     description: tournament.description,
@@ -298,7 +311,7 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
         createdAt: team.createdAt.toISOString(),
       })),
     })),
-    matches: results.matches,
+    matches: results.matches.map((match) => ({ ...match, scorerToken: scorerTokens.get(match.id) ?? null })),
     conflictingAppointments: await countConflictingAppointments(tournament.id),
   };
 }
@@ -351,8 +364,7 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
       endDate: fromDbDate(tournament.endDate),
       dayStartMinute: tournament.dayStartMinute,
       dayEndMinute: tournament.dayEndMinute,
-      matchMinutes: tournament.matchMinutes,
-      askAvailability: tournament.askAvailability,
+        askAvailability: tournament.askAvailability,
       categories: tournament.categories.map((category) => ({
         id: category.id,
         name: category.name,
@@ -576,6 +588,10 @@ export async function listTournamentBlocks(businessId: string, date: string): Pr
 
 export type ScoreInput =
   | { action: "point"; side: Side }
+  | { action: "game"; side: Side }
+  | { action: "serve"; side: Side }
+  | { action: "clock_start" }
+  | { action: "clock_pause" }
   | { action: "undo" }
   | { action: "manual"; sets: { a: number; b: number }[] }
   | { action: "reset" };
@@ -595,8 +611,17 @@ export type ScoreMatchResult =
  * cuadro) se recalculan solos al leer.
  */
 export async function scoreMatch(businessId: string, matchId: string, input: ScoreInput): Promise<ScoreMatchResult> {
+  return scoreMatchWhere({ id: matchId, tournament: { businessId } }, input);
+}
+
+/** Lo mismo que `scoreMatch`, desde el link del partido (sin login). */
+export async function scoreMatchByToken(token: string, input: ScoreInput): Promise<ScoreMatchResult> {
+  return scoreMatchWhere({ scorerToken: token }, input);
+}
+
+async function scoreMatchWhere(where: Prisma.TournamentMatchWhereInput, input: ScoreInput): Promise<ScoreMatchResult> {
   const match = await prisma.tournamentMatch.findFirst({
-    where: { id: matchId, tournament: { businessId } },
+    where,
     select: {
       ...MATCH_SELECT,
       tournament: { select: { goldenPoint: true, superTiebreak: true } },
@@ -617,19 +642,53 @@ export async function scoreMatch(businessId: string, matchId: string, input: Sco
     match.category.matches,
     rules
   );
+  const matchId = match.id;
   const view = views.find((item) => item.id === matchId)!;
   if (!view.ready) return { status: "not_ready" };
 
+  const now = new Date();
+  const running = match.clockStartedAt !== null;
+  const elapsed = () =>
+    match.clockSeconds + (match.clockStartedAt ? Math.round((now.getTime() - match.clockStartedAt.getTime()) / 1000) : 0);
+
+  if (input.action === "clock_start" || input.action === "clock_pause") {
+    if (input.action === "clock_start" && !running) {
+      await prisma.tournamentMatch.update({ where: { id: match.id }, data: { clockStartedAt: now } });
+    }
+    if (input.action === "clock_pause" && running) {
+      await prisma.tournamentMatch.update({
+        where: { id: match.id },
+        data: { clockSeconds: elapsed(), clockStartedAt: null },
+      });
+    }
+    return { status: "ok" };
+  }
+
+  const live = input.action === "point" || input.action === "game" || input.action === "serve";
   const blocking = blockedBy(match, match.category.matches);
-  if (blocking && (input.action !== "point" || view.winner)) return { status: "blocked", by: blocking };
+  if (blocking && (!live || view.winner)) return { status: "blocked", by: blocking };
+
+  if (input.action === "serve") {
+    if (view.manual) return { status: "manual_result" };
+    if (view.winner) return { status: "finished" };
+    // Se guarda quién sacó primero de forma que ahora saque `side`.
+    const withA = scoreFromPoints(match.pointLog, rules, "A").current?.server;
+    await prisma.tournamentMatch.update({
+      where: { id: matchId },
+      data: { firstServer: withA === input.side ? "A" : "B", scoreUpdatedAt: new Date() },
+    });
+    return { status: "ok" };
+  }
 
   let data: { pointLog: string; manualSets: { a: number; b: number }[] | null; status: "PENDING" | "LIVE" | "FINISHED"; winner: Side | null };
 
   switch (input.action) {
-    case "point": {
+    case "point":
+    case "game": {
       if (view.manual) return { status: "manual_result" };
       if (view.winner) return { status: "finished" };
-      const pointLog = trimPointLog(match.pointLog + input.side, rules);
+      const mark = input.action === "point" ? input.side : input.side.toLowerCase();
+      const pointLog = trimPointLog(match.pointLog + mark, rules);
       const { winner } = scoreFromPoints(pointLog, rules);
       data = { pointLog, manualSets: null, status: winner ? "FINISHED" : "LIVE", winner };
       break;
@@ -650,15 +709,24 @@ export async function scoreMatch(businessId: string, matchId: string, input: Sco
       data = { pointLog: "", manualSets: null, status: "PENDING", winner: null };
       break;
   }
+  if (input.action === "reset") {
+    await prisma.tournamentMatch.update({ where: { id: matchId }, data: { firstServer: null } });
+  }
+
+  // Cronómetro: arranca solo con el primer punto, se frena al terminar y se pone en cero al borrar.
+  let clock: { clockSeconds?: number; clockStartedAt?: Date | null } = {};
+  if (input.action === "reset") clock = { clockSeconds: 0, clockStartedAt: null };
+  else if (data.status === "FINISHED" && running) clock = { clockSeconds: elapsed(), clockStartedAt: null };
+  else if (data.status === "LIVE" && !running && match.clockSeconds === 0 && !view.winner) clock = { clockStartedAt: now };
 
   await prisma.tournamentMatch.update({
     where: { id: matchId },
-    data: { ...data, manualSets: data.manualSets ?? Prisma.DbNull, scoreUpdatedAt: new Date() },
+    data: { ...data, ...clock, manualSets: data.manualSets ?? Prisma.DbNull, scoreUpdatedAt: now },
   });
   return { status: "ok" };
 }
 
-export type TournamentSettings = { matchMinutes?: number; askAvailability?: boolean };
+export type TournamentSettings = { askAvailability?: boolean };
 
 export async function updateTournamentSettings(businessId: string, tournamentId: string, settings: TournamentSettings) {
   const { count } = await prisma.tournament.updateMany({ where: { id: tournamentId, businessId }, data: settings });
@@ -673,7 +741,6 @@ async function freeMatchSlots(
     endDate: Date;
     dayStartMinute: number;
     dayEndMinute: number;
-    matchMinutes: number;
   },
   staffIds: string[],
   taken: { staffId: string | null; startTime: Date | null; endTime: Date | null }[],
@@ -697,10 +764,10 @@ async function freeMatchSlots(
   for (let date = first; date <= last; date = addDays(date, 1)) {
     for (
       let minute = tournament.dayStartMinute;
-      minute + tournament.matchMinutes <= tournament.dayEndMinute;
-      minute += tournament.matchMinutes
+      minute + MATCH_SLOT_MINUTES <= tournament.dayEndMinute;
+      minute += MATCH_SLOT_MINUTES
     ) {
-      const { start, end } = argentinaDayRange(date, minute, minute + tournament.matchMinutes);
+      const { start, end } = argentinaDayRange(date, minute, minute + MATCH_SLOT_MINUTES);
       if (start <= now) continue;
       for (const staffId of staffIds) {
         const occupied = busy.some(
@@ -820,7 +887,6 @@ export async function setMatchSchedule(
           id: true,
           startDate: true,
           endDate: true,
-          matchMinutes: true,
           courts: { select: { staffId: true } },
         },
       },
@@ -842,7 +908,7 @@ export async function setMatchSchedule(
     return { status: "out_of_range" };
   }
 
-  const { start, end } = argentinaDayRange(slot.date, slot.minute, slot.minute + tournament.matchMinutes);
+  const { start, end } = argentinaDayRange(slot.date, slot.minute, slot.minute + MATCH_SLOT_MINUTES);
   const clash = await prisma.tournamentMatch.findFirst({
     where: {
       id: { not: matchId },
@@ -862,4 +928,75 @@ export async function setMatchSchedule(
     data: { staffId: slot.staffId, startTime: start, endTime: end },
   });
   return { status: "ok" };
+}
+
+/** Crea (o cambia, si ya había) el link para cargar el marcador de un partido sin entrar al panel. */
+export async function createScorerLink(businessId: string, matchId: string) {
+  const match = await prisma.tournamentMatch.findFirst({
+    where: { id: matchId, tournament: { businessId } },
+    select: { id: true },
+  });
+  if (!match) return null;
+
+  const token = randomBytes(18).toString("base64url");
+  await prisma.tournamentMatch.update({ where: { id: matchId }, data: { scorerToken: token } });
+  return token;
+}
+
+/** Anula el link del partido: el que lo tenga ya no puede cargar nada. */
+export async function revokeScorerLink(businessId: string, matchId: string) {
+  const { count } = await prisma.tournamentMatch.updateMany({
+    where: { id: matchId, tournament: { businessId } },
+    data: { scorerToken: null },
+  });
+  return count > 0;
+}
+
+/** Partido del link de marcador, con lo justo para la pantalla (sin teléfonos). */
+export async function getScorerMatch(token: string) {
+  const match = await prisma.tournamentMatch.findUnique({
+    where: { scorerToken: token },
+    select: {
+      ...MATCH_SELECT,
+      tournament: {
+        select: {
+          id: true,
+          name: true,
+          goldenPoint: true,
+          superTiebreak: true,
+          business: { select: { name: true, slug: true, plan: true, logoUrl: true } },
+          courts: { select: { staff: { select: { id: true, name: true } } } },
+        },
+      },
+      category: {
+        select: {
+          id: true,
+          name: true,
+          teams: { select: { id: true, player1Name: true, player2Name: true, groupLabel: true } },
+          matches: { select: MATCH_SELECT },
+        },
+      },
+    },
+  });
+  if (!match || !hasFeature(match.tournament.business.plan, "tournaments")) return null;
+
+  const { matches } = resolveTournament(
+    match.tournament,
+    [
+      {
+        id: match.category.id,
+        teams: match.category.teams.map((team) => ({ id: team.id, name: teamName(team), groupLabel: team.groupLabel })),
+      },
+    ],
+    match.category.matches,
+    match.tournament.courts.map(({ staff }) => staff)
+  );
+  const view = matches.find((item) => item.id === match.id)!;
+
+  return {
+    business: match.tournament.business,
+    tournament: { id: match.tournament.id, name: match.tournament.name, goldenPoint: match.tournament.goldenPoint },
+    category: match.category.name,
+    match: { ...view, warnings: [] },
+  };
 }

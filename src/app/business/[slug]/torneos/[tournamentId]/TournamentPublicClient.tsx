@@ -17,7 +17,6 @@ type Tournament = {
   endDate: string;
   dayStartMinute: number;
   dayEndMinute: number;
-  matchMinutes: number;
   askAvailability: boolean;
   categories: {
     id: string;
@@ -81,7 +80,7 @@ export default function TournamentPublicClient({
     player2Phone: "",
   });
   const days = tournamentDays(tournament.startDate, tournament.endDate);
-  const lastStart = tournament.dayEndMinute - tournament.matchMinutes;
+  const lastStart = tournament.dayEndMinute - 60;
   const startOptions: number[] = [];
   for (let minute = tournament.dayStartMinute; minute <= lastStart; minute += 30) startOptions.push(minute);
   const [availability, setAvailability] = useState<Record<string, { on: boolean; from: number }>>(() =>
