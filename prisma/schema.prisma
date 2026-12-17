@@ -322,8 +322,6 @@ model Tournament {
   /// Reglas del marcador: punto de oro en 40-40 y tercer set como super tie-break a 10.
   goldenPoint    Boolean       @default(true)
   superTiebreak  Boolean       @default(true)
-  /// Lo que ocupa cada partido en la grilla al armar los horarios (60 o 90).
-  matchMinutes   Int           @default(90)
   /// Al inscribirse, cada pareja marca qué días puede y desde qué hora; el
   /// armado de horarios lo respeta. Lo prende o apaga el organizador.
   askAvailability Boolean      @default(false)
@@ -425,6 +423,14 @@ model TournamentMatch {
   manualSets   Json?
   /// "A" o "B" cuando terminó.
   winner       String?
+  /// Cronómetro del partido: segundos acumulados y, si está corriendo, desde cuándo.
+  clockSeconds   Int           @default(0)
+  clockStartedAt DateTime?
+  /// Pareja que sacó primero ("A" o "B"); con eso se calcula quién saca.
+  firstServer  String?
+  /// Token del link para cargar el marcador sin entrar al panel
+  /// (/marcador/<token>). Solo sirve para este partido; vacío = sin link.
+  scorerToken  String?         @unique
   scoreUpdatedAt DateTime?
 
   tournament Tournament         @relation(fields: [tournamentId], references: [id], onDelete: Cascade)

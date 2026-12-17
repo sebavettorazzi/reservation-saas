@@ -2,12 +2,25 @@
 
 import { useState } from "react";
 import MatchScore, { type MatchScoreView } from "../torneos/MatchScore";
+import ScoreBoard from "../torneos/ScoreBoard";
 import styles from "./MatchScorer.module.css";
 
-type ScorerMatch = MatchScoreView & { ready: boolean; manual: boolean; staffId: string | null; startTime: string | null };
+type ScorerMatch = MatchScoreView & {
+  ready: boolean;
+  manual: boolean;
+  staffId: string | null;
+  startTime: string | null;
+  scorerToken: string | null;
+};
 
 type ScoreBody =
   | { action: "point"; side: "A" | "B" }
+  | { action: "game"; side: "A" | "B" }
+  | { action: "serve"; side: "A" | "B" }
+  | { action: "clock_start" }
+  | { action: "clock_pause" }
+  | { action: "create_link" }
+  | { action: "revoke_link" }
   | { action: "undo" }
   | { action: "manual"; sets: { a: number; b: number }[] }
   | { action: "reset" }
@@ -131,6 +144,51 @@ export default function MatchScorer({
           </div>
         )}
 
+        {match.ready && !match.manual && match.winner === null && (
+          <div className={styles.schedule}>
+            <p className={styles.label}>Link para cargar este partido en vivo</p>
+            {match.scorerToken ? (
+              <>
+                <div className={styles.linkRow}>
+                  <input
+                    readOnly
+                    value={`${typeof window === "undefined" ? "" : window.location.origin}/marcador/${match.scorerToken}`}
+                    onFocus={(event) => event.target.select()}
+                  />
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    onClick={() =>
+                      void navigator.clipboard?.writeText(`${window.location.origin}/marcador/${match.scorerToken}`)
+                    }
+                  >
+                    Copiar
+                  </button>
+                </div>
+                <p className={styles.hint}>
+                  Quien lo tenga puede cargar solo este partido, sin entrar al panel. Si se lo pasaste a alguien por
+                  error, cambialo o anulalo.
+                </p>
+                <div className={styles.scheduleActions}>
+                  <button type="button" className={styles.danger} disabled={busy} onClick={() => onScore({ action: "revoke_link" })}>
+                    Anular link
+                  </button>
+                  <button type="button" className={styles.secondary} disabled={busy} onClick={() => onScore({ action: "create_link" })}>
+                    Cambiar link
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className={styles.scheduleActions}>
+                <p className={styles.hint}>Pasáselo a quien vaya a cargar el partido desde la cancha.</p>
+                <button type="button" className={styles.secondary} disabled={busy} onClick={() => onScore({ action: "create_link" })}>
+                  Crear link
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {!match.ready ? (
           <p className={styles.hint}>Todavía no se sabe quiénes juegan: se define con los resultados anteriores.</p>
         ) : (
@@ -158,36 +216,7 @@ export default function MatchScorer({
                   Este partido tiene el resultado cargado a mano. Borralo para seguirlo punto a punto.
                 </p>
               ) : (
-                <>
-                  <div className={styles.pointButtons}>
-                    <button
-                      type="button"
-                      className={styles.pointButton}
-                      disabled={busy || match.winner !== null}
-                      onClick={() => onScore({ action: "point", side: "A" })}
-                    >
-                      <small>Punto para</small>
-                      {match.sideA}
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.pointButton}
-                      disabled={busy || match.winner !== null}
-                      onClick={() => onScore({ action: "point", side: "B" })}
-                    >
-                      <small>Punto para</small>
-                      {match.sideB}
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    disabled={busy || (match.status === "PENDING" && match.sets.length === 0)}
-                    onClick={() => onScore({ action: "undo" })}
-                  >
-                    ↶ Deshacer último punto
-                  </button>
-                </>
+                <ScoreBoard match={match} busy={busy} onAction={(body) => void onScore(body)} />
               )
             ) : (
               <>

@@ -14,7 +14,8 @@ Pestaña **Torneos** del panel. Pensado para pádel, sirve para cualquier deport
 5. **Resultados**: tocando un partido se abre el marcador. Punto a punto (con deshacer) o el resultado final set por set. Al mejor de 3, tie-break en 6-6; punto de oro y super tie-break a 10 en el tercer set se eligen al crear el torneo. En el link público aparece "En vivo" y se actualiza solo cada 8 segundos.
 6. **Tablas y cuadro**: cada zona muestra su tabla (partidos ganados, diferencia de sets, de games y, si sigue el empate, el partido entre ellas). Cuando una zona termina, sus clasificados ocupan su lugar en el cuadro; los ganadores del cuadro pasan a la siguiente ronda solos.
 
-7. **Horarios**: en la tarjeta Horarios se elige la duración de cada partido (60 o 90) y si se piden días y horarios a las parejas. "Armar horarios" reparte los partidos de zona sin horario en las canchas y la franja: una pareja no juega dos partidos a la vez, descansa al menos 30 minutos entre uno y otro y, si se pidió, juega solo los días y desde la hora que marcó. Si no entran todos, avisa cuántos faltan. Cualquier partido se mueve a mano tocándolo; si la cancha está ocupada no deja, y si una pareja queda con dos partidos encima o fuera de su horario, se marca con ⚠. El link público muestra la programación por día.
+7. **Horarios**: el organizador elige día, hora y cancha de cada partido tocándolo. En una misma cancha tiene que haber al menos 60 minutos entre partidos; si una pareja queda con dos partidos encima o fuera de los días y horas que marcó, se marca con ⚠. En la tarjeta Horarios se prende o apaga "Pedir días y horarios al inscribirse". "Sugerir horarios" es opcional: reparte los partidos de zona que falten en turnos de 60 minutos, sin que una pareja juegue dos a la vez y con 30 minutos de descanso. El link público muestra la programación por día.
+8. **Link de marcador por partido**: desde el partido se crea un link secreto (`/marcador/<token>`) para pasarle a quien cargue desde la cancha, sin entrar al panel. Solo sirve para ese partido y se puede cambiar o anular. Pantalla tipo TV con +punto, +game, quién saca, deshacer y cronómetro (arranca solo con el primer punto, se pausa y se frena al terminar; la duración queda en el partido).
 
 ## Reglas
 
@@ -28,6 +29,7 @@ Pestaña **Torneos** del panel. Pensado para pádel, sirve para cualquier deport
 - Modelos: `Tournament`, `TournamentCourt`, `TournamentCategory`, `TournamentTeam`, `TournamentMatch` en `prisma/schema.prisma`.
 - Formatos, zonas y cuadro (sin base): `src/services/tournament-fixture.ts`, tests en `tests/tournament-fixture.test.ts`.
 - Horarios: `src/services/tournament-schedule.ts` (reparto con reintentos al azar si no entran todos).
+- Link de marcador: `src/app/marcador/[token]/` y `src/app/api/scorer/[token]/`; tablero compartido en `src/app/business/[slug]/torneos/ScoreBoard.tsx`.
 - Marcador y tablas: `src/services/tournament-score.ts` (el partido se guarda como lista de puntos "ABBA..."), `src/services/tournament-results.ts` (resuelve tablas y cuadro al leer).
 - Base y bloqueo de canchas: `src/services/tournaments.ts` (`listTournamentBlocks` lo usa `availability-engine.ts`).
 - Panel: `src/app/business/[slug]/premium/TournamentsPanel.tsx`. Página pública: `src/app/business/[slug]/torneos/[tournamentId]/`.

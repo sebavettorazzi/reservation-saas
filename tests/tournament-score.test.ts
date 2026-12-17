@@ -73,3 +73,24 @@ describe("groupStandings", () => {
     assert.deepEqual(rows.map((row) => row.teamId), ["x", "z", "y"]);
   });
 });
+
+describe("+game y saque", () => {
+  it("+game suma un game entero y cierra el set", () => {
+    assert.deepEqual(scoreFromPoints("AA" + "a".repeat(6)).sets, [{ a: 6, b: 0 }]);
+  });
+
+  it("el saque cambia cada game y en el tie-break después del primer punto y cada dos", () => {
+    assert.equal(scoreFromPoints("", DEFAULT_RULES, "A").current!.server, "A");
+    assert.equal(scoreFromPoints("a", DEFAULT_RULES, "A").current!.server, "B");
+    const tied = "ab".repeat(6);
+    assert.equal(scoreFromPoints(tied, DEFAULT_RULES, "A").current!.server, "A");
+    assert.equal(scoreFromPoints(tied + "A", DEFAULT_RULES, "A").current!.server, "B");
+    assert.equal(scoreFromPoints(tied + "AB", DEFAULT_RULES, "A").current!.server, "B");
+    assert.equal(scoreFromPoints(tied + "ABA", DEFAULT_RULES, "A").current!.server, "A");
+  });
+
+  it("marca el punto de oro en 40-40", () => {
+    assert.equal(scoreFromPoints("AAABBB").current!.goldenPoint, true);
+    assert.equal(scoreFromPoints("AAABBB", { ...DEFAULT_RULES, goldenPoint: false }).current!.goldenPoint, false);
+  });
+});

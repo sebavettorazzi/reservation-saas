@@ -63,6 +63,7 @@ type Match = FixtureMatch & {
   startTime: string | null;
   court: string | null;
   warnings: string[];
+  scorerToken: string | null;
 };
 
 type Availability = { days: { date: string; fromMinute: number }[] } | null;
@@ -82,7 +83,6 @@ type TournamentDetail = {
   conflictingAppointments: number;
   goldenPoint: boolean;
   superTiebreak: boolean;
-  matchMinutes: number;
   askAvailability: boolean;
 };
 
@@ -276,7 +276,6 @@ function CreateTournamentForm({
   const [categories, setCategories] = useState<CategoryForm[]>([
     { name: "", maxTeams: DEFAULT_TEAMS, price: DEFAULT_PRICE },
   ]);
-  const [matchMinutes, setMatchMinutes] = useState("90");
   const [askAvailability, setAskAvailability] = useState(false);
   const [goldenPoint, setGoldenPoint] = useState(true);
   const [superTiebreak, setSuperTiebreak] = useState(true);
@@ -304,7 +303,6 @@ function CreateTournamentForm({
         categories,
         goldenPoint,
         superTiebreak,
-        matchMinutes: Number(matchMinutes),
         askAvailability,
       }),
     });
@@ -434,13 +432,6 @@ function CreateTournamentForm({
         <fieldset className={styles.fieldset}>
           <legend>Partidos</legend>
           <p className={styles.hint}>Al mejor de 3 sets, con tie-break en 6-6.</p>
-          <label className={styles.field}>
-            <span>Duración de cada partido en la grilla</span>
-            <select className={styles.select} value={matchMinutes} onChange={(event) => setMatchMinutes(event.target.value)}>
-              <option value="60">60 minutos</option>
-              <option value="90">90 minutos</option>
-            </select>
-          </label>
           <div className={styles.chips}>
             <label className={askAvailability ? styles.chipOn : styles.chip}>
               <input
@@ -664,18 +655,6 @@ function TournamentDetailView({
       <section className={styles.card}>
         <p className={styles.eyebrow}>Horarios</p>
         <div className={styles.settingsRow}>
-          <label className={styles.field}>
-            <span>Duración de cada partido</span>
-            <select
-              className={styles.select}
-              value={tournament.matchMinutes}
-              disabled={busy}
-              onChange={(event) => action({ action: "update_settings", matchMinutes: Number(event.target.value) })}
-            >
-              <option value={60}>60 minutos</option>
-              <option value={90}>90 minutos</option>
-            </select>
-          </label>
           <label className={tournament.askAvailability ? styles.chipOn : styles.chip}>
             <input
               type="checkbox"
@@ -696,10 +675,10 @@ function TournamentDetailView({
         {anyFixture ? (
           <>
             <p className={styles.hint}>
-              Reparte los partidos de zona sin horario en las canchas y la franja del torneo: ninguna pareja juega dos
-              partidos a la vez y descansan al menos 30 minutos entre uno y otro
-              {tournament.askAvailability ? ", respetando los días y horas que marcó cada pareja" : ""}. Después podés
-              mover cualquiera tocándolo.
+              Tocá un partido para elegirle día, hora y cancha. En una misma cancha tiene que haber al menos 60
+              minutos entre partidos. Si querés, &quot;Sugerir horarios&quot; reparte los que falten
+              {tournament.askAvailability ? " respetando los días y horas que marcó cada pareja" : ""}, y después los
+              movés como quieras.
             </p>
             <div className={styles.actions}>
               {tournament.matches.some((match) => match.startTime) && (
@@ -717,7 +696,7 @@ function TournamentDetailView({
                 </button>
               )}
               <button type="button" className={styles.primaryButton} disabled={busy} onClick={scheduleMatches}>
-                Armar horarios
+                Sugerir horarios
               </button>
             </div>
             <ScheduleView matches={tournament.matches} onMatchClick={(match) => setScoringId(match.id)} />
