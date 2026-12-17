@@ -1,0 +1,85 @@
+.groups {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+}
+
+.group {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.group > strong small {
+  font-weight: 500;
+  color: rgba(219, 234, 254, 0.6);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(219, 234, 254, 0.55);
+  text-align: center;
+  padding: 2px 4px 6px;
+}
+
+.table th:first-child,
+.table td:first-child {
+  text-align: left;
+}
+
+.table td {
+  padding: 5px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.qualifies td:first-child {
+  color: #bbf7d0;
+  font-weight: 600;
+}
+
+.matches {
+  display: grid;
+  gap: 6px;
+}
+
+.bracket {
+  margin-top: 16px;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  min-width: 230px;
+}
+
+.roundName {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 650;
+  color: rgba(219, 234, 254, 0.7);
+}
+
+.roundMatches {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 10px;
+}

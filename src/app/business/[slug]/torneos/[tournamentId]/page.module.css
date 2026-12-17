@@ -18,6 +18,7 @@
 
 .card {
   width: min(100%, 720px);
+  min-width: 0;
   padding: 26px;
   border-radius: 24px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -227,4 +228,9 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+}
+
+.liveList {
+  display: grid;
+  gap: 8px;
 }

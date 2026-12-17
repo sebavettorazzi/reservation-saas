@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  DEFAULT_RULES,
+  formatSets,
+  groupStandings,
+  manualWinner,
+  scoreFromPoints,
+  trimPointLog,
+} from "../src/services/tournament-score";
+
+/** Un game ganado en blanco por `side`. */
+const game = (side: "A" | "B") => side.repeat(4);
+const games = (side: "A" | "B", count: number) => game(side).repeat(count);
+
+describe("scoreFromPoints", () => {
+  it("cuenta 15, 30, 40 y AD sin punto de oro", () => {
+    const rules = { ...DEFAULT_RULES, goldenPoint: false };
+    assert.deepEqual(scoreFromPoints("AB", rules).current!.points, { a: "15", b: "15" });
+    assert.deepEqual(scoreFromPoints("AAABBB", rules).current!.points, { a: "40", b: "40" });
+    assert.deepEqual(scoreFromPoints("AAABBBA", rules).current!.points, { a: "AD", b: "40" });
+    assert.deepEqual(scoreFromPoints("AAABBBAB", rules).current!.points, { a: "40", b: "40" });
+  });
+
+  it("con punto de oro, en 40-40 el que gana el punto gana el game", () => {
+    const score = scoreFromPoints("AAABBBB");
+    assert.deepEqual(score.current!.games, { a: 0, b: 1 });
+    assert.deepEqual(score.current!.points, { a: "0", b: "0" });
+  });
+
+  it("set 6-4 y tie-break en 6-6", () => {
+    assert.deepEqual(scoreFromPoints(games("A", 2) + games("B", 4) + games("A", 4)).sets, [{ a: 6, b: 4 }]);
+    const tied = games("A", 5) + games("B", 5) + game("A") + game("B");
+    const score = scoreFromPoints(tied + "AAAAAA");
+    assert.equal(score.current!.tiebreak, true);
+    assert.deepEqual(score.current!.points, { a: "6", b: "0" });
+    assert.deepEqual(scoreFromPoints(tied + "AAAAAAA").sets, [{ a: 7, b: 6, tiebreak: { a: 7, b: 0 } }]);
+  });
+
+  it("1-1 en sets: super tie-break a 10 y termina el partido", () => {
+    const log = games("A", 6) + games("B", 6) + "A".repeat(10);
+    const score = scoreFromPoints(log);
+    assert.equal(score.winner, "A");
+    assert.equal(formatSets(score.sets), "6-0 0-6 10-0");
+    assert.equal(score.current, null);
+  });
+
+  it("2-0 termina el partido e ignora puntos de más", () => {
+    const log = games("B", 12);
+    assert.equal(scoreFromPoints(log).winner, "B");
+    assert.equal(trimPointLog(log + "AAAA"), log);
+  });
+});
+
+describe("manualWinner", () => {
+  it("define el ganador por sets", () => {
+    assert.equal(manualWinner({ sets: [{ a: 6, b: 4 }, { a: 6, b: 2 }] }), "A");
+    assert.equal(manualWinner({ sets: [{ a: 6, b: 4 }, { a: 3, b: 6 }, { a: 1, b: 0 }] }), "A");
+    assert.equal(manualWinner({ sets: [{ a: 6, b: 4 }] }), null);
+  });
+});
+
+describe("groupStandings", () => {
+  it("ordena por partidos ganados, después diferencia de sets y games", () => {
+    const rows = groupStandings(
+      ["x", "y", "z"],
+      [
+        { teamAId: "x", teamBId: "y", sets: [{ a: 6, b: 0 }, { a: 6, b: 0 }], winner: "A" },
+        { teamAId: "y", teamBId: "z", sets: [{ a: 6, b: 4 }, { a: 6, b: 4 }], winner: "A" },
+        { teamAId: "z", teamBId: "x", sets: [{ a: 6, b: 4 }, { a: 6, b: 4 }], winner: "A" },
+      ]
+    );
+    assert.deepEqual(rows.map((row) => row.teamId), ["x", "z", "y"]);
+  });
+});

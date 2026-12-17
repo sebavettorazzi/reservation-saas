@@ -294,6 +294,12 @@ enum TournamentStatus {
   CLOSED
 }
 
+enum TournamentMatchStatus {
+  PENDING
+  LIVE
+  FINISHED
+}
+
 enum TournamentStage {
   GROUP
   KNOCKOUT
@@ -313,6 +319,9 @@ model Tournament {
   /// Franja de juego de cada día, en minutos desde las 00:00 (1440 = medianoche).
   dayStartMinute Int
   dayEndMinute   Int
+  /// Reglas del marcador: punto de oro en 40-40 y tercer set como super tie-break a 10.
+  goldenPoint    Boolean       @default(true)
+  superTiebreak  Boolean       @default(true)
   status      TournamentStatus @default(REGISTRATION)
   createdAt   DateTime         @default(now())
 
@@ -398,6 +407,16 @@ model TournamentMatch {
   staffId      String?
   startTime    DateTime?
   endTime      DateTime?
+  status       TournamentMatchStatus @default(PENDING)
+  /// Puntos en orden ("ABBA...": A = pareja de arriba). El marcador se calcula
+  /// desde acá (src/services/tournament-score.ts).
+  pointLog     String          @default("")
+  /// Resultado final cargado a mano, set por set: [{ "a": 6, "b": 4 }, ...].
+  /// Si está, reemplaza al punto a punto.
+  manualSets   Json?
+  /// "A" o "B" cuando terminó.
+  winner       String?
+  scoreUpdatedAt DateTime?
 
   tournament Tournament         @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   category   TournamentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
