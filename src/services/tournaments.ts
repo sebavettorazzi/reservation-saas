@@ -1,11 +1,18 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import type { CreateTournamentInput, RegisterTeamInput } from "../contracts/tournament.contract";
 import { argentinaDayRange, fromDbDate, toDbDate } from "./court-hours";
 import {
+  blockedBy,
+  resolveCategory,
+  type ResultMatch,
+  type ResultTeam,
+} from "./tournament-results";
+import { DEFAULT_RULES, manualWinner, scoreFromPoints, trimPointLog, type ScoreRules, type Side } from "./tournament-score";
+import {
   buildKnockout,
   drawGroups,
   formatOptions,
-  knockoutMatchName,
   MIN_TEAMS,
   roundRobin,
   type GroupSize,
@@ -28,10 +35,14 @@ const MATCH_SELECT = {
   groupLabel: true,
   round: true,
   position: true,
+  teamAId: true,
+  teamBId: true,
   slotALabel: true,
   slotBLabel: true,
-  teamA: { select: { player1Name: true, player2Name: true } },
-  teamB: { select: { player1Name: true, player2Name: true } },
+  status: true,
+  pointLog: true,
+  manualSets: true,
+  scoreUpdatedAt: true,
 } as const;
 
 /** Zonas primero (por zona y orden), después el cuadro de la ronda más grande a la final. */
@@ -42,42 +53,32 @@ const MATCH_ORDER = [
   { position: "asc" as const },
 ];
 
-type MatchRow = {
-  id: string;
-  categoryId: string;
-  stage: "GROUP" | "KNOCKOUT";
-  groupLabel: string | null;
-  round: number | null;
-  position: number;
-  slotALabel: string | null;
-  slotBLabel: string | null;
-  teamA: { player1Name: string; player2Name: string } | null;
-  teamB: { player1Name: string; player2Name: string } | null;
-};
+function rulesOf(tournament: { goldenPoint: boolean; superTiebreak: boolean }): ScoreRules {
+  return { ...DEFAULT_RULES, goldenPoint: tournament.goldenPoint, superTiebreak: tournament.superTiebreak };
+}
 
-export type TournamentMatchView = {
-  id: string;
-  categoryId: string;
-  stage: "GROUP" | "KNOCKOUT";
-  /** "Zona A" o "Cuartos 1", "Final". */
-  title: string;
-  groupLabel: string | null;
-  round: number | null;
-  sideA: string;
-  sideB: string;
-};
-
-function toMatchView(match: MatchRow): TournamentMatchView {
+/** Marcadores, tablas y cuadro de cada categoría. */
+function resolveTournament(
+  tournament: { goldenPoint: boolean; superTiebreak: boolean },
+  categories: { id: string; teams: ResultTeam[] }[],
+  matches: ResultMatch[]
+) {
+  const rules = rulesOf(tournament);
+  const byCategory = new Map(
+    categories.map((category) => [
+      category.id,
+      resolveCategory(
+        category.teams,
+        matches.filter((match) => match.categoryId === category.id),
+        rules
+      ),
+    ])
+  );
   return {
-    id: match.id,
-    categoryId: match.categoryId,
-    stage: match.stage,
-    title:
-      match.stage === "GROUP" ? `Zona ${match.groupLabel}` : knockoutMatchName(match.round ?? 2, match.position),
-    groupLabel: match.groupLabel,
-    round: match.round,
-    sideA: match.teamA ? teamName(match.teamA) : match.slotALabel ?? "A definir",
-    sideB: match.teamB ? teamName(match.teamB) : match.slotBLabel ?? "A definir",
+    matches: matches.map(
+      (match) => byCategory.get(match.categoryId)!.matches.find((view) => view.id === match.id)!
+    ),
+    tablesByCategory: new Map([...byCategory].map(([id, result]) => [id, result.tables])),
   };
 }
 
@@ -126,6 +127,8 @@ export async function createTournament(
       endDate: toDbDate(input.endDate),
       dayStartMinute: input.dayStart,
       dayEndMinute: input.dayEnd,
+      goldenPoint: input.goldenPoint,
+      superTiebreak: input.superTiebreak,
       courts: { create: courtIds.map((staffId) => ({ staffId })) },
       categories: { create: input.categories },
     },
@@ -188,11 +191,22 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
 
   if (!tournament) return null;
 
+  const results = resolveTournament(
+    tournament,
+    tournament.categories.map((category) => ({
+      id: category.id,
+      teams: category.teams.map((team) => ({ id: team.id, name: teamName(team), groupLabel: team.groupLabel })),
+    })),
+    tournament.matches
+  );
+
   return {
     id: tournament.id,
     name: tournament.name,
     description: tournament.description,
     status: tournament.status,
+    goldenPoint: tournament.goldenPoint,
+    superTiebreak: tournament.superTiebreak,
     startDate: fromDbDate(tournament.startDate),
     endDate: fromDbDate(tournament.endDate),
     dayStartMinute: tournament.dayStartMinute,
@@ -207,6 +221,7 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
       qualifiersPerGroup: category.qualifiersPerGroup,
       hasFixture: tournament.matches.some((match) => match.categoryId === category.id),
       formatOptions: formatOptions(category.teams.length),
+      tables: results.tablesByCategory.get(category.id) ?? [],
       teams: category.teams.map((team) => ({
         id: team.id,
         name: teamName(team),
@@ -219,7 +234,7 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
         createdAt: team.createdAt.toISOString(),
       })),
     })),
-    matches: tournament.matches.map(toMatchView),
+    matches: results.matches,
     conflictingAppointments: await countConflictingAppointments(tournament.id),
   };
 }
@@ -238,7 +253,10 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
       categories: {
         orderBy: { createdAt: "asc" },
         include: {
-          teams: { orderBy: { createdAt: "asc" }, select: { player1Name: true, player2Name: true, groupLabel: true } },
+          teams: {
+            orderBy: { createdAt: "asc" },
+            select: { id: true, player1Name: true, player2Name: true, groupLabel: true },
+          },
         },
       },
       matches: { orderBy: MATCH_ORDER, select: MATCH_SELECT },
@@ -246,6 +264,15 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
   });
 
   if (!tournament) return null;
+
+  const results = resolveTournament(
+    tournament,
+    tournament.categories.map((category) => ({
+      id: category.id,
+      teams: category.teams.map((team) => ({ id: team.id, name: teamName(team), groupLabel: team.groupLabel })),
+    })),
+    tournament.matches
+  );
 
   return {
     business: tournament.business,
@@ -264,9 +291,11 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
         price: category.price,
         maxTeams: category.maxTeams,
         spotsLeft: Math.max(0, category.maxTeams - category.teams.length),
+        qualifiersPerGroup: category.qualifiersPerGroup,
         teams: category.teams.map((team) => ({ name: teamName(team), groupLabel: team.groupLabel })),
+        tables: results.tablesByCategory.get(category.id) ?? [],
       })),
-      matches: tournament.matches.map(toMatchView),
+      matches: results.matches,
     },
   };
 }
@@ -462,4 +491,88 @@ export async function listTournamentBlocks(businessId: string, date: string): Pr
     const { start, end } = argentinaDayRange(date, tournament.dayStartMinute, tournament.dayEndMinute);
     return tournament.courts.map(({ staffId }) => ({ staffId, start, end, label: tournament.name }));
   });
+}
+
+export type ScoreInput =
+  | { action: "point"; side: Side }
+  | { action: "undo" }
+  | { action: "manual"; sets: { a: number; b: number }[] }
+  | { action: "reset" };
+
+export type ScoreMatchResult =
+  | { status: "ok" }
+  | { status: "not_found" }
+  | { status: "not_ready" }
+  | { status: "finished" }
+  | { status: "manual_result" }
+  | { status: "invalid_result" }
+  | { status: "blocked"; by: string };
+
+/**
+ * Carga el marcador de un partido: un punto, deshacer el último, el resultado
+ * final a mano o borrar todo. Los partidos que siguen (tabla de la zona,
+ * cuadro) se recalculan solos al leer.
+ */
+export async function scoreMatch(businessId: string, matchId: string, input: ScoreInput): Promise<ScoreMatchResult> {
+  const match = await prisma.tournamentMatch.findFirst({
+    where: { id: matchId, tournament: { businessId } },
+    select: {
+      ...MATCH_SELECT,
+      tournament: { select: { goldenPoint: true, superTiebreak: true } },
+      category: {
+        select: {
+          id: true,
+          teams: { select: { id: true, player1Name: true, player2Name: true, groupLabel: true } },
+          matches: { select: MATCH_SELECT },
+        },
+      },
+    },
+  });
+  if (!match) return { status: "not_found" };
+
+  const rules = rulesOf(match.tournament);
+  const { matches: views } = resolveCategory(
+    match.category.teams.map((team) => ({ id: team.id, name: teamName(team), groupLabel: team.groupLabel })),
+    match.category.matches,
+    rules
+  );
+  const view = views.find((item) => item.id === matchId)!;
+  if (!view.ready) return { status: "not_ready" };
+
+  const blocking = blockedBy(match, match.category.matches);
+  if (blocking && (input.action !== "point" || view.winner)) return { status: "blocked", by: blocking };
+
+  let data: { pointLog: string; manualSets: { a: number; b: number }[] | null; status: "PENDING" | "LIVE" | "FINISHED"; winner: Side | null };
+
+  switch (input.action) {
+    case "point": {
+      if (view.manual) return { status: "manual_result" };
+      if (view.winner) return { status: "finished" };
+      const pointLog = trimPointLog(match.pointLog + input.side, rules);
+      const { winner } = scoreFromPoints(pointLog, rules);
+      data = { pointLog, manualSets: null, status: winner ? "FINISHED" : "LIVE", winner };
+      break;
+    }
+    case "undo": {
+      if (view.manual) return { status: "manual_result" };
+      const pointLog = match.pointLog.slice(0, -1);
+      data = { pointLog, manualSets: null, status: pointLog ? "LIVE" : "PENDING", winner: null };
+      break;
+    }
+    case "manual": {
+      const winner = manualWinner({ sets: input.sets }, rules);
+      if (!winner) return { status: "invalid_result" };
+      data = { pointLog: "", manualSets: input.sets, status: "FINISHED", winner };
+      break;
+    }
+    case "reset":
+      data = { pointLog: "", manualSets: null, status: "PENDING", winner: null };
+      break;
+  }
+
+  await prisma.tournamentMatch.update({
+    where: { id: matchId },
+    data: { ...data, manualSets: data.manualSets ?? Prisma.DbNull, scoreUpdatedAt: new Date() },
+  });
+  return { status: "ok" };
 }

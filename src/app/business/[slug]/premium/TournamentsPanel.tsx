@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import styles from "./TournamentsPanel.module.css";
+import FixtureView, { type FixtureMatch, type GroupTableView } from "../torneos/FixtureView";
+import MatchScorer from "./MatchScorer";
 
 type Court = { id: string; name: string; type: string | null };
 
@@ -47,18 +49,14 @@ type Category = {
   qualifiersPerGroup: number;
   hasFixture: boolean;
   formatOptions: FormatOption[];
+  tables: GroupTableView[];
   teams: Team[];
 };
 
-type Match = {
-  id: string;
+type Match = FixtureMatch & {
   categoryId: string;
-  stage: "GROUP" | "KNOCKOUT";
-  title: string;
-  groupLabel: string | null;
-  round: number | null;
-  sideA: string;
-  sideB: string;
+  ready: boolean;
+  manual: boolean;
 };
 
 type TournamentDetail = {
@@ -74,6 +72,8 @@ type TournamentDetail = {
   categories: Category[];
   matches: Match[];
   conflictingAppointments: number;
+  goldenPoint: boolean;
+  superTiebreak: boolean;
 };
 
 type CategoryForm = { name: string; maxTeams: string; price: string };
@@ -252,6 +252,8 @@ function CreateTournamentForm({
   const [categories, setCategories] = useState<CategoryForm[]>([
     { name: "", maxTeams: DEFAULT_TEAMS, price: DEFAULT_PRICE },
   ]);
+  const [goldenPoint, setGoldenPoint] = useState(true);
+  const [superTiebreak, setSuperTiebreak] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -265,7 +267,18 @@ function CreateTournamentForm({
     const response = await fetch(apiBase, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, description, startDate, endDate, dayStart, dayEnd, courtIds, categories }),
+      body: JSON.stringify({
+        name,
+        description,
+        startDate,
+        endDate,
+        dayStart,
+        dayEnd,
+        courtIds,
+        categories,
+        goldenPoint,
+        superTiebreak,
+      }),
     });
     setSaving(false);
 
@@ -390,6 +403,25 @@ function CreateTournamentForm({
           </button>
         </fieldset>
 
+        <fieldset className={styles.fieldset}>
+          <legend>Partidos</legend>
+          <p className={styles.hint}>Al mejor de 3 sets, con tie-break en 6-6.</p>
+          <div className={styles.chips}>
+            <label className={goldenPoint ? styles.chipOn : styles.chip}>
+              <input type="checkbox" checked={goldenPoint} onChange={(event) => setGoldenPoint(event.target.checked)} />
+              Punto de oro en 40-40
+            </label>
+            <label className={superTiebreak ? styles.chipOn : styles.chip}>
+              <input
+                type="checkbox"
+                checked={superTiebreak}
+                onChange={(event) => setSuperTiebreak(event.target.checked)}
+              />
+              Tercer set: super tie-break a 10
+            </label>
+          </div>
+        </fieldset>
+
         <label className={styles.field}>
           <span>Info para los jugadores (opcional)</span>
           <textarea
@@ -431,6 +463,7 @@ function TournamentDetailView({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [publicUrl, setPublicUrl] = useState(`/business/${slug}/torneos/${tournamentId}`);
+  const [scoringId, setScoringId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const response = await fetch(url);
@@ -584,13 +617,28 @@ function TournamentDetailView({
               `Fixture de ${category.name} armado.`
             )
           }
+          onMatchClick={(match) => setScoringId(match.id)}
           onClear={() => {
-            if (window.confirm(`¿Borrar el fixture de ${category.name}?`)) {
+            if (window.confirm(`¿Borrar el fixture de ${category.name}? Se pierden los resultados cargados.`)) {
               void action({ action: "clear_fixture", categoryId: category.id }, "Fixture borrado.");
             }
           }}
         />
       ))}
+
+      {scoringId && tournament.matches.some((match) => match.id === scoringId) && (
+        <MatchScorer
+          match={tournament.matches.find((match) => match.id === scoringId)!}
+          superTiebreak={tournament.superTiebreak}
+          busy={busy}
+          error={feedback?.tone === "error" ? feedback.text : null}
+          onScore={(body) => send(`${url}/matches/${scoringId}`, { method: "POST", body: JSON.stringify(body) })}
+          onClose={() => {
+            setScoringId(null);
+            setFeedback(null);
+          }}
+        />
+      )}
 
       <div className={styles.dangerZone}>
         <button type="button" className={styles.linkDanger} onClick={removeTournament}>
@@ -610,6 +658,7 @@ function CategoryCard({
   onRemoveTeam,
   onGenerate,
   onClear,
+  onMatchClick,
 }: {
   category: Category;
   matches: Match[];
@@ -619,6 +668,7 @@ function CategoryCard({
   onRemoveTeam: (team: Team) => void;
   onGenerate: (option: FormatOption) => void;
   onClear: () => void;
+  onMatchClick: (match: Match) => void;
 }) {
   const paid = category.teams.filter((team) => team.paid).length;
   const currentFormat =
@@ -626,9 +676,6 @@ function CategoryCard({
       (option) => option.groupSize === category.groupSize && option.qualifiersPerGroup === category.qualifiersPerGroup
     ) ?? null;
   const [chosen, setChosen] = useState(0);
-  const groups = [...new Set(category.teams.map((team) => team.groupLabel).filter(Boolean))].sort() as string[];
-  const knockout = matches.filter((match) => match.stage === "KNOCKOUT");
-  const rounds = [...new Set(knockout.map((match) => match.round ?? 2))].sort((left, right) => right - left);
 
   return (
     <section className={styles.card}>
@@ -694,46 +741,13 @@ function CategoryCard({
         {category.hasFixture ? (
           <>
             {currentFormat && <p className={styles.hint}>{currentFormat.summary}</p>}
-            <div className={styles.groups}>
-              {groups.map((label) => (
-                <div key={label} className={styles.group}>
-                  <strong>Zona {label}</strong>
-                  <ul>
-                    {category.teams
-                      .filter((team) => team.groupLabel === label)
-                      .map((team) => (
-                        <li key={team.id}>{team.name}</li>
-                      ))}
-                  </ul>
-                  <ul className={styles.matchList}>
-                    {matches
-                      .filter((match) => match.stage === "GROUP" && match.groupLabel === label)
-                      .map((match) => (
-                        <li key={match.id}>
-                          {match.sideA} <em>vs</em> {match.sideB}
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-            {rounds.length > 0 && (
-              <div className={styles.bracket}>
-                {rounds.map((round) => (
-                  <div key={round} className={styles.round}>
-                    {knockout
-                      .filter((match) => (match.round ?? 2) === round)
-                      .map((match) => (
-                        <div key={match.id} className={styles.bracketMatch}>
-                          <small>{match.title}</small>
-                          <span>{match.sideA}</span>
-                          <span>{match.sideB}</span>
-                        </div>
-                      ))}
-                  </div>
-                ))}
-              </div>
-            )}
+            <p className={styles.hint}>Tocá un partido para cargar el marcador.</p>
+            <FixtureView
+              tables={category.tables}
+              matches={matches}
+              qualifiersPerGroup={category.qualifiersPerGroup}
+              onMatchClick={(match) => onMatchClick(match as Match)}
+            />
             <div className={styles.actions}>
               <button type="button" className={styles.secondaryButton} disabled={busy} onClick={onClear}>
                 Borrar fixture
@@ -743,7 +757,9 @@ function CategoryCard({
                   type="button"
                   className={styles.secondaryButton}
                   disabled={busy}
-                  onClick={() => onGenerate(currentFormat)}
+                  onClick={() => {
+                    if (window.confirm("¿Volver a sortear? Se pierden los resultados cargados.")) onGenerate(currentFormat);
+                  }}
                 >
                   Volver a sortear
                 </button>

@@ -11,19 +11,24 @@ Pestaña **Torneos** del panel. Pensado para pádel, sirve para cualquier deport
 3. **Pagos**: en el panel, botón Pagó / No pagó por pareja. Arriba de cada categoría, cuántas pagaron y lo cobrado.
 4. **Fixture**: con la inscripción cerrada, cada categoría muestra los formatos posibles según las parejas anotadas (zonas de 4 o de 3, pasan 2 o 3) con uno recomendado. Al elegirlo se sortean las zonas, se arma el todos contra todos y el cuadro (los mejores 1° pasan directo si sobran lugares). Se puede volver a sortear o borrar.
 
+5. **Resultados**: tocando un partido se abre el marcador. Punto a punto (con deshacer) o el resultado final set por set. Al mejor de 3, tie-break en 6-6; punto de oro y super tie-break a 10 en el tercer set se eligen al crear el torneo. En el link público aparece "En vivo" y se actualiza solo cada 8 segundos.
+6. **Tablas y cuadro**: cada zona muestra su tabla (partidos ganados, diferencia de sets, de games y, si sigue el empate, el partido entre ellas). Cuando una zona termina, sus clasificados ocupan su lugar en el cuadro; los ganadores del cuadro pasan a la siguiente ronda solos.
+
 ## Reglas
 
 - Mínimo 3 parejas por categoría. Con 5 o menos se juega una sola zona.
 - Con el fixture armado no se dan de baja parejas ni se reabre la inscripción: primero se borra el fixture.
 - Borrar el torneo libera las canchas.
+- Con el cuadro empezado no se cambian resultados de zona, y un partido del cuadro no se cambia si el siguiente ya empezó: primero se borra ese resultado.
 
 ## Código
 
 - Modelos: `Tournament`, `TournamentCourt`, `TournamentCategory`, `TournamentTeam`, `TournamentMatch` en `prisma/schema.prisma`.
 - Formatos, zonas y cuadro (sin base): `src/services/tournament-fixture.ts`, tests en `tests/tournament-fixture.test.ts`.
+- Marcador y tablas: `src/services/tournament-score.ts` (el partido se guarda como lista de puntos "ABBA..."), `src/services/tournament-results.ts` (resuelve tablas y cuadro al leer).
 - Base y bloqueo de canchas: `src/services/tournaments.ts` (`listTournamentBlocks` lo usa `availability-engine.ts`).
 - Panel: `src/app/business/[slug]/premium/TournamentsPanel.tsx`. Página pública: `src/app/business/[slug]/torneos/[tournamentId]/`.
 
 ## Pendiente
 
-Horario y cancha por partido, resultados en vivo, avisos por WhatsApp a las parejas, ranking del club, ingresos de inscripciones en Finanzas.
+Horario y cancha por partido, avisos por WhatsApp a las parejas, ranking del club, ingresos de inscripciones en Finanzas.

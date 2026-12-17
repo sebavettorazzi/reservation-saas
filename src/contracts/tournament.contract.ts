@@ -25,6 +25,8 @@ export const CreateTournamentSchema = z
     dayStart: TimeSchema,
     dayEnd: TimeSchema,
     courtIds: z.array(z.string().uuid()).min(1, "Elegí al menos una cancha."),
+    goldenPoint: z.boolean().default(true),
+    superTiebreak: z.boolean().default(true),
     categories: z.array(TournamentCategorySchema).min(1, "Agregá al menos una categoría."),
   })
   .transform((input) => ({ ...input, dayEnd: input.dayEnd === 0 ? 1440 : input.dayEnd }))
@@ -74,3 +76,15 @@ export const TournamentActionSchema = z.discriminatedUnion("action", [
 export type CreateTournamentInput = z.infer<typeof CreateTournamentSchema>;
 export type RegisterTeamInput = z.infer<typeof RegisterTeamSchema>;
 export type TournamentAction = z.infer<typeof TournamentActionSchema>;
+
+const SetSchema = z.object({
+  a: z.coerce.number().int().min(0).max(99),
+  b: z.coerce.number().int().min(0).max(99),
+});
+
+export const ScoreMatchSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("point"), side: z.enum(["A", "B"]) }),
+  z.object({ action: z.literal("undo") }),
+  z.object({ action: z.literal("manual"), sets: z.array(SetSchema).min(1).max(5) }),
+  z.object({ action: z.literal("reset") }),
+]);

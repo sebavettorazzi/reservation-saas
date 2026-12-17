@@ -1,19 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import FixtureView, { type FixtureMatch, type GroupTableView } from "../FixtureView";
+import MatchScore from "../MatchScore";
 import styles from "./page.module.css";
 
-type Match = {
-  id: string;
-  categoryId: string;
-  stage: "GROUP" | "KNOCKOUT";
-  title: string;
-  groupLabel: string | null;
-  round: number | null;
-  sideA: string;
-  sideB: string;
-};
+type Match = FixtureMatch & { categoryId: string };
 
 type Tournament = {
   name: string;
@@ -29,7 +22,9 @@ type Tournament = {
     price: number;
     maxTeams: number;
     spotsLeft: number;
+    qualifiersPerGroup: number;
     teams: { name: string; groupLabel: string | null }[];
+    tables: GroupTableView[];
   }[];
   matches: Match[];
 };
@@ -77,6 +72,16 @@ export default function TournamentPublicClient({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ name: string; category: string; price: number } | null>(null);
+
+  const liveMatches = tournament.matches.filter((match) => match.status === "LIVE");
+  const hasFixture = tournament.matches.length > 0;
+
+  // Marcador en vivo: con partidos en juego se actualiza cada 8 segundos; con fixture, cada minuto.
+  useEffect(() => {
+    if (!hasFixture) return;
+    const timer = setInterval(() => router.refresh(), liveMatches.length > 0 ? 8000 : 60000);
+    return () => clearInterval(timer);
+  }, [router, hasFixture, liveMatches.length]);
 
   function update(patch: Partial<Form>) {
     setForm((current) => ({ ...current, ...patch }));
@@ -128,13 +133,33 @@ export default function TournamentPublicClient({
             <li key={category.id}>
               <strong>{category.name}</strong>
               <span>
-                {formatCurrency(category.price)} por pareja ·{" "}
-                {category.spotsLeft > 0 ? `quedan ${category.spotsLeft} lugares` : "completo"}
+                {open
+                  ? `${formatCurrency(category.price)} por pareja · ${
+                      category.spotsLeft > 0 ? `quedan ${category.spotsLeft} lugares` : "completo"
+                    }`
+                  : `${category.teams.length} parejas`}
               </span>
             </li>
           ))}
         </ul>
       </section>
+
+      {liveMatches.length > 0 && (
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>En vivo</p>
+          <div className={styles.liveList}>
+            {liveMatches.map((match) => (
+              <MatchScore
+                key={match.id}
+                match={{
+                  ...match,
+                  title: `${tournament.categories.find((category) => category.id === match.categoryId)?.name ?? ""} · ${match.title}`,
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {open && (
         <section className={styles.card}>
@@ -208,16 +233,12 @@ export default function TournamentPublicClient({
 
       {tournament.categories.map((category) => {
         const matches = tournament.matches.filter((match) => match.categoryId === category.id);
-        const groups = [...new Set(category.teams.map((team) => team.groupLabel).filter(Boolean))].sort() as string[];
-        const knockout = matches.filter((match) => match.stage === "KNOCKOUT");
-        const rounds = [...new Set(knockout.map((match) => match.round ?? 2))].sort((left, right) => right - left);
-
         if (category.teams.length === 0) return null;
 
         return (
           <section key={category.id} className={styles.card}>
             <p className={styles.eyebrow}>{category.name}</p>
-            {groups.length === 0 ? (
+            {matches.length === 0 ? (
               <>
                 <h2>Parejas inscriptas</h2>
                 <ol className={styles.teams}>
@@ -227,43 +248,11 @@ export default function TournamentPublicClient({
                 </ol>
               </>
             ) : (
-              <>
-                <h2>Zonas</h2>
-                <div className={styles.groups}>
-                  {groups.map((label) => (
-                    <div key={label} className={styles.group}>
-                      <strong>Zona {label}</strong>
-                      <ul>
-                        {category.teams
-                          .filter((team) => team.groupLabel === label)
-                          .map((team) => (
-                            <li key={team.name}>{team.name}</li>
-                          ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-                {rounds.length > 0 && (
-                  <>
-                    <h2>Cuadro</h2>
-                    <div className={styles.bracket}>
-                      {rounds.map((round) => (
-                        <div key={round} className={styles.round}>
-                          {knockout
-                            .filter((match) => (match.round ?? 2) === round)
-                            .map((match) => (
-                              <div key={match.id} className={styles.bracketMatch}>
-                                <small>{match.title}</small>
-                                <span>{match.sideA}</span>
-                                <span>{match.sideB}</span>
-                              </div>
-                            ))}
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </>
+              <FixtureView
+                tables={category.tables}
+                matches={matches}
+                qualifiersPerGroup={category.qualifiersPerGroup}
+              />
             )}
           </section>
         );
