@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react";
 import styles from "./page.module.css";
 
 type Service = {
@@ -29,6 +29,8 @@ type BusinessDetail = {
   plan: "BASE" | "PREMIUM";
   tagline: string | null;
   description: string | null;
+  logoUrl: string | null;
+  coverImageUrl: string | null;
   staff: StaffMember[];
   services: Service[];
   _count: {
@@ -171,6 +173,14 @@ function matchesSlotWindow(slot: Slot, slotWindow: SlotWindow) {
   }
 
   return hour >= 19;
+}
+
+/** Logo y portada del negocio como variables CSS (las rutas ya vienen validadas). */
+function brandStyle(business: { logoUrl: string | null; coverImageUrl: string | null }): CSSProperties {
+  return {
+    ...(business.logoUrl ? { "--business-logo": `url("${business.logoUrl}")` } : {}),
+    ...(business.coverImageUrl ? { "--business-cover": `url("${business.coverImageUrl}")` } : {}),
+  } as CSSProperties;
 }
 
 export default function BusinessPublicClient({ slug }: { slug: string }) {
@@ -506,7 +516,10 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
 
   if (!bookingStarted) {
     return (
-      <main className={styles.startPage}>
+      <main
+        className={`${styles.startPage} ${business.logoUrl ? "" : styles.startPageNoLogo}`}
+        style={brandStyle(business)}
+      >
         <section className={styles.startHero}>
           <p className={styles.eyebrow}>Complejo deportivo</p>
           <h1>{business.name}</h1>

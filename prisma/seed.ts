@@ -255,6 +255,8 @@ async function seedSportsComplex() {
       tagline: "Reservas online para las canchas del complejo 2 de Abril.",
       description:
         "Complejo de futbol con una cancha sintetica y dos de cesped natural, inspirado en la historia de su fundador excombatiente de Malvinas.",
+      logoUrl: "/brand/malvinas-silhouette.png",
+      coverImageUrl: "/brand/football-pitch-night.jpeg",
     },
     create: {
       id: randomUUID(),
@@ -265,6 +267,8 @@ async function seedSportsComplex() {
       tagline: "Reservas online para las canchas del complejo 2 de Abril.",
       description:
         "Complejo de futbol con una cancha sintetica y dos de cesped natural, inspirado en la historia de su fundador excombatiente de Malvinas.",
+      logoUrl: "/brand/malvinas-silhouette.png",
+      coverImageUrl: "/brand/football-pitch-night.jpeg",
       ownerId: owner.id,
     },
   });

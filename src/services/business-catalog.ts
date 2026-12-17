@@ -62,6 +62,8 @@ export async function getBusinessBySlug(slug: string) {
       plan: true,
       tagline: true,
       description: true,
+      logoUrl: true,
+      coverImageUrl: true,
       createdAt: true,
       staff: {
         where: { active: true },
