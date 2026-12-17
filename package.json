@@ -26,6 +26,7 @@
     "db:verify": "ts-node -r dotenv/config src/scripts/verify-availability.ts",
     "plan:set": "ts-node -r dotenv/config src/scripts/set-plan.ts",
     "business:reset": "ts-node -r dotenv/config src/scripts/reset-business.ts",
+    "tournament:simulate": "ts-node -r dotenv/config src/scripts/simulate-tournament.ts",
     "notifications:dispatch": "ts-node -r dotenv/config src/scripts/dispatch-notifications.ts",
     "admin:reset-demo": "node scripts/reset-demo-admin.cjs"
   },
