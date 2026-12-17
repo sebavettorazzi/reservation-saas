@@ -32,6 +32,9 @@ export type ResultMatch = {
   pointLog: string;
   manualSets: unknown;
   scoreUpdatedAt: Date | null;
+  staffId: string | null;
+  startTime: Date | null;
+  endTime: Date | null;
 };
 
 export type TournamentMatchView = {
@@ -56,6 +59,13 @@ export type TournamentMatchView = {
   /** Se cargó el resultado final a mano (sin punto a punto). */
   manual: boolean;
   scoreUpdatedAt: string | null;
+  staffId: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  /** Nombre de la cancha, si tiene horario. */
+  court: string | null;
+  /** Choques de horario: pareja con otro partido encima o fuera de su disponibilidad. */
+  warnings: string[];
 };
 
 export type GroupTable = {
@@ -160,6 +170,11 @@ export function resolveCategory(teams: readonly ResultTeam[], matches: readonly 
       winner: score.winner,
       manual: score.manual,
       scoreUpdatedAt: match.scoreUpdatedAt?.toISOString() ?? null,
+      staffId: match.staffId,
+      startTime: match.startTime?.toISOString() ?? null,
+      endTime: match.endTime?.toISOString() ?? null,
+      court: null,
+      warnings: [],
     });
   }
 

@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import { TournamentActionSchema } from "@/contracts/tournament.contract";
 import {
   clearFixture,
+  clearTournamentSchedule,
   deleteTournament,
   generateFixture,
   getTournamentForAdmin,
+  scheduleTournament,
   setRegistrationOpen,
+  updateTournamentSettings,
 } from "@/services/tournaments";
 import { authorizeTournaments, invalid } from "../authorize";
 
@@ -60,6 +63,25 @@ export async function POST(req: Request, context: Context) {
         case "ok":
           return NextResponse.json(result);
       }
+    }
+    case "update_settings": {
+      const ok = await updateTournamentSettings(businessId, tournamentId, {
+        matchMinutes: input.matchMinutes,
+        askAvailability: input.askAvailability,
+      });
+      return ok ? NextResponse.json({ ok: true }) : NOT_FOUND();
+    }
+    case "schedule_matches": {
+      const result = await scheduleTournament(businessId, tournamentId);
+      if (result.status === "not_found") return NOT_FOUND();
+      if (result.status === "nothing_to_schedule") {
+        return NextResponse.json({ error: "No hay partidos de zona sin horario." }, { status: 409 });
+      }
+      return NextResponse.json(result);
+    }
+    case "clear_schedule": {
+      const count = await clearTournamentSchedule(businessId, tournamentId);
+      return NextResponse.json({ ok: true, count });
     }
     case "clear_fixture": {
       const ok = await clearFixture(businessId, input.categoryId);

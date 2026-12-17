@@ -15,7 +15,28 @@ export type MatchScoreView = {
     superTiebreak: boolean;
   } | null;
   winner: "A" | "B" | null;
+  /** Horario asignado, si tiene. */
+  startTime?: string | null;
+  court?: string | null;
+  /** Choques de horario (solo en el panel). */
+  warnings?: string[];
 };
+
+export function formatMatchTime(value: string) {
+  const date = new Date(value);
+  const day = date.toLocaleDateString("es-AR", {
+    weekday: "short",
+    day: "numeric",
+    timeZone: "America/Argentina/Cordoba",
+  });
+  const time = date.toLocaleTimeString("es-AR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "America/Argentina/Cordoba",
+  });
+  return `${day} · ${time}`;
+}
 
 /** El super tie-break se guarda como un set 1-0: se muestran sus puntos. */
 function setCell(set: SetScoreView, side: "a" | "b") {
@@ -27,10 +48,13 @@ export default function MatchScore({
   match,
   onClick,
   compact = false,
+  hideTime = false,
 }: {
   match: MatchScoreView;
   onClick?: () => void;
   compact?: boolean;
+  /** No mostrar día y hora (en la programación, que ya los muestra). */
+  hideTime?: boolean;
 }) {
   const live = match.status === "LIVE";
   const rows = (["A", "B"] as const).map((side) => {
@@ -59,6 +83,12 @@ export default function MatchScore({
             {match.current?.superTiebreak ? "Super tie-break" : match.current?.tiebreak ? "Tie-break" : "En vivo"}
           </em>
         )}
+        {!hideTime && match.startTime && match.status === "PENDING" && (
+          <span className={styles.time}>
+            {formatMatchTime(match.startTime)}
+            {match.court ? ` · ${match.court}` : ""}
+          </span>
+        )}
         {match.status === "FINISHED" && <em className={styles.doneBadge}>Final</em>}
       </span>
       {rows.map((row) => (
@@ -71,6 +101,11 @@ export default function MatchScore({
           ))}
           {row.games !== null && <span className={styles.games}>{row.games}</span>}
           {row.points !== null && <span className={styles.points}>{row.points}</span>}
+        </span>
+      ))}
+      {match.warnings?.map((warning) => (
+        <span key={warning} className={styles.warning}>
+          ⚠ {warning}
         </span>
       ))}
     </Tag>

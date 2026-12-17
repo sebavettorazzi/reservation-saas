@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../FixtureView";
 import MatchScore from "../MatchScore";
+import ScheduleView from "../ScheduleView";
 import styles from "./page.module.css";
 
-type Match = FixtureMatch & { categoryId: string };
+type Match = FixtureMatch & { categoryId: string; startTime: string | null; court: string | null };
 
 type Tournament = {
   name: string;
@@ -16,6 +17,8 @@ type Tournament = {
   endDate: string;
   dayStartMinute: number;
   dayEndMinute: number;
+  matchMinutes: number;
+  askAvailability: boolean;
   categories: {
     id: string;
     name: string;
@@ -44,6 +47,14 @@ function formatDay(date: string) {
   });
 }
 
+function tournamentDays(start: string, end: string) {
+  const days: string[] = [];
+  for (let date = new Date(`${start}T12:00:00Z`); date.toISOString().slice(0, 10) <= end; date.setUTCDate(date.getUTCDate() + 1)) {
+    days.push(date.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
 function formatMinutes(minutes: number) {
   return `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
@@ -69,6 +80,13 @@ export default function TournamentPublicClient({
     player2Name: "",
     player2Phone: "",
   });
+  const days = tournamentDays(tournament.startDate, tournament.endDate);
+  const lastStart = tournament.dayEndMinute - tournament.matchMinutes;
+  const startOptions: number[] = [];
+  for (let minute = tournament.dayStartMinute; minute <= lastStart; minute += 30) startOptions.push(minute);
+  const [availability, setAvailability] = useState<Record<string, { on: boolean; from: number }>>(() =>
+    Object.fromEntries(days.map((day) => [day, { on: true, from: tournament.dayStartMinute }]))
+  );
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ name: string; category: string; price: number } | null>(null);
@@ -93,7 +111,20 @@ export default function TournamentPublicClient({
     setError(null);
     const response = await fetch(
       `/api/businesses/slug/${encodeURIComponent(slug)}/tournaments/${tournamentId}/register`,
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) }
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          availability: tournament.askAvailability
+            ? {
+                days: days
+                  .filter((day) => availability[day]?.on)
+                  .map((day) => ({ date: day, fromMinute: availability[day].from })),
+              }
+            : undefined,
+        }),
+      }
     );
     setSending(false);
     const payload = (await response.json().catch(() => null)) as
@@ -222,12 +253,68 @@ export default function TournamentPublicClient({
                   </label>
                 </fieldset>
               ))}
+              {tournament.askAvailability && (
+                <fieldset className={styles.player}>
+                  <legend>¿Cuándo pueden jugar?</legend>
+                  <p className={styles.hintSmall}>Marcá los días y desde qué hora. Lo usamos para armar los horarios.</p>
+                  {days.map((day) => (
+                    <div key={day} className={styles.availabilityRow}>
+                      <label className={styles.dayCheck}>
+                        <input
+                          type="checkbox"
+                          checked={availability[day]?.on ?? false}
+                          onChange={(event) =>
+                            setAvailability((current) => ({
+                              ...current,
+                              [day]: { ...current[day], on: event.target.checked },
+                            }))
+                          }
+                        />
+                        {new Date(`${day}T12:00:00-03:00`).toLocaleDateString("es-AR", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "numeric",
+                          timeZone: "America/Argentina/Cordoba",
+                        })}
+                      </label>
+                      <select
+                        disabled={!availability[day]?.on}
+                        value={availability[day]?.from}
+                        onChange={(event) =>
+                          setAvailability((current) => ({
+                            ...current,
+                            [day]: { ...current[day], from: Number(event.target.value) },
+                          }))
+                        }
+                      >
+                        {startOptions.map((minute) => (
+                          <option key={minute} value={minute}>
+                            desde las {formatMinutes(minute)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </fieldset>
+              )}
               {error && <p className={styles.error}>{error}</p>}
               <button type="submit" className={styles.primaryButton} disabled={sending}>
                 {sending ? "Enviando..." : "Inscribir pareja"}
               </button>
             </form>
           )}
+        </section>
+      )}
+
+      {tournament.matches.some((match) => match.startTime) && (
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>Programación</p>
+          <ScheduleView
+            matches={tournament.matches.map((match) => ({
+              ...match,
+              title: `${tournament.categories.find((category) => category.id === match.categoryId)?.name ?? ""} · ${match.title}`,
+            }))}
+          />
         </section>
       )}
 

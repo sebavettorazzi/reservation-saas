@@ -4,11 +4,19 @@ import type { CreateTournamentInput, RegisterTeamInput } from "../contracts/tour
 import { argentinaDayRange, fromDbDate, toDbDate } from "./court-hours";
 import {
   blockedBy,
+  matchTitle,
   resolveCategory,
   type ResultMatch,
   type ResultTeam,
 } from "./tournament-results";
 import { DEFAULT_RULES, manualWinner, scoreFromPoints, trimPointLog, type ScoreRules, type Side } from "./tournament-score";
+import {
+  scheduleMatches,
+  scheduleWarnings,
+  type ScheduleSlot,
+  type TeamAvailability,
+  type TeamBusy,
+} from "./tournament-schedule";
 import {
   buildKnockout,
   drawGroups,
@@ -43,6 +51,9 @@ const MATCH_SELECT = {
   pointLog: true,
   manualSets: true,
   scoreUpdatedAt: true,
+  staffId: true,
+  startTime: true,
+  endTime: true,
 } as const;
 
 /** Zonas primero (por zona y orden), después el cuadro de la ronda más grande a la final. */
@@ -57,13 +68,18 @@ function rulesOf(tournament: { goldenPoint: boolean; superTiebreak: boolean }): 
   return { ...DEFAULT_RULES, goldenPoint: tournament.goldenPoint, superTiebreak: tournament.superTiebreak };
 }
 
-/** Marcadores, tablas y cuadro de cada categoría. */
+/** Marcadores, tablas y cuadro de cada categoría, con cancha y avisos de horario. */
 function resolveTournament(
   tournament: { goldenPoint: boolean; superTiebreak: boolean },
-  categories: { id: string; teams: ResultTeam[] }[],
-  matches: ResultMatch[]
+  categories: { id: string; teams: (ResultTeam & { availability?: unknown })[] }[],
+  matches: ResultMatch[],
+  courts: { id: string; name: string }[] = []
 ) {
   const rules = rulesOf(tournament);
+  const courtNames = new Map(courts.map((court) => [court.id, court.name]));
+  const availability = new Map(
+    categories.flatMap((category) => category.teams.map((team) => [team.id, parseAvailability(team.availability)]))
+  );
   const byCategory = new Map(
     categories.map((category) => [
       category.id,
@@ -74,12 +90,49 @@ function resolveTournament(
       ),
     ])
   );
+  const views = matches.map(
+    (match) => byCategory.get(match.categoryId)!.matches.find((view) => view.id === match.id)!
+  );
+  const scheduled = views.flatMap((view) =>
+    view.startTime && view.endTime
+      ? [
+          {
+            id: view.id,
+            start: new Date(view.startTime),
+            end: new Date(view.endTime),
+            teamIds: [view.teamAId, view.teamBId].filter((id): id is string => !!id),
+          },
+        ]
+      : []
+  );
+
   return {
-    matches: matches.map(
-      (match) => byCategory.get(match.categoryId)!.matches.find((view) => view.id === match.id)!
-    ),
+    matches: views.map((view) => {
+      if (!view.startTime || !view.endTime) return view;
+      const teams = [
+        view.teamAId ? { id: view.teamAId, name: view.sideA } : null,
+        view.teamBId ? { id: view.teamBId, name: view.sideB } : null,
+      ].filter((team): team is { id: string; name: string } => team !== null);
+      return {
+        ...view,
+        court: (view.staffId && courtNames.get(view.staffId)) || null,
+        warnings: scheduleWarnings(
+          { id: view.id, start: new Date(view.startTime), end: new Date(view.endTime), teams },
+          scheduled,
+          availability
+        ),
+      };
+    }),
     tablesByCategory: new Map([...byCategory].map(([id, result]) => [id, result.tables])),
   };
+}
+
+export function parseAvailability(value: unknown): TeamAvailability | null {
+  if (!value || typeof value !== "object" || !Array.isArray((value as TeamAvailability).days)) return null;
+  const days = (value as TeamAvailability).days.filter(
+    (day) => typeof day?.date === "string" && Number.isInteger(day?.fromMinute)
+  );
+  return { days };
 }
 
 /** Torneos del negocio, el más próximo primero, con inscriptos y cupo total. */
@@ -129,6 +182,8 @@ export async function createTournament(
       dayEndMinute: input.dayEnd,
       goldenPoint: input.goldenPoint,
       superTiebreak: input.superTiebreak,
+      matchMinutes: input.matchMinutes,
+      askAvailability: input.askAvailability,
       courts: { create: courtIds.map((staffId) => ({ staffId })) },
       categories: { create: input.categories },
     },
@@ -195,13 +250,21 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
     tournament,
     tournament.categories.map((category) => ({
       id: category.id,
-      teams: category.teams.map((team) => ({ id: team.id, name: teamName(team), groupLabel: team.groupLabel })),
+      teams: category.teams.map((team) => ({
+        id: team.id,
+        name: teamName(team),
+        groupLabel: team.groupLabel,
+        availability: team.availability,
+      })),
     })),
-    tournament.matches
+    tournament.matches,
+    tournament.courts.map(({ staff }) => staff)
   );
 
   return {
     id: tournament.id,
+    matchMinutes: tournament.matchMinutes,
+    askAvailability: tournament.askAvailability,
     name: tournament.name,
     description: tournament.description,
     status: tournament.status,
@@ -231,6 +294,7 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
         player2Phone: team.player2Phone,
         paid: team.paid,
         groupLabel: team.groupLabel,
+        availability: parseAvailability(team.availability),
         createdAt: team.createdAt.toISOString(),
       })),
     })),
@@ -250,6 +314,7 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
     where: { id: tournamentId, business: { slug } },
     include: {
       business: { select: { name: true, slug: true, plan: true, logoUrl: true } },
+      courts: { select: { staff: { select: { id: true, name: true } } } },
       categories: {
         orderBy: { createdAt: "asc" },
         include: {
@@ -271,7 +336,8 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
       id: category.id,
       teams: category.teams.map((team) => ({ id: team.id, name: teamName(team), groupLabel: team.groupLabel })),
     })),
-    tournament.matches
+    tournament.matches,
+    tournament.courts.map(({ staff }) => staff)
   );
 
   return {
@@ -285,6 +351,8 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
       endDate: fromDbDate(tournament.endDate),
       dayStartMinute: tournament.dayStartMinute,
       dayEndMinute: tournament.dayEndMinute,
+      matchMinutes: tournament.matchMinutes,
+      askAvailability: tournament.askAvailability,
       categories: tournament.categories.map((category) => ({
         id: category.id,
         name: category.name,
@@ -305,7 +373,8 @@ export type RegisterTeamResult =
   | { status: "not_found" }
   | { status: "closed" }
   | { status: "full" }
-  | { status: "duplicate" };
+  | { status: "duplicate" }
+  | { status: "no_days" };
 
 /** Inscripción pública de una pareja. */
 export async function registerTeam(tournamentId: string, input: RegisterTeamInput): Promise<RegisterTeamResult> {
@@ -315,7 +384,7 @@ export async function registerTeam(tournamentId: string, input: RegisterTeamInpu
     const category = await tx.tournamentCategory.findFirst({
       where: { id: input.categoryId, tournamentId },
       include: {
-        tournament: { select: { status: true } },
+        tournament: { select: { status: true, askAvailability: true, startDate: true, endDate: true } },
         teams: { select: { player1Phone: true, player2Phone: true } },
       },
     });
@@ -330,7 +399,19 @@ export async function registerTeam(tournamentId: string, input: RegisterTeamInpu
     );
     if (taken) return { status: "duplicate" };
 
-    const team = await tx.tournamentTeam.create({ data: input });
+    const { availability, ...teamInput } = input;
+    // Solo se guarda si el torneo la pide, y solo días del torneo.
+    const days = category.tournament.askAvailability
+      ? (availability?.days ?? []).filter(
+          (day) =>
+            day.date >= fromDbDate(category.tournament.startDate) && day.date <= fromDbDate(category.tournament.endDate)
+        )
+      : null;
+    if (days && days.length === 0) return { status: "no_days" };
+
+    const team = await tx.tournamentTeam.create({
+      data: { ...teamInput, availability: days ? { days } : Prisma.DbNull },
+    });
     return {
       status: "ok",
       team: { id: team.id, name: teamName(team), category: category.name, price: category.price },
@@ -573,6 +654,212 @@ export async function scoreMatch(businessId: string, matchId: string, input: Sco
   await prisma.tournamentMatch.update({
     where: { id: matchId },
     data: { ...data, manualSets: data.manualSets ?? Prisma.DbNull, scoreUpdatedAt: new Date() },
+  });
+  return { status: "ok" };
+}
+
+export type TournamentSettings = { matchMinutes?: number; askAvailability?: boolean };
+
+export async function updateTournamentSettings(businessId: string, tournamentId: string, settings: TournamentSettings) {
+  const { count } = await prisma.tournament.updateMany({ where: { id: tournamentId, businessId }, data: settings });
+  return count > 0;
+}
+
+/** Horarios de partido libres: cada día, en cada cancha, uno detrás del otro desde el inicio de la franja. */
+async function freeMatchSlots(
+  tournament: {
+    id: string;
+    startDate: Date;
+    endDate: Date;
+    dayStartMinute: number;
+    dayEndMinute: number;
+    matchMinutes: number;
+  },
+  staffIds: string[],
+  taken: { staffId: string | null; startTime: Date | null; endTime: Date | null }[],
+  now: Date
+) {
+  const first = fromDbDate(tournament.startDate);
+  const last = fromDbDate(tournament.endDate);
+  const range = { start: argentinaDayRange(first).start, end: argentinaDayRange(last).end };
+  const appointments = await prisma.appointment.findMany({
+    where: {
+      staffId: { in: staffIds },
+      status: { not: "CANCELLED" },
+      startTime: { lt: range.end },
+      endTime: { gt: range.start },
+    },
+    select: { staffId: true, startTime: true, endTime: true },
+  });
+  const busy = [...appointments, ...taken];
+
+  const slots: ScheduleSlot[] = [];
+  for (let date = first; date <= last; date = addDays(date, 1)) {
+    for (
+      let minute = tournament.dayStartMinute;
+      minute + tournament.matchMinutes <= tournament.dayEndMinute;
+      minute += tournament.matchMinutes
+    ) {
+      const { start, end } = argentinaDayRange(date, minute, minute + tournament.matchMinutes);
+      if (start <= now) continue;
+      for (const staffId of staffIds) {
+        const occupied = busy.some(
+          (item) => item.staffId === staffId && item.startTime! < end && item.endTime! > start
+        );
+        if (!occupied) slots.push({ staffId, start, end });
+      }
+    }
+  }
+  return slots;
+}
+
+export type ScheduleTournamentResult =
+  | { status: "ok"; scheduled: number; unscheduled: number }
+  | { status: "not_found" }
+  | { status: "nothing_to_schedule" };
+
+/**
+ * Arma los horarios de los partidos de zona que todavía no tienen: los
+ * reparte en las canchas y la franja del torneo. Los partidos que ya tienen
+ * horario (armados antes o movidos a mano) se respetan.
+ */
+export async function scheduleTournament(
+  businessId: string,
+  tournamentId: string,
+  now: Date = new Date()
+): Promise<ScheduleTournamentResult> {
+  const tournament = await prisma.tournament.findFirst({
+    where: { id: tournamentId, businessId },
+    include: {
+      courts: { select: { staffId: true } },
+      categories: { orderBy: { createdAt: "asc" }, select: { id: true, teams: { select: { id: true, availability: true } } } },
+      matches: { select: { ...MATCH_SELECT } },
+    },
+  });
+  if (!tournament) return { status: "not_found" };
+
+  const categoryOrder = new Map(tournament.categories.map((category, index) => [category.id, index]));
+  const pending = tournament.matches
+    .filter((match) => match.stage === "GROUP" && !match.startTime && match.teamAId && match.teamBId)
+    // Fechas de zona en orden: todas las zonas y categorías avanzan parejo.
+    .sort(
+      (left, right) =>
+        left.position - right.position ||
+        categoryOrder.get(left.categoryId)! - categoryOrder.get(right.categoryId)! ||
+        (left.groupLabel ?? "").localeCompare(right.groupLabel ?? "")
+    );
+  if (pending.length === 0) return { status: "nothing_to_schedule" };
+
+  const taken = tournament.matches.filter((match) => match.startTime && match.endTime && match.staffId);
+  const busy = new Map<string, TeamBusy[]>();
+  for (const match of taken) {
+    for (const teamId of [match.teamAId, match.teamBId]) {
+      if (teamId) busy.set(teamId, [...(busy.get(teamId) ?? []), { start: match.startTime!, end: match.endTime! }]);
+    }
+  }
+  const availability = new Map(
+    tournament.askAvailability
+      ? tournament.categories.flatMap((category) =>
+          category.teams.map((team) => [team.id, parseAvailability(team.availability)] as const)
+        )
+      : []
+  );
+
+  const slots = await freeMatchSlots(
+    tournament,
+    tournament.courts.map((court) => court.staffId),
+    taken,
+    now
+  );
+  const { assigned, unscheduled } = scheduleMatches(
+    pending.map((match) => ({ key: match.id, teamIds: [match.teamAId!, match.teamBId!] })),
+    slots,
+    { availability, busy }
+  );
+
+  await prisma.$transaction(
+    [...assigned].map(([matchId, slot]) =>
+      prisma.tournamentMatch.update({
+        where: { id: matchId },
+        data: { staffId: slot.staffId, startTime: slot.start, endTime: slot.end },
+      })
+    )
+  );
+
+  return { status: "ok", scheduled: assigned.size, unscheduled: unscheduled.length };
+}
+
+/** Saca el horario a todos los partidos del torneo que todavía no empezaron. */
+export async function clearTournamentSchedule(businessId: string, tournamentId: string) {
+  const { count } = await prisma.tournamentMatch.updateMany({
+    where: { tournamentId, tournament: { businessId }, status: "PENDING" },
+    data: { staffId: null, startTime: null, endTime: null },
+  });
+  return count;
+}
+
+export type SetMatchScheduleResult =
+  | { status: "ok" }
+  | { status: "not_found" }
+  | { status: "invalid_court" }
+  | { status: "out_of_range" }
+  | { status: "court_taken"; by: string };
+
+/** Mueve un partido a mano: día, hora y cancha; o le saca el horario (`slot` null). */
+export async function setMatchSchedule(
+  businessId: string,
+  matchId: string,
+  slot: { date: string; minute: number; staffId: string } | null
+): Promise<SetMatchScheduleResult> {
+  const match = await prisma.tournamentMatch.findFirst({
+    where: { id: matchId, tournament: { businessId } },
+    select: {
+      id: true,
+      tournament: {
+        select: {
+          id: true,
+          startDate: true,
+          endDate: true,
+          matchMinutes: true,
+          courts: { select: { staffId: true } },
+        },
+      },
+    },
+  });
+  if (!match) return { status: "not_found" };
+
+  if (!slot) {
+    await prisma.tournamentMatch.update({
+      where: { id: matchId },
+      data: { staffId: null, startTime: null, endTime: null },
+    });
+    return { status: "ok" };
+  }
+
+  const { tournament } = match;
+  if (!tournament.courts.some((court) => court.staffId === slot.staffId)) return { status: "invalid_court" };
+  if (slot.date < fromDbDate(tournament.startDate) || slot.date > fromDbDate(tournament.endDate)) {
+    return { status: "out_of_range" };
+  }
+
+  const { start, end } = argentinaDayRange(slot.date, slot.minute, slot.minute + tournament.matchMinutes);
+  const clash = await prisma.tournamentMatch.findFirst({
+    where: {
+      id: { not: matchId },
+      staffId: slot.staffId,
+      tournamentId: tournament.id,
+      startTime: { lt: end },
+      endTime: { gt: start },
+    },
+    select: { stage: true, groupLabel: true, round: true, position: true, category: { select: { name: true } } },
+  });
+  if (clash) {
+    return { status: "court_taken", by: `${clash.category.name} · ${matchTitle(clash)}` };
+  }
+
+  await prisma.tournamentMatch.update({
+    where: { id: matchId },
+    data: { staffId: slot.staffId, startTime: start, endTime: end },
   });
   return { status: "ok" };
 }

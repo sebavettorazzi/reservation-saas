@@ -4,13 +4,37 @@ import { useState } from "react";
 import MatchScore, { type MatchScoreView } from "../torneos/MatchScore";
 import styles from "./MatchScorer.module.css";
 
-type ScorerMatch = MatchScoreView & { ready: boolean; manual: boolean };
+type ScorerMatch = MatchScoreView & { ready: boolean; manual: boolean; staffId: string | null; startTime: string | null };
 
 type ScoreBody =
   | { action: "point"; side: "A" | "B" }
   | { action: "undo" }
   | { action: "manual"; sets: { a: number; b: number }[] }
-  | { action: "reset" };
+  | { action: "reset" }
+  | { action: "schedule"; date: string; time: string; courtId: string }
+  | { action: "unschedule" };
+
+function localDate(value: string) {
+  return new Date(value).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Cordoba" });
+}
+
+function localTime(value: string) {
+  return new Date(value).toLocaleTimeString("es-AR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "America/Argentina/Cordoba",
+  });
+}
+
+function dayOption(date: string) {
+  return new Date(`${date}T12:00:00-03:00`).toLocaleDateString("es-AR", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    timeZone: "America/Argentina/Cordoba",
+  });
+}
 
 /**
  * Carga del marcador de un partido: punto a punto (con deshacer) o el
@@ -19,6 +43,8 @@ type ScoreBody =
 export default function MatchScorer({
   match,
   superTiebreak,
+  days,
+  courts,
   busy,
   error,
   onScore,
@@ -26,6 +52,8 @@ export default function MatchScorer({
 }: {
   match: ScorerMatch;
   superTiebreak: boolean;
+  days: string[];
+  courts: { id: string; name: string }[];
   busy: boolean;
   error: string | null;
   onScore: (body: ScoreBody) => Promise<boolean>;
@@ -37,6 +65,10 @@ export default function MatchScorer({
     while (filled.length < 3) filled.push({ a: "", b: "" });
     return filled.slice(0, 3);
   });
+
+  const [date, setDate] = useState(match.startTime ? localDate(match.startTime) : days[0]);
+  const [time, setTime] = useState(match.startTime ? localTime(match.startTime) : "18:00");
+  const [courtId, setCourtId] = useState(match.staffId ?? courts[0]?.id ?? "");
 
   function updateSet(index: number, side: "a" | "b", value: string) {
     setSets((current) => current.map((set, i) => (i === index ? { ...set, [side]: value } : set)));
@@ -60,6 +92,44 @@ export default function MatchScorer({
         </div>
 
         <MatchScore match={match} />
+
+        {match.status === "PENDING" && (
+          <div className={styles.schedule}>
+            <p className={styles.label}>Día, hora y cancha</p>
+            <div className={styles.scheduleRow}>
+              <select value={date} onChange={(event) => setDate(event.target.value)}>
+                {days.map((day) => (
+                  <option key={day} value={day}>
+                    {dayOption(day)}
+                  </option>
+                ))}
+              </select>
+              <input type="time" step="1800" value={time} onChange={(event) => setTime(event.target.value)} />
+              <select value={courtId} onChange={(event) => setCourtId(event.target.value)}>
+                {courts.map((court) => (
+                  <option key={court.id} value={court.id}>
+                    {court.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={styles.scheduleActions}>
+              {match.startTime && (
+                <button type="button" className={styles.danger} disabled={busy} onClick={() => onScore({ action: "unschedule" })}>
+                  Sacar horario
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={busy || !courtId}
+                onClick={() => onScore({ action: "schedule", date, time, courtId })}
+              >
+                {match.startTime ? "Mover partido" : "Asignar horario"}
+              </button>
+            </div>
+          </div>
+        )}
 
         {!match.ready ? (
           <p className={styles.hint}>Todavía no se sabe quiénes juegan: se define con los resultados anteriores.</p>

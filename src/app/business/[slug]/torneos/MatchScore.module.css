@@ -106,3 +106,14 @@
   color: #bbf7d0;
   font-weight: 700;
 }
+
+.time {
+  margin-left: auto;
+  font-size: 11px;
+  color: rgba(219, 234, 254, 0.7);
+}
+
+.warning {
+  font-size: 12px;
+  color: #fde68a;
+}

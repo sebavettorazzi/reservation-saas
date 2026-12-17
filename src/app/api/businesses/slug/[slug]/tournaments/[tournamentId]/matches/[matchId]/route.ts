@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ScoreMatchSchema } from "@/contracts/tournament.contract";
-import { scoreMatch } from "@/services/tournaments";
+import { scoreMatch, setMatchSchedule } from "@/services/tournaments";
 import { authorizeTournaments, invalid } from "../../../authorize";
 
 type Context = { params: Promise<{ slug: string; tournamentId: string; matchId: string }> };
@@ -14,7 +14,29 @@ export async function POST(req: Request, context: Context) {
   const parsed = ScoreMatchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return invalid(parsed.error.issues);
 
-  const result = await scoreMatch(auth.business.id, matchId, parsed.data);
+  const input = parsed.data;
+  if (input.action === "schedule" || input.action === "unschedule") {
+    const [hours, minutes] = input.action === "schedule" ? input.time.split(":").map(Number) : [0, 0];
+    const scheduled = await setMatchSchedule(
+      auth.business.id,
+      matchId,
+      input.action === "schedule" ? { date: input.date, minute: hours * 60 + minutes, staffId: input.courtId } : null
+    );
+    switch (scheduled.status) {
+      case "ok":
+        return NextResponse.json({ ok: true });
+      case "not_found":
+        return NextResponse.json({ error: "Partido no encontrado." }, { status: 404 });
+      case "invalid_court":
+        return NextResponse.json({ error: "Esa cancha no es del torneo." }, { status: 400 });
+      case "out_of_range":
+        return NextResponse.json({ error: "Ese día no es del torneo." }, { status: 400 });
+      case "court_taken":
+        return NextResponse.json({ error: `La cancha está ocupada a esa hora (${scheduled.by}).` }, { status: 409 });
+    }
+  }
+
+  const result = await scoreMatch(auth.business.id, matchId, input);
   switch (result.status) {
     case "ok":
       return NextResponse.json({ ok: true });
