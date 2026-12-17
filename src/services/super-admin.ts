@@ -21,6 +21,8 @@ export async function listBusinessesForSuperAdmin() {
       slug: true,
       category: true,
       plan: true,
+      logoUrl: true,
+      coverImageUrl: true,
       createdAt: true,
       owner: { select: userSummary },
       members: {
@@ -205,4 +207,21 @@ export async function setUserPassword(userId: string, password: string) {
   ]);
 
   return { status: "ok" as const };
+}
+
+/** Cambia el logo y la portada de un negocio (null = sin imagen). */
+export async function updateBusinessBranding(slug: string, branding: { logoUrl: string | null; coverImageUrl: string | null }) {
+  const business = await prisma.business.findUnique({ where: { slug }, select: { id: true } });
+
+  if (!business) {
+    return { status: "business_not_found" as const };
+  }
+
+  const updated = await prisma.business.update({
+    where: { id: business.id },
+    data: branding,
+    select: { logoUrl: true, coverImageUrl: true },
+  });
+
+  return { status: "ok" as const, branding: updated };
 }

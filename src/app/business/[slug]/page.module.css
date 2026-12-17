@@ -30,9 +30,18 @@
   left: 50%;
   width: min(164px, 42vw);
   aspect-ratio: 292 / 173;
-  background: url("/brand/malvinas-silhouette.png") center / contain no-repeat;
+  background: var(--business-logo, none) center / contain no-repeat;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+/* Negocio sin logo: no se reserva el lugar de arriba. */
+.startPageNoLogo {
+  padding-top: 24px;
+}
+
+.startPageNoLogo::before {
+  display: none;
 }
 
 .flowPage::before {
@@ -60,7 +69,8 @@
   inset: 0;
   background:
     linear-gradient(rgba(3, 16, 7, 0.34), rgba(3, 12, 8, 0.76)),
-    url("/brand/football-pitch-night.jpeg") center / cover no-repeat;
+    var(--business-cover, radial-gradient(circle at 50% 0%, rgba(74, 222, 128, 0.22), transparent 60%)) center / cover
+      no-repeat;
   pointer-events: none;
 }
 

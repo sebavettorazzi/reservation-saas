@@ -1,9 +1,21 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./page.module.css";
+
+/**
+ * Negocio del que se viene, para mostrar su logo: `?negocio=<slug>` o el
+ * `next` al que vuelve después de ingresar (`/business/<slug>/...`).
+ */
+function businessSlugFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const explicit = params.get("negocio");
+  const fromNext = params.get("next")?.match(/^\/business\/([a-z0-9-]+)/)?.[1];
+  const slug = explicit ?? fromNext ?? null;
+  return slug && /^[a-z0-9-]+$/.test(slug) ? slug : null;
+}
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -11,6 +23,29 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const slug = businessSlugFromUrl();
+
+    if (!slug) {
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`/api/businesses/slug/${slug}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((business: { logoUrl?: string | null } | null) => {
+        if (!cancelled && business?.logoUrl) {
+          setLogoUrl(business.logoUrl);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +77,10 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className={styles.page}>
+    <main
+      className={`${styles.page} ${logoUrl ? styles.pageWithLogo : ""}`}
+      style={logoUrl ? ({ "--business-logo": `url("${logoUrl}")` } as CSSProperties) : undefined}
+    >
       <form className={styles.panel} onSubmit={handleSubmit}>
         <p>Administración</p>
         <h1>Ingresar al panel</h1>

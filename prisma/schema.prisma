@@ -71,6 +71,10 @@ model Business {
   /// WhatsApp del dueño para avisos de reservas (Premium), con código de país:
   /// "+5491123456789". Vacío = sin avisos.
   ownerAlertPhone String?
+  /// Imagen propia de cada negocio: ruta dentro de public/ ("/brand/...") o
+  /// URL https. Vacío = sin logo / portada genérica.
+  logoUrl       String?
+  coverImageUrl String?
   ownerId     String
   createdAt   DateTime         @default(now())
 

@@ -314,6 +314,8 @@ function BusinessCard({ business, run }: { business: SuperAdminBusiness; run: Ru
         ))}
       </ul>
 
+      <BrandingRow business={business} run={run} />
+
       {addingAdmin ? (
         <AddAdminForm
           onCancel={() => setAddingAdmin(false)}
@@ -336,6 +338,64 @@ function BusinessCard({ business, run }: { business: SuperAdminBusiness; run: Ru
         </button>
       )}
     </article>
+  );
+}
+
+/** Logo y portada del negocio: rutas /brand/... del repo o URLs https. */
+function BrandingRow({ business, run }: { business: SuperAdminBusiness; run: RunFn }) {
+  const [editing, setEditing] = useState(false);
+  const [logoUrl, setLogoUrl] = useState(business.logoUrl ?? "");
+  const [coverImageUrl, setCoverImageUrl] = useState(business.coverImageUrl ?? "");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    const ok = await run(async () => {
+      await send(`/api/superadmin/businesses/${business.slug}/branding`, "PATCH", { logoUrl, coverImageUrl });
+      return `Imagen de ${business.name} guardada.`;
+    });
+    setSaving(false);
+
+    if (ok) {
+      setEditing(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <p className={styles.meta}>
+        Logo: {business.logoUrl ?? "sin logo"} · Portada: {business.coverImageUrl ?? "genérica"}{" "}
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => {
+            setLogoUrl(business.logoUrl ?? "");
+            setCoverImageUrl(business.coverImageUrl ?? "");
+            setEditing(true);
+          }}
+        >
+          Cambiar imagen
+        </button>
+      </p>
+    );
+  }
+
+  return (
+    <form className={styles.addAdmin} onSubmit={handleSubmit}>
+      <input value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)} placeholder="Logo: /brand/... o https://..." />
+      <input
+        value={coverImageUrl}
+        onChange={(event) => setCoverImageUrl(event.target.value)}
+        placeholder="Portada: /brand/... o https://..."
+      />
+      <button type="submit" className={styles.primaryButton} disabled={saving}>
+        Guardar
+      </button>
+      <button type="button" className={styles.ghostButton} onClick={() => setEditing(false)}>
+        Cancelar
+      </button>
+    </form>
   );
 }
 

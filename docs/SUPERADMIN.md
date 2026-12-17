@@ -7,6 +7,16 @@ Panel en **`/superadmin`** para manejar todos los negocios sin consola:
 - **Cambiar el plan** Base / Premium de cualquier negocio. Pide confirmación y vale al instante (usa la misma lógica que `npm run plan:set`, ver [PLANS.md](PLANS.md)).
 - **Agregar admins** a un negocio (además del dueño), **quitarles el acceso** y **ponerles una contraseña nueva** (cierra sus sesiones abiertas). Si el email ya tiene cuenta, se reutiliza esa cuenta.
 - **Abrir el panel** de cualquier negocio para ver lo mismo que ve su admin.
+- **Cambiar la imagen** de cada negocio: logo y portada de su página pública (el logo también aparece en el login cuando se entra desde su panel o con `/admin/login?negocio=<slug>`).
+
+## Logo y portada
+
+Cada negocio tiene su propio logo y su portada (columnas `logoUrl` y `coverImageUrl`). Se cargan en la tarjeta del negocio → **Cambiar imagen**, con uno de estos valores:
+
+- Una ruta de un archivo del repo, dentro de `public/brand/`: por ejemplo `/brand/tres-de-tres/logo.png`. Hay que subir el archivo con un PR (Render no guarda archivos subidos).
+- Una URL que empiece con `https://`.
+
+Vacío = sin logo (la página arranca sin el espacio de arriba) o portada genérica (degradé verde). 2 de Abril quedó con el logo de Malvinas y la foto de la cancha de siempre.
 
 ## Quién entra
 
@@ -38,4 +48,4 @@ En el servicio **reservation-saas** → **Environment** → agregar `SUPERADMIN_
 - `src/app/api/superadmin/*`: APIs, todas detrás de `requireSuperAdmin()`.
 - `BusinessMember`: tabla de admins extra por negocio. El dueño sigue en `Business.ownerId`; `getOwnedBusiness` deja entrar al dueño, a sus admins y al super admin.
 
-Un negocio nuevo arranca sin canchas ni servicios. Por ahora se cargan con datos semilla o directamente en la base; la carga desde el panel queda para cuando se sume un complejo con varias actividades (pádel, fútbol, salón, etc.).
+Un negocio nuevo arranca sin canchas ni servicios. Se cargan desde su panel, en **Configuración → Canchas**: la primera cancha de cada tipo se crea con "Otro tipo" (nombre, duración y precio, por ejemplo "Pádel", 90 min) y las siguientes eligen esa tarifa. Cada tarifa tiene su propia duración, así que un mismo complejo puede tener pádel de 90 min y fútbol de 60. En **Horarios** conviene poner el "cada" de cada cancha igual a la duración del turno (90 para pádel, 60 para fútbol) para que los turnos queden en bloques fijos.

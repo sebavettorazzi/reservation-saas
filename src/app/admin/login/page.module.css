@@ -4,21 +4,26 @@
   min-height: 100vh;
   min-height: 100dvh;
   place-items: center;
-  padding: 150px 20px 32px;
+  padding: 32px 20px;
   overflow: hidden;
   background:
     radial-gradient(circle at 50% -10%, rgba(134, 239, 172, 0.14), transparent 28%),
     linear-gradient(180deg, #000 0%, #06110c 100%);
 }
 
-.page::before {
+/* Logo del negocio del que se viene (ver businessSlugFromUrl). */
+.pageWithLogo {
+  padding-top: 150px;
+}
+
+.pageWithLogo::before {
   content: "";
   position: absolute;
   top: 48px;
   left: 50%;
   width: min(132px, 40vw);
   aspect-ratio: 292 / 173;
-  background: url("/brand/malvinas-silhouette.png") center / contain no-repeat;
+  background: var(--business-logo, none) center / contain no-repeat;
   opacity: 0.85;
   transform: translateX(-50%);
   /* The logo has a black background: blend it so it never shows as a box. */
@@ -165,10 +170,14 @@
 
 @media (max-width: 480px) {
   .page {
-    padding: 128px 16px 24px;
+    padding: 24px 16px;
   }
 
-  .page::before {
+  .pageWithLogo {
+    padding-top: 128px;
+  }
+
+  .pageWithLogo::before {
     top: 36px;
   }
 
