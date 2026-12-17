@@ -1,6 +1,7 @@
 import { prisma } from "../lib/prisma";
 import { getAvailableSlots } from "./availability-engine";
 import { resolveDayHours, toDbDate } from "./court-hours";
+import { listTournamentBlocks } from "./tournaments";
 
 export type CourtFreeSlot = {
   start: string;
@@ -19,6 +20,8 @@ export type CourtFreeSlots = {
   /** Hay una excepción por fecha que reemplaza el horario semanal. */
   special: boolean;
   note: string | null;
+  /** Franjas bloqueadas por torneos ese día. */
+  tournaments: { name: string; start: string; end: string }[];
 };
 
 /**
@@ -34,7 +37,7 @@ export async function listCourtFreeSlots(
   date: string,
   now: Date = new Date()
 ): Promise<CourtFreeSlots[]> {
-  const [courts, services] = await Promise.all([
+  const [courts, services, blocks] = await Promise.all([
     prisma.staff.findMany({
       where: { businessId, active: true },
       orderBy: { name: "asc" },
@@ -50,6 +53,7 @@ export async function listCourtFreeSlots(
       orderBy: [{ duration: "asc" }, { name: "asc" }],
       select: { id: true, name: true, duration: true, price: true },
     }),
+    listTournamentBlocks(businessId, date),
   ]);
 
   const slotsByCourt = new Map<string, Map<string, CourtFreeSlot>>(
@@ -96,6 +100,9 @@ export async function listCourtFreeSlots(
       hours: hours && { startMinute: hours.startMinute, endMinute: hours.endMinute },
       special: exception !== null,
       note: exception?.note ?? null,
+      tournaments: blocks
+        .filter((block) => block.staffId === court.id)
+        .map((block) => ({ name: block.label, start: block.start.toISOString(), end: block.end.toISOString() })),
       slots: Array.from(slotsByCourt.get(court.id)?.values() ?? []).sort((left, right) =>
         left.start.localeCompare(right.start)
       ),

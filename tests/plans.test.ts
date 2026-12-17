@@ -7,12 +7,14 @@ describe("hasFeature", () => {
     assert.equal(hasFeature("BASE", "analytics"), false);
     assert.equal(hasFeature("BASE", "finances"), false);
     assert.equal(hasFeature("BASE", "whatsappConfirmation"), false);
+    assert.equal(hasFeature("BASE", "tournaments"), false);
   });
 
   it("Premium incluye Estadísticas, Finanzas y WhatsApp", () => {
     assert.equal(hasFeature("PREMIUM", "analytics"), true);
     assert.equal(hasFeature("PREMIUM", "finances"), true);
     assert.equal(hasFeature("PREMIUM", "whatsappConfirmation"), true);
+    assert.equal(hasFeature("PREMIUM", "tournaments"), true);
   });
 });
 

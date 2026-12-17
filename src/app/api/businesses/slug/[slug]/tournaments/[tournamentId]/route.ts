@@ -1,0 +1,78 @@
+import { NextResponse } from "next/server";
+import { TournamentActionSchema } from "@/contracts/tournament.contract";
+import {
+  clearFixture,
+  deleteTournament,
+  generateFixture,
+  getTournamentForAdmin,
+  setRegistrationOpen,
+} from "@/services/tournaments";
+import { authorizeTournaments, invalid } from "../authorize";
+
+type Context = { params: Promise<{ slug: string; tournamentId: string }> };
+
+const NOT_FOUND = () => NextResponse.json({ error: "Torneo no encontrado." }, { status: 404 });
+
+export async function GET(_req: Request, context: Context) {
+  const { slug, tournamentId } = await context.params;
+  const auth = await authorizeTournaments(slug);
+  if ("error" in auth) return auth.error;
+
+  const tournament = await getTournamentForAdmin(auth.business.id, tournamentId);
+  return tournament ? NextResponse.json(tournament) : NOT_FOUND();
+}
+
+/** Abrir o cerrar la inscripción, y armar o borrar el fixture de una categoría. */
+export async function POST(req: Request, context: Context) {
+  const { slug, tournamentId } = await context.params;
+  const auth = await authorizeTournaments(slug);
+  if ("error" in auth) return auth.error;
+
+  const parsed = TournamentActionSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return invalid(parsed.error.issues);
+  const input = parsed.data;
+  const businessId = auth.business.id;
+
+  switch (input.action) {
+    case "open_registration":
+    case "close_registration": {
+      const result = await setRegistrationOpen(businessId, tournamentId, input.action === "open_registration");
+      if (result === "not_found") return NOT_FOUND();
+      if (result === "has_fixture") {
+        return NextResponse.json(
+          { error: "Hay categorías con fixture armado. Borralo antes de reabrir la inscripción." },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({ ok: true });
+    }
+    case "generate_fixture": {
+      const result = await generateFixture(businessId, input.categoryId, input);
+      switch (result.status) {
+        case "not_found":
+          return NextResponse.json({ error: "Categoría no encontrada." }, { status: 404 });
+        case "registration_open":
+          return NextResponse.json({ error: "Cerrá la inscripción antes de armar el fixture." }, { status: 409 });
+        case "not_enough_teams":
+          return NextResponse.json({ error: "Hacen falta al menos 3 parejas." }, { status: 409 });
+        case "invalid_format":
+          return NextResponse.json({ error: "Ese formato no sirve para esta cantidad de parejas." }, { status: 400 });
+        case "ok":
+          return NextResponse.json(result);
+      }
+    }
+    case "clear_fixture": {
+      const ok = await clearFixture(businessId, input.categoryId);
+      return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Categoría no encontrada." }, { status: 404 });
+    }
+  }
+}
+
+/** Borra el torneo con sus parejas y fixture, y libera las canchas. */
+export async function DELETE(_req: Request, context: Context) {
+  const { slug, tournamentId } = await context.params;
+  const auth = await authorizeTournaments(slug);
+  if ("error" in auth) return auth.error;
+
+  return (await deleteTournament(auth.business.id, tournamentId)) ? NextResponse.json({ ok: true }) : NOT_FOUND();
+}

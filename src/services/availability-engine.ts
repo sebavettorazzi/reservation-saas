@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma";
 import { resolveDayHours } from "./court-hours";
+import { listTournamentBlocks } from "./tournaments";
 
 type Slot = {
   start: Date;
@@ -96,14 +97,23 @@ export async function getAvailableSlots(
   }
 
   const { start, end } = getArgentinaDayBounds(parts);
-  const appointments = await prisma.appointment.findMany({
-    where: {
-      businessId,
-      status: { not: "CANCELLED" },
-      startTime: { gte: start, lt: end },
-    },
-    select: { staffId: true, startTime: true, endTime: true },
-  });
+  const dateKey = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+  const [bookings, tournamentBlocks] = await Promise.all([
+    prisma.appointment.findMany({
+      where: {
+        businessId,
+        status: { not: "CANCELLED" },
+        startTime: { gte: start, lt: end },
+      },
+      select: { staffId: true, startTime: true, endTime: true },
+    }),
+    listTournamentBlocks(businessId, dateKey),
+  ]);
+  // Las canchas de un torneo están ocupadas en toda la franja del torneo.
+  const appointments = [
+    ...bookings,
+    ...tournamentBlocks.map((block) => ({ staffId: block.staffId, startTime: block.start, endTime: block.end })),
+  ];
   const slots = new Map<string, Slot>();
 
   for (const staffService of service.staff) {

@@ -1,0 +1,792 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import styles from "./TournamentsPanel.module.css";
+
+type Court = { id: string; name: string; type: string | null };
+
+type TournamentSummary = {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  status: "REGISTRATION" | "CLOSED";
+  teams: number;
+  maxTeams: number;
+};
+
+type FormatOption = {
+  groupSize: 3 | 4;
+  qualifiersPerGroup: number;
+  groups: number[];
+  qualifiers: number;
+  groupMatches: number;
+  knockoutMatches: number;
+  minMatchesPerTeam: number;
+  recommended: boolean;
+  summary: string;
+};
+
+type Team = {
+  id: string;
+  name: string;
+  player1Name: string;
+  player1Phone: string;
+  player2Name: string;
+  player2Phone: string;
+  paid: boolean;
+  groupLabel: string | null;
+};
+
+type Category = {
+  id: string;
+  name: string;
+  maxTeams: number;
+  price: number;
+  groupSize: number;
+  qualifiersPerGroup: number;
+  hasFixture: boolean;
+  formatOptions: FormatOption[];
+  teams: Team[];
+};
+
+type Match = {
+  id: string;
+  categoryId: string;
+  stage: "GROUP" | "KNOCKOUT";
+  title: string;
+  groupLabel: string | null;
+  round: number | null;
+  sideA: string;
+  sideB: string;
+};
+
+type TournamentDetail = {
+  id: string;
+  name: string;
+  description: string | null;
+  status: "REGISTRATION" | "CLOSED";
+  startDate: string;
+  endDate: string;
+  dayStartMinute: number;
+  dayEndMinute: number;
+  courts: { id: string; name: string }[];
+  categories: Category[];
+  matches: Match[];
+  conflictingAppointments: number;
+};
+
+type CategoryForm = { name: string; maxTeams: string; price: string };
+
+/** Categorías habituales de pádel, como sugerencia (se puede escribir cualquier otra). */
+const CATEGORY_SUGGESTIONS = [
+  "8va", "7ma", "6ta", "5ta", "4ta", "3ra",
+  "Suma 13", "Suma 12", "Suma 11", "Suma 10",
+  "Damas", "Caballeros", "Mixto",
+];
+const DEFAULT_PRICE = "40000";
+const DEFAULT_TEAMS = "16";
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(amount);
+}
+
+function formatDay(date: string) {
+  return new Date(`${date}T12:00:00-03:00`).toLocaleDateString("es-AR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "America/Argentina/Cordoba",
+  });
+}
+
+function formatRange(start: string, end: string) {
+  return start === end ? formatDay(start) : `${formatDay(start)} al ${formatDay(end)}`;
+}
+
+function formatMinutes(minutes: number) {
+  return `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+function todayInput() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Cordoba" });
+}
+
+function isPadel(court: Court) {
+  return /p[aá]del/i.test(`${court.name} ${court.type ?? ""}`);
+}
+
+async function readError(response: Response) {
+  const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+  return payload?.error ?? "No se pudo guardar. Probá de nuevo.";
+}
+
+/**
+ * Pestaña Torneos (Premium): crear torneos con canchas bloqueadas, ver
+ * inscriptos, marcar pagos y armar el fixture de cada categoría.
+ */
+export default function TournamentsPanel({ slug }: { slug: string }) {
+  const apiBase = `/api/businesses/slug/${encodeURIComponent(slug)}/tournaments`;
+  const [tournaments, setTournaments] = useState<TournamentSummary[] | null>(null);
+  const [courts, setCourts] = useState<Court[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadList = useCallback(async () => {
+    const response = await fetch(apiBase);
+    if (!response.ok) {
+      setError(await readError(response));
+      return;
+    }
+    const payload = (await response.json()) as { tournaments: TournamentSummary[]; courts: Court[] };
+    setTournaments(payload.tournaments);
+    setCourts(payload.courts);
+  }, [apiBase]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
+    void loadList();
+  }, [loadList]);
+
+  if (selectedId) {
+    return (
+      <TournamentDetailView
+        slug={slug}
+        apiBase={apiBase}
+        tournamentId={selectedId}
+        onBack={() => {
+          setSelectedId(null);
+          void loadList();
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.hero}>
+        <div>
+          <p className={styles.eyebrow}>Torneos</p>
+          <h1>Torneos de pádel</h1>
+          <p className={styles.lead}>
+            Inscripción online por pareja, pagos y fixture por categoría. Las canchas del torneo quedan bloqueadas en la Agenda.
+          </p>
+        </div>
+        {!creating && tournaments !== null && (
+          <button type="button" className={styles.primaryButton} onClick={() => setCreating(true)}>
+            Nuevo torneo
+          </button>
+        )}
+      </header>
+
+      {error && <p className={styles.error}>{error}</p>}
+
+      {creating && (
+        <CreateTournamentForm
+          apiBase={apiBase}
+          courts={courts}
+          onCancel={() => setCreating(false)}
+          onCreated={(id) => {
+            setCreating(false);
+            setSelectedId(id);
+          }}
+        />
+      )}
+
+      <section className={styles.card}>
+        {tournaments === null ? (
+          <p className={styles.muted}>Cargando...</p>
+        ) : tournaments.length === 0 ? (
+          <p className={styles.muted}>Todavía no hay torneos. Creá el primero con el botón Nuevo torneo.</p>
+        ) : (
+          <div className={styles.list}>
+            {tournaments.map((tournament) => (
+              <button
+                key={tournament.id}
+                type="button"
+                className={styles.listItem}
+                onClick={() => setSelectedId(tournament.id)}
+              >
+                <span>
+                  <strong>{tournament.name}</strong>
+                  <small>{formatRange(tournament.startDate, tournament.endDate)}</small>
+                </span>
+                <span className={styles.listMeta}>
+                  <span className={tournament.status === "REGISTRATION" ? styles.badgeOpen : styles.badge}>
+                    {tournament.status === "REGISTRATION" ? "Inscripción abierta" : "Inscripción cerrada"}
+                  </span>
+                  <small>
+                    {tournament.teams} de {tournament.maxTeams} parejas
+                  </small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function CreateTournamentForm({
+  apiBase,
+  courts,
+  onCancel,
+  onCreated,
+}: {
+  apiBase: string;
+  courts: Court[];
+  onCancel: () => void;
+  onCreated: (id: string) => void;
+}) {
+  const padelCourts = courts.filter(isPadel);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [startDate, setStartDate] = useState(todayInput());
+  const [endDate, setEndDate] = useState(todayInput());
+  const [dayStart, setDayStart] = useState("09:00");
+  const [dayEnd, setDayEnd] = useState("23:00");
+  // Por defecto, las canchas de pádel (en un complejo sin pádel, ninguna).
+  const [courtIds, setCourtIds] = useState<string[]>(padelCourts.map((court) => court.id));
+  const [categories, setCategories] = useState<CategoryForm[]>([
+    { name: "", maxTeams: DEFAULT_TEAMS, price: DEFAULT_PRICE },
+  ]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function updateCategory(index: number, patch: Partial<CategoryForm>) {
+    setCategories((current) => current.map((category, i) => (i === index ? { ...category, ...patch } : category)));
+  }
+
+  async function submit() {
+    setSaving(true);
+    setError(null);
+    const response = await fetch(apiBase, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, description, startDate, endDate, dayStart, dayEnd, courtIds, categories }),
+    });
+    setSaving(false);
+
+    if (!response.ok) {
+      setError(await readError(response));
+      return;
+    }
+    const payload = (await response.json()) as { id: string };
+    onCreated(payload.id);
+  }
+
+  return (
+    <section className={styles.card}>
+      <p className={styles.eyebrow}>Nuevo torneo</p>
+      <div className={styles.formGrid}>
+        <label className={styles.field}>
+          <span>Nombre</span>
+          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Ej. Torneo de verano" />
+        </label>
+        <div className={styles.fieldRow}>
+          <label className={styles.field}>
+            <span>Desde</span>
+            <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+          </label>
+          <label className={styles.field}>
+            <span>Hasta</span>
+            <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+          </label>
+        </div>
+        <div className={styles.fieldRow}>
+          <label className={styles.field}>
+            <span>Juegan desde las</span>
+            <input type="time" step="1800" value={dayStart} onChange={(event) => setDayStart(event.target.value)} />
+          </label>
+          <label className={styles.field}>
+            <span>Hasta las</span>
+            <input type="time" step="1800" value={dayEnd} onChange={(event) => setDayEnd(event.target.value)} />
+          </label>
+        </div>
+
+        <fieldset className={styles.fieldset}>
+          <legend>Canchas del torneo</legend>
+          <p className={styles.hint}>Quedan bloqueadas todos los días del torneo en ese horario: no se pueden reservar.</p>
+          <div className={styles.chips}>
+            {courts.map((court) => (
+              <label key={court.id} className={courtIds.includes(court.id) ? styles.chipOn : styles.chip}>
+                <input
+                  type="checkbox"
+                  checked={courtIds.includes(court.id)}
+                  onChange={(event) =>
+                    setCourtIds((current) =>
+                      event.target.checked ? [...current, court.id] : current.filter((id) => id !== court.id)
+                    )
+                  }
+                />
+                {court.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className={styles.fieldset}>
+          <legend>Categorías</legend>
+          <datalist id="tournament-category-suggestions">
+            {CATEGORY_SUGGESTIONS.map((suggestion) => (
+              <option key={suggestion} value={suggestion} />
+            ))}
+          </datalist>
+          {categories.map((category, index) => (
+            <div key={index} className={styles.categoryRow}>
+              <label className={styles.field}>
+                <span>Categoría</span>
+                <input
+                  list="tournament-category-suggestions"
+                  value={category.name}
+                  onChange={(event) => updateCategory(index, { name: event.target.value })}
+                  placeholder="Ej. 6ta Caballeros"
+                />
+              </label>
+              <label className={styles.field}>
+                <span>Cupo (parejas)</span>
+                <input
+                  type="number"
+                  min="3"
+                  max="64"
+                  value={category.maxTeams}
+                  onChange={(event) => updateCategory(index, { maxTeams: event.target.value })}
+                />
+              </label>
+              <label className={styles.field}>
+                <span>Inscripción por pareja</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1000"
+                  value={category.price}
+                  onChange={(event) => updateCategory(index, { price: event.target.value })}
+                />
+              </label>
+              {categories.length > 1 && (
+                <button
+                  type="button"
+                  className={styles.linkDanger}
+                  onClick={() => setCategories((current) => current.filter((_, i) => i !== index))}
+                >
+                  Quitar
+                </button>
+              )}
+            </div>
+          ))}
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={() =>
+              setCategories((current) => [
+                ...current,
+                { name: "", maxTeams: DEFAULT_TEAMS, price: current.at(-1)?.price ?? DEFAULT_PRICE },
+              ])
+            }
+          >
+            Agregar categoría
+          </button>
+        </fieldset>
+
+        <label className={styles.field}>
+          <span>Info para los jugadores (opcional)</span>
+          <textarea
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Ej. Premios, pelotas, formas de pago..."
+          />
+        </label>
+      </div>
+
+      {error && <p className={styles.error}>{error}</p>}
+
+      <div className={styles.actions}>
+        <button type="button" className={styles.secondaryButton} onClick={onCancel}>
+          Cancelar
+        </button>
+        <button type="button" className={styles.primaryButton} disabled={saving} onClick={submit}>
+          {saving ? "Creando..." : "Crear torneo"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function TournamentDetailView({
+  slug,
+  apiBase,
+  tournamentId,
+  onBack,
+}: {
+  slug: string;
+  apiBase: string;
+  tournamentId: string;
+  onBack: () => void;
+}) {
+  const url = `${apiBase}/${tournamentId}`;
+  const [tournament, setTournament] = useState<TournamentDetail | null>(null);
+  const [feedback, setFeedback] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [publicUrl, setPublicUrl] = useState(`/business/${slug}/torneos/${tournamentId}`);
+
+  const load = useCallback(async () => {
+    const response = await fetch(url);
+    if (!response.ok) {
+      setFeedback({ tone: "error", text: await readError(response) });
+      return;
+    }
+    setTournament((await response.json()) as TournamentDetail);
+  }, [url]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
+    void load();
+    setPublicUrl(`${window.location.origin}/business/${slug}/torneos/${tournamentId}`);
+  }, [load, slug, tournamentId]);
+
+  async function send(input: RequestInfo, init: RequestInit, okText?: string) {
+    setBusy(true);
+    setFeedback(null);
+    const response = await fetch(input, { headers: { "Content-Type": "application/json" }, ...init });
+    setBusy(false);
+    if (!response.ok) {
+      setFeedback({ tone: "error", text: await readError(response) });
+      return false;
+    }
+    if (okText) setFeedback({ tone: "ok", text: okText });
+    await load();
+    return true;
+  }
+
+  function action(body: object, okText?: string) {
+    return send(url, { method: "POST", body: JSON.stringify(body) }, okText);
+  }
+
+  async function removeTournament() {
+    if (!tournament) return;
+    if (!window.confirm(`¿Borrar ${tournament.name}? Se pierden las parejas inscriptas y se liberan las canchas.`)) return;
+    const response = await fetch(url, { method: "DELETE" });
+    if (response.ok) onBack();
+    else setFeedback({ tone: "error", text: await readError(response) });
+  }
+
+  if (!tournament) {
+    return (
+      <div className={styles.page}>
+        <button type="button" className={styles.backButton} onClick={onBack}>
+          ← Torneos
+        </button>
+        {feedback ? <p className={styles.error}>{feedback.text}</p> : <p className={styles.muted}>Cargando...</p>}
+      </div>
+    );
+  }
+
+  const open = tournament.status === "REGISTRATION";
+  const anyFixture = tournament.categories.some((category) => category.hasFixture);
+
+  return (
+    <div className={styles.page}>
+      <button type="button" className={styles.backButton} onClick={onBack}>
+        ← Torneos
+      </button>
+
+      <header className={styles.hero}>
+        <div>
+          <p className={styles.eyebrow}>{open ? "Inscripción abierta" : "Inscripción cerrada"}</p>
+          <h1>{tournament.name}</h1>
+          <p className={styles.lead}>
+            {formatRange(tournament.startDate, tournament.endDate)} · {formatMinutes(tournament.dayStartMinute)} a{" "}
+            {formatMinutes(tournament.dayEndMinute)} · {tournament.courts.map((court) => court.name).join(", ")}
+          </p>
+        </div>
+        <div className={styles.heroActions}>
+          {open ? (
+            <button
+              type="button"
+              className={styles.primaryButton}
+              disabled={busy}
+              onClick={() => action({ action: "close_registration" }, "Inscripción cerrada. Ya podés armar el fixture.")}
+            >
+              Cerrar inscripción
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={busy || anyFixture}
+              title={anyFixture ? "Borrá los fixtures para reabrir la inscripción" : undefined}
+              onClick={() => action({ action: "open_registration" }, "Inscripción abierta de nuevo.")}
+            >
+              Reabrir inscripción
+            </button>
+          )}
+        </div>
+      </header>
+
+      {feedback && <p className={feedback.tone === "ok" ? styles.feedback : styles.error}>{feedback.text}</p>}
+
+      {tournament.conflictingAppointments > 0 && (
+        <p className={styles.warning}>
+          Hay {tournament.conflictingAppointments}{" "}
+          {tournament.conflictingAppointments === 1 ? "reserva tomada" : "reservas tomadas"} en las canchas y el horario
+          del torneo. No se cancelan solas: movelas o cancelalas desde la Agenda.
+        </p>
+      )}
+
+      <section className={styles.card}>
+        <p className={styles.eyebrow}>Link de inscripción</p>
+        <div className={styles.linkRow}>
+          <input readOnly value={publicUrl} onFocus={(event) => event.target.select()} />
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={async () => {
+              await navigator.clipboard?.writeText(publicUrl);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+          >
+            {copied ? "Copiado" : "Copiar"}
+          </button>
+          <a className={styles.secondaryButton} href={publicUrl} target="_blank" rel="noreferrer">
+            Ver
+          </a>
+        </div>
+        <p className={styles.hint}>Compartilo por WhatsApp o redes. Ahí también se ven las zonas y el cuadro cuando los armes.</p>
+      </section>
+
+      {tournament.categories.map((category) => (
+        <CategoryCard
+          key={category.id}
+          category={category}
+          matches={tournament.matches.filter((match) => match.categoryId === category.id)}
+          registrationOpen={open}
+          busy={busy}
+          onTogglePaid={(team) =>
+            send(`${url}/teams/${team.id}`, { method: "PATCH", body: JSON.stringify({ paid: !team.paid }) })
+          }
+          onRemoveTeam={(team) => {
+            if (window.confirm(`¿Dar de baja a ${team.name}?`)) {
+              void send(`${url}/teams/${team.id}`, { method: "DELETE" }, "Pareja dada de baja.");
+            }
+          }}
+          onGenerate={(option) =>
+            action(
+              {
+                action: "generate_fixture",
+                categoryId: category.id,
+                groupSize: option.groupSize,
+                qualifiersPerGroup: option.qualifiersPerGroup,
+              },
+              `Fixture de ${category.name} armado.`
+            )
+          }
+          onClear={() => {
+            if (window.confirm(`¿Borrar el fixture de ${category.name}?`)) {
+              void action({ action: "clear_fixture", categoryId: category.id }, "Fixture borrado.");
+            }
+          }}
+        />
+      ))}
+
+      <div className={styles.dangerZone}>
+        <button type="button" className={styles.linkDanger} onClick={removeTournament}>
+          Borrar torneo
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CategoryCard({
+  category,
+  matches,
+  registrationOpen,
+  busy,
+  onTogglePaid,
+  onRemoveTeam,
+  onGenerate,
+  onClear,
+}: {
+  category: Category;
+  matches: Match[];
+  registrationOpen: boolean;
+  busy: boolean;
+  onTogglePaid: (team: Team) => void;
+  onRemoveTeam: (team: Team) => void;
+  onGenerate: (option: FormatOption) => void;
+  onClear: () => void;
+}) {
+  const paid = category.teams.filter((team) => team.paid).length;
+  const currentFormat =
+    category.formatOptions.find(
+      (option) => option.groupSize === category.groupSize && option.qualifiersPerGroup === category.qualifiersPerGroup
+    ) ?? null;
+  const [chosen, setChosen] = useState(0);
+  const groups = [...new Set(category.teams.map((team) => team.groupLabel).filter(Boolean))].sort() as string[];
+  const knockout = matches.filter((match) => match.stage === "KNOCKOUT");
+  const rounds = [...new Set(knockout.map((match) => match.round ?? 2))].sort((left, right) => right - left);
+
+  return (
+    <section className={styles.card}>
+      <div className={styles.cardHeader}>
+        <div>
+          <p className={styles.eyebrow}>Categoría</p>
+          <h2>{category.name}</h2>
+        </div>
+        <div className={styles.stats}>
+          <span>
+            <strong>
+              {category.teams.length}/{category.maxTeams}
+            </strong>
+            parejas
+          </span>
+          <span>
+            <strong>
+              {paid}/{category.teams.length}
+            </strong>
+            pagaron
+          </span>
+          <span>
+            <strong>{formatCurrency(paid * category.price)}</strong>
+            cobrado
+          </span>
+        </div>
+      </div>
+
+      {category.teams.length === 0 ? (
+        <p className={styles.muted}>Todavía no hay parejas inscriptas.</p>
+      ) : (
+        <ol className={styles.teamList}>
+          {category.teams.map((team) => (
+            <li key={team.id} className={styles.teamRow}>
+              <span className={styles.teamName}>
+                <strong>{team.name}</strong>
+                <small>
+                  {team.player1Phone} · {team.player2Phone}
+                  {team.groupLabel ? ` · Zona ${team.groupLabel}` : ""}
+                </small>
+              </span>
+              <button
+                type="button"
+                className={team.paid ? styles.paidOn : styles.paidOff}
+                disabled={busy}
+                onClick={() => onTogglePaid(team)}
+                aria-pressed={team.paid}
+              >
+                {team.paid ? "Pagó" : "No pagó"}
+              </button>
+              {!category.hasFixture && (
+                <button type="button" className={styles.linkDanger} disabled={busy} onClick={() => onRemoveTeam(team)}>
+                  Baja
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className={styles.fixture}>
+        <p className={styles.eyebrow}>Fixture</p>
+        {category.hasFixture ? (
+          <>
+            {currentFormat && <p className={styles.hint}>{currentFormat.summary}</p>}
+            <div className={styles.groups}>
+              {groups.map((label) => (
+                <div key={label} className={styles.group}>
+                  <strong>Zona {label}</strong>
+                  <ul>
+                    {category.teams
+                      .filter((team) => team.groupLabel === label)
+                      .map((team) => (
+                        <li key={team.id}>{team.name}</li>
+                      ))}
+                  </ul>
+                  <ul className={styles.matchList}>
+                    {matches
+                      .filter((match) => match.stage === "GROUP" && match.groupLabel === label)
+                      .map((match) => (
+                        <li key={match.id}>
+                          {match.sideA} <em>vs</em> {match.sideB}
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            {rounds.length > 0 && (
+              <div className={styles.bracket}>
+                {rounds.map((round) => (
+                  <div key={round} className={styles.round}>
+                    {knockout
+                      .filter((match) => (match.round ?? 2) === round)
+                      .map((match) => (
+                        <div key={match.id} className={styles.bracketMatch}>
+                          <small>{match.title}</small>
+                          <span>{match.sideA}</span>
+                          <span>{match.sideB}</span>
+                        </div>
+                      ))}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className={styles.actions}>
+              <button type="button" className={styles.secondaryButton} disabled={busy} onClick={onClear}>
+                Borrar fixture
+              </button>
+              {currentFormat && (
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  disabled={busy}
+                  onClick={() => onGenerate(currentFormat)}
+                >
+                  Volver a sortear
+                </button>
+              )}
+            </div>
+          </>
+        ) : registrationOpen ? (
+          <p className={styles.muted}>Cerrá la inscripción para armar el fixture.</p>
+        ) : category.formatOptions.length === 0 ? (
+          <p className={styles.muted}>Hacen falta al menos 3 parejas para armar el fixture.</p>
+        ) : (
+          <>
+            <p className={styles.hint}>
+              Con {category.teams.length} parejas estos son los formatos posibles. Elegí uno y el sistema sortea las zonas.
+            </p>
+            <div className={styles.options}>
+              {category.formatOptions.map((option, index) => (
+                <label key={option.summary} className={chosen === index ? styles.optionOn : styles.option}>
+                  <input type="radio" checked={chosen === index} onChange={() => setChosen(index)} />
+                  <span>
+                    <strong>
+                      {option.summary}
+                      {option.recommended && <em className={styles.recommended}>Recomendado</em>}
+                    </strong>
+                    <small>
+                      {option.groupMatches + option.knockoutMatches} partidos en total · cada pareja juega al menos{" "}
+                      {option.minMatchesPerTeam}
+                    </small>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              disabled={busy}
+              onClick={() => onGenerate(category.formatOptions[chosen])}
+            >
+              Armar fixture
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

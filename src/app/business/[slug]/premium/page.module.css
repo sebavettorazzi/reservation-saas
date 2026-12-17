@@ -3,8 +3,8 @@
   top: 14px;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, minmax(96px, 1fr));
-  width: min(800px, calc(100% - 32px));
+  grid-template-columns: repeat(6, minmax(96px, 1fr));
+  width: min(920px, calc(100% - 32px));
   gap: 4px;
   margin: 14px auto -4px;
   padding: 4px;
