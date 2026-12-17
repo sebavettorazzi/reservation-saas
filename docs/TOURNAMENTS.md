@@ -37,3 +37,14 @@ Pestaña **Torneos** del panel. Pensado para pádel, sirve para cualquier deport
 ## Pendiente
 
 Avisos por WhatsApp a las parejas, ranking del club, ingresos de inscripciones en Finanzas.
+
+## Simular un torneo de prueba
+
+Para ver cómo quedan zonas, cuadro y final sin jugar, se pueden inventar resultados punto a punto (con cronómetro) en todos los partidos sin resultado. No manda WhatsApp. Desde la Shell de Render:
+
+```bash
+npm run tournament:simulate -- <id-del-torneo>              # solo muestra qué haría
+npm run tournament:simulate -- <id-del-torneo> --confirmar  # carga los resultados
+```
+
+El id es el último tramo del link público del torneo. Usarlo solo con torneos de prueba: para volver atrás hay que borrar el resultado de cada partido desde el panel, o borrar el fixture y armarlo de nuevo.
