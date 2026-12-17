@@ -534,3 +534,30 @@
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   line-height: 1.4;
 }
+
+.select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(9, 14, 28, 0.9);
+  color: #eff6ff;
+  font: inherit;
+}
+
+.settingsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  margin-bottom: 8px;
+}
+
+.settingsRow .field {
+  min-width: 200px;
+}
+
+.availability {
+  color: #7dd3fc !important;
+}

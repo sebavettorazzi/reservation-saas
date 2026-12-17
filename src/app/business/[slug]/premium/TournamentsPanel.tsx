@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./TournamentsPanel.module.css";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../torneos/FixtureView";
+import ScheduleView from "../torneos/ScheduleView";
 import MatchScorer from "./MatchScorer";
 
 type Court = { id: string; name: string; type: string | null };
@@ -38,6 +39,7 @@ type Team = {
   player2Phone: string;
   paid: boolean;
   groupLabel: string | null;
+  availability: Availability;
 };
 
 type Category = {
@@ -57,7 +59,13 @@ type Match = FixtureMatch & {
   categoryId: string;
   ready: boolean;
   manual: boolean;
+  staffId: string | null;
+  startTime: string | null;
+  court: string | null;
+  warnings: string[];
 };
+
+type Availability = { days: { date: string; fromMinute: number }[] } | null;
 
 type TournamentDetail = {
   id: string;
@@ -74,6 +82,8 @@ type TournamentDetail = {
   conflictingAppointments: number;
   goldenPoint: boolean;
   superTiebreak: boolean;
+  matchMinutes: number;
+  askAvailability: boolean;
 };
 
 type CategoryForm = { name: string; maxTeams: string; price: string };
@@ -110,6 +120,20 @@ function formatMinutes(minutes: number) {
 
 function todayInput() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Cordoba" });
+}
+
+/** Días del torneo, "YYYY-MM-DD". */
+function tournamentDays(start: string, end: string) {
+  const days: string[] = [];
+  for (let date = new Date(`${start}T12:00:00Z`); date.toISOString().slice(0, 10) <= end; date.setUTCDate(date.getUTCDate() + 1)) {
+    days.push(date.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+function availabilityText(availability: Availability) {
+  if (!availability) return "";
+  return availability.days.map((day) => `${formatDay(day.date)} desde ${formatMinutes(day.fromMinute)}`).join(", ");
 }
 
 function isPadel(court: Court) {
@@ -252,6 +276,8 @@ function CreateTournamentForm({
   const [categories, setCategories] = useState<CategoryForm[]>([
     { name: "", maxTeams: DEFAULT_TEAMS, price: DEFAULT_PRICE },
   ]);
+  const [matchMinutes, setMatchMinutes] = useState("90");
+  const [askAvailability, setAskAvailability] = useState(false);
   const [goldenPoint, setGoldenPoint] = useState(true);
   const [superTiebreak, setSuperTiebreak] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -278,6 +304,8 @@ function CreateTournamentForm({
         categories,
         goldenPoint,
         superTiebreak,
+        matchMinutes: Number(matchMinutes),
+        askAvailability,
       }),
     });
     setSaving(false);
@@ -406,7 +434,22 @@ function CreateTournamentForm({
         <fieldset className={styles.fieldset}>
           <legend>Partidos</legend>
           <p className={styles.hint}>Al mejor de 3 sets, con tie-break en 6-6.</p>
+          <label className={styles.field}>
+            <span>Duración de cada partido en la grilla</span>
+            <select className={styles.select} value={matchMinutes} onChange={(event) => setMatchMinutes(event.target.value)}>
+              <option value="60">60 minutos</option>
+              <option value="90">90 minutos</option>
+            </select>
+          </label>
           <div className={styles.chips}>
+            <label className={askAvailability ? styles.chipOn : styles.chip}>
+              <input
+                type="checkbox"
+                checked={askAvailability}
+                onChange={(event) => setAskAvailability(event.target.checked)}
+              />
+              Pedir a las parejas qué días y desde qué hora pueden
+            </label>
             <label className={goldenPoint ? styles.chipOn : styles.chip}>
               <input type="checkbox" checked={goldenPoint} onChange={(event) => setGoldenPoint(event.target.checked)} />
               Punto de oro en 40-40
@@ -496,6 +539,33 @@ function TournamentDetailView({
 
   function action(body: object, okText?: string) {
     return send(url, { method: "POST", body: JSON.stringify(body) }, okText);
+  }
+
+  async function scheduleMatches() {
+    setBusy(true);
+    setFeedback(null);
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "schedule_matches" }),
+    });
+    setBusy(false);
+    if (!response.ok) {
+      setFeedback({ tone: "error", text: await readError(response) });
+      return;
+    }
+    const result = (await response.json()) as { scheduled: number; unscheduled: number };
+    setFeedback(
+      result.unscheduled > 0
+        ? {
+            tone: "error",
+            text:
+              `Se armaron ${result.scheduled} partidos, pero ${result.unscheduled} no entraron. ` +
+              "Ampliá la franja o los días, sumá canchas, bajá la duración o revisá las restricciones de las parejas.",
+          }
+        : { tone: "ok", text: `Listo: ${result.scheduled} partidos con día, hora y cancha.` }
+    );
+    await load();
   }
 
   async function removeTournament() {
@@ -591,6 +661,72 @@ function TournamentDetailView({
         <p className={styles.hint}>Compartilo por WhatsApp o redes. Ahí también se ven las zonas y el cuadro cuando los armes.</p>
       </section>
 
+      <section className={styles.card}>
+        <p className={styles.eyebrow}>Horarios</p>
+        <div className={styles.settingsRow}>
+          <label className={styles.field}>
+            <span>Duración de cada partido</span>
+            <select
+              className={styles.select}
+              value={tournament.matchMinutes}
+              disabled={busy}
+              onChange={(event) => action({ action: "update_settings", matchMinutes: Number(event.target.value) })}
+            >
+              <option value={60}>60 minutos</option>
+              <option value={90}>90 minutos</option>
+            </select>
+          </label>
+          <label className={tournament.askAvailability ? styles.chipOn : styles.chip}>
+            <input
+              type="checkbox"
+              checked={tournament.askAvailability}
+              disabled={busy}
+              onChange={(event) =>
+                action(
+                  { action: "update_settings", askAvailability: event.target.checked },
+                  event.target.checked
+                    ? "Las parejas que se inscriban desde ahora van a marcar qué días y desde qué hora pueden."
+                    : "Ya no se piden días y horarios al inscribirse."
+                )
+              }
+            />
+            Pedir días y horarios al inscribirse
+          </label>
+        </div>
+        {anyFixture ? (
+          <>
+            <p className={styles.hint}>
+              Reparte los partidos de zona sin horario en las canchas y la franja del torneo: ninguna pareja juega dos
+              partidos a la vez y descansan al menos 30 minutos entre uno y otro
+              {tournament.askAvailability ? ", respetando los días y horas que marcó cada pareja" : ""}. Después podés
+              mover cualquiera tocándolo.
+            </p>
+            <div className={styles.actions}>
+              {tournament.matches.some((match) => match.startTime) && (
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm("¿Sacar los horarios de todos los partidos que no empezaron?")) {
+                      void action({ action: "clear_schedule" }, "Horarios borrados.");
+                    }
+                  }}
+                >
+                  Sacar horarios
+                </button>
+              )}
+              <button type="button" className={styles.primaryButton} disabled={busy} onClick={scheduleMatches}>
+                Armar horarios
+              </button>
+            </div>
+            <ScheduleView matches={tournament.matches} onMatchClick={(match) => setScoringId(match.id)} />
+          </>
+        ) : (
+          <p className={styles.hint}>Armá el fixture de alguna categoría para repartir los partidos en días y horarios.</p>
+        )}
+      </section>
+
       {tournament.categories.map((category) => (
         <CategoryCard
           key={category.id}
@@ -630,6 +766,8 @@ function TournamentDetailView({
         <MatchScorer
           match={tournament.matches.find((match) => match.id === scoringId)!}
           superTiebreak={tournament.superTiebreak}
+          days={tournamentDays(tournament.startDate, tournament.endDate)}
+          courts={tournament.courts}
           busy={busy}
           error={feedback?.tone === "error" ? feedback.text : null}
           onScore={(body) => send(`${url}/matches/${scoringId}`, { method: "POST", body: JSON.stringify(body) })}
@@ -716,6 +854,7 @@ function CategoryCard({
                   {team.player1Phone} · {team.player2Phone}
                   {team.groupLabel ? ` · Zona ${team.groupLabel}` : ""}
                 </small>
+                {team.availability && <small className={styles.availability}>Puede: {availabilityText(team.availability)}</small>}
               </span>
               <button
                 type="button"

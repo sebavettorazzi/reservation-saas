@@ -1,0 +1,41 @@
+.days {
+  display: grid;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.day {
+  display: grid;
+  gap: 8px;
+}
+
+.dayName {
+  margin: 0;
+  font-weight: 700;
+}
+
+.dayName::first-letter {
+  text-transform: uppercase;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.when {
+  display: grid;
+  gap: 2px;
+}
+
+.when strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.when small {
+  font-size: 11px;
+  color: rgba(219, 234, 254, 0.6);
+}

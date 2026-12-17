@@ -322,6 +322,11 @@ model Tournament {
   /// Reglas del marcador: punto de oro en 40-40 y tercer set como super tie-break a 10.
   goldenPoint    Boolean       @default(true)
   superTiebreak  Boolean       @default(true)
+  /// Lo que ocupa cada partido en la grilla al armar los horarios (60 o 90).
+  matchMinutes   Int           @default(90)
+  /// Al inscribirse, cada pareja marca qué días puede y desde qué hora; el
+  /// armado de horarios lo respeta. Lo prende o apaga el organizador.
+  askAvailability Boolean      @default(false)
   status      TournamentStatus @default(REGISTRATION)
   createdAt   DateTime         @default(now())
 
@@ -377,6 +382,9 @@ model TournamentTeam {
   paidAt       DateTime?
   /// Zona asignada al armar el fixture ("A", "B", ...).
   groupLabel   String?
+  /// Días y hora desde la que puede jugar: { "days": [{ "date": "2026-12-20", "fromMinute": 1200 }] }.
+  /// Vacío = puede en cualquier horario del torneo.
+  availability Json?
   createdAt    DateTime  @default(now())
 
   category TournamentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
@@ -388,7 +396,8 @@ model TournamentTeam {
 
 /// Partido del fixture. En zonas las dos parejas se conocen; en el cuadro
 /// pueden ser todavía un lugar ("1° Zona A", "Ganador Cuartos 1") hasta que
-/// haya resultados. Cancha y horario son opcionales: en el piloto no se asignan.
+/// haya resultados. Cancha y horario los asigna "Armar horarios" o el
+/// organizador a mano; vacíos = sin horario todavía.
 model TournamentMatch {
   id           String          @id @default(uuid())
   tournamentId String

@@ -10,6 +10,8 @@ const TimeSchema = z
     return hours * 60 + minutes;
   });
 
+const MatchMinutesSchema = z.coerce.number().int().min(30).max(180);
+
 export const TournamentCategorySchema = z.object({
   name: z.string().trim().min(1, "Poné el nombre de la categoría.").max(40),
   maxTeams: z.coerce.number().int().min(3, "El cupo mínimo es de 3 parejas.").max(64),
@@ -27,6 +29,8 @@ export const CreateTournamentSchema = z
     courtIds: z.array(z.string().uuid()).min(1, "Elegí al menos una cancha."),
     goldenPoint: z.boolean().default(true),
     superTiebreak: z.boolean().default(true),
+    matchMinutes: MatchMinutesSchema.default(90),
+    askAvailability: z.boolean().default(false),
     categories: z.array(TournamentCategorySchema).min(1, "Agregá al menos una categoría."),
   })
   .transform((input) => ({ ...input, dayEnd: input.dayEnd === 0 ? 1440 : input.dayEnd }))
@@ -51,8 +55,16 @@ const PhoneSchema = z
   .regex(/^[+\d\s()-]+$/, "Poné un teléfono válido.");
 const PlayerNameSchema = z.string().trim().min(2, "Poné nombre y apellido.").max(60);
 
+/** Días que puede jugar la pareja y desde qué hora (minutos desde las 00:00). */
+export const AvailabilitySchema = z.object({
+  days: z
+    .array(z.object({ date: DateSchema, fromMinute: z.coerce.number().int().min(0).max(1440) }))
+    .max(31),
+});
+
 export const RegisterTeamSchema = z.object({
   categoryId: z.string().uuid("Elegí una categoría."),
+  availability: AvailabilitySchema.optional(),
   player1Name: PlayerNameSchema,
   player1Phone: PhoneSchema,
   player2Name: PlayerNameSchema,
@@ -71,6 +83,13 @@ export const TournamentActionSchema = z.discriminatedUnion("action", [
     qualifiersPerGroup: z.union([z.literal(2), z.literal(3)]),
   }),
   z.object({ action: z.literal("clear_fixture"), categoryId: z.string().uuid() }),
+  z.object({
+    action: z.literal("update_settings"),
+    matchMinutes: MatchMinutesSchema.optional(),
+    askAvailability: z.boolean().optional(),
+  }),
+  z.object({ action: z.literal("schedule_matches") }),
+  z.object({ action: z.literal("clear_schedule") }),
 ]);
 
 export type CreateTournamentInput = z.infer<typeof CreateTournamentSchema>;
@@ -87,4 +106,11 @@ export const ScoreMatchSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("undo") }),
   z.object({ action: z.literal("manual"), sets: z.array(SetSchema).min(1).max(5) }),
   z.object({ action: z.literal("reset") }),
+  z.object({
+    action: z.literal("schedule"),
+    date: DateSchema,
+    time: z.string().regex(/^\d{2}:\d{2}$/, "Hora inválida."),
+    courtId: z.string().uuid("Elegí una cancha."),
+  }),
+  z.object({ action: z.literal("unschedule") }),
 ]);

@@ -22,6 +22,9 @@ function match(partial: Partial<ResultMatch>): ResultMatch {
     pointLog: "",
     manualSets: null,
     scoreUpdatedAt: null,
+    staffId: null,
+    startTime: null,
+    endTime: null,
     ...partial,
   };
 }

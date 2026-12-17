@@ -234,3 +234,48 @@
   display: grid;
   gap: 8px;
 }
+
+.hintSmall {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(226, 232, 240, 0.62);
+}
+
+.availabilityRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.dayCheck {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.dayCheck input {
+  width: 18px;
+  height: 18px;
+  accent-color: #7dd3fc;
+}
+
+.availabilityRow select {
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 15px;
+}
+
+.availabilityRow select option {
+  color: #0a0f17;
+}
+
+.availabilityRow select:disabled {
+  opacity: 0.4;
+}

@@ -40,6 +40,8 @@ export async function POST(req: Request, context: Context) {
         { error: "Uno de los teléfonos ya está inscripto en esa categoría." },
         { status: 409 }
       );
+    case "no_days":
+      return NextResponse.json({ error: "Marcá al menos un día en el que puedan jugar." }, { status: 400 });
     case "ok":
       return NextResponse.json(result.team, { status: 201 });
   }
