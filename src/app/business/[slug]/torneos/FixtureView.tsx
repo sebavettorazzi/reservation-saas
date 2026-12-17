@@ -21,6 +21,11 @@ export type GroupTableView = {
     setsAgainst: number;
     gamesFor: number;
     gamesAgainst: number;
+    /** Fútbol. */
+    drawn?: number;
+    goalsFor?: number;
+    goalsAgainst?: number;
+    points?: number;
   }[];
 };
 
@@ -54,6 +59,9 @@ export default function FixtureView({
               Zona {table.groupLabel}
               {table.complete && <small> · terminada</small>}
             </strong>
+            {table.rows.some((row) => row.points !== undefined) ? (
+              <FootballTable table={table} qualifiersPerGroup={qualifiersPerGroup} />
+            ) : (
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -78,6 +86,7 @@ export default function FixtureView({
                 ))}
               </tbody>
             </table>
+            )}
             <div className={styles.matches}>
               {matches
                 .filter((match) => match.stage === "GROUP" && match.groupLabel === table.groupLabel)
@@ -106,5 +115,49 @@ export default function FixtureView({
         </div>
       )}
     </>
+  );
+}
+
+/** Tabla de zona de fútbol: PJ, G, E, P, goles y puntos. */
+function FootballTable({ table, qualifiersPerGroup }: { table: GroupTableView; qualifiersPerGroup: number }) {
+  return (
+    <table className={styles.table}>
+      <thead>
+        <tr>
+          <th>Equipo</th>
+          <th title="Partidos jugados">PJ</th>
+          <th title="Ganados">G</th>
+          <th title="Empatados">E</th>
+          <th title="Perdidos">P</th>
+          <th title="Goles a favor">GF</th>
+          <th title="Goles en contra">GC</th>
+          <th title="Diferencia de gol">DG</th>
+          <th title="Puntos">Pts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((row, index) => {
+          const goalsFor = row.goalsFor ?? 0;
+          const goalsAgainst = row.goalsAgainst ?? 0;
+          return (
+            <tr key={row.teamId} className={index < qualifiersPerGroup ? styles.qualifies : undefined}>
+              <td>
+                {index + 1}. {row.name}
+              </td>
+              <td>{row.played}</td>
+              <td>{row.won}</td>
+              <td>{row.drawn ?? 0}</td>
+              <td>{row.lost}</td>
+              <td>{goalsFor}</td>
+              <td>{goalsAgainst}</td>
+              <td>{goalsFor - goalsAgainst > 0 ? `+${goalsFor - goalsAgainst}` : goalsFor - goalsAgainst}</td>
+              <td>
+                <strong>{row.points ?? 0}</strong>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

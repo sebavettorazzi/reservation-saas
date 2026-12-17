@@ -20,6 +20,8 @@ import {
   type TeamAvailability,
   type TeamBusy,
 } from "./tournament-schedule";
+import { cardTotals, scoreFootballMatch, tournamentScorers, type FootballScoreInput } from "./tournament-football-db";
+import type { FootballRules } from "./tournament-football";
 import {
   buildKnockout,
   drawGroups,
@@ -29,8 +31,9 @@ import {
   type GroupSize,
 } from "./tournament-fixture";
 
-export function teamName(team: { player1Name: string; player2Name: string }) {
-  return `${team.player1Name} / ${team.player2Name}`;
+/** Nombre de la pareja ("Pérez / Gómez") o del equipo de fútbol. */
+export function teamName(team: { player1Name: string; player2Name: string; teamName?: string | null }) {
+  return team.teamName || `${team.player1Name} / ${team.player2Name}`;
 }
 
 function addDays(date: string, days: number) {
@@ -60,6 +63,24 @@ const MATCH_SELECT = {
   staffId: true,
   startTime: true,
   endTime: true,
+  period: true,
+  periodOver: true,
+  penaltiesA: true,
+  penaltiesB: true,
+  events: {
+    orderBy: { createdAt: "asc" as const },
+    select: { id: true, type: true, side: true, playerId: true, assistId: true, period: true, second: true },
+  },
+} as const;
+
+/** Lo que se pide de cada equipo para resolver resultados (con su lista de buena fe). */
+const TEAM_RESULT_SELECT = {
+  id: true,
+  player1Name: true,
+  player2Name: true,
+  teamName: true,
+  groupLabel: true,
+  players: { orderBy: { createdAt: "asc" as const }, select: { id: true, name: true, number: true } },
 } as const;
 
 /** Zonas primero (por zona y orden), después el cuadro de la ronda más grande a la final. */
@@ -74,14 +95,24 @@ function rulesOf(tournament: { goldenPoint: boolean; superTiebreak: boolean }): 
   return { ...DEFAULT_RULES, goldenPoint: tournament.goldenPoint, superTiebreak: tournament.superTiebreak };
 }
 
+type SportFields = { sport: "PADEL" | "FOOTBALL"; halfMinutes: number; yellowsForSuspension: number };
+
+/** Reglas de fútbol del torneo, o null si es de pádel. */
+export function footballRulesOf(tournament: SportFields): FootballRules | null {
+  return tournament.sport === "FOOTBALL"
+    ? { halfMinutes: tournament.halfMinutes, yellowsForSuspension: tournament.yellowsForSuspension }
+    : null;
+}
+
 /** Marcadores, tablas y cuadro de cada categoría, con cancha y avisos de horario. */
-function resolveTournament(
-  tournament: { goldenPoint: boolean; superTiebreak: boolean },
+export function resolveTournament(
+  tournament: { goldenPoint: boolean; superTiebreak: boolean } & SportFields,
   categories: { id: string; teams: (ResultTeam & { availability?: unknown })[] }[],
   matches: ResultMatch[],
   courts: { id: string; name: string }[] = []
 ) {
   const rules = rulesOf(tournament);
+  const football = footballRulesOf(tournament);
   const courtNames = new Map(courts.map((court) => [court.id, court.name]));
   const availability = new Map(
     categories.flatMap((category) => category.teams.map((team) => [team.id, parseAvailability(team.availability)]))
@@ -92,7 +123,8 @@ function resolveTournament(
       resolveCategory(
         category.teams,
         matches.filter((match) => match.categoryId === category.id),
-        rules
+        rules,
+        football
       ),
     ])
   );
@@ -152,6 +184,7 @@ export async function listTournaments(businessId: string) {
       startDate: true,
       endDate: true,
       status: true,
+      sport: true,
       categories: { select: { maxTeams: true, _count: { select: { teams: true } } } },
     },
   });
@@ -189,8 +222,12 @@ export async function createTournament(
       goldenPoint: input.goldenPoint,
       superTiebreak: input.superTiebreak,
       askAvailability: input.askAvailability,
+      sport: input.sport,
+      halfMinutes: input.halfMinutes,
+      yellowsForSuspension: input.yellowsForSuspension,
       courts: { create: courtIds.map((staffId) => ({ staffId })) },
-      categories: { create: input.categories },
+      // Fútbol: una sola categoría por torneo.
+      categories: { create: input.sport === "FOOTBALL" ? input.categories.slice(0, 1) : input.categories },
     },
     select: { id: true },
   });
@@ -243,7 +280,12 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
       courts: { select: { staff: { select: { id: true, name: true } } } },
       categories: {
         orderBy: { createdAt: "asc" },
-        include: { teams: { orderBy: { createdAt: "asc" } } },
+        include: {
+          teams: {
+            orderBy: { createdAt: "asc" },
+            include: { players: { orderBy: { createdAt: "asc" } } },
+          },
+        },
       },
       matches: { orderBy: MATCH_ORDER, select: MATCH_SELECT },
     },
@@ -260,6 +302,7 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
         name: teamName(team),
         groupLabel: team.groupLabel,
         availability: team.availability,
+        players: team.players,
       })),
     })),
     tournament.matches,
@@ -275,6 +318,8 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
     ).map((match) => [match.id, match.scorerToken])
   );
 
+  const cards = cardTotals(tournament.matches);
+
   return {
     id: tournament.id,
     askAvailability: tournament.askAvailability,
@@ -283,6 +328,10 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
     status: tournament.status,
     goldenPoint: tournament.goldenPoint,
     superTiebreak: tournament.superTiebreak,
+    sport: tournament.sport,
+    halfMinutes: tournament.halfMinutes,
+    yellowsForSuspension: tournament.yellowsForSuspension,
+    scorers: tournamentScorers(tournament.categories, tournament.matches),
     startDate: fromDbDate(tournament.startDate),
     endDate: fromDbDate(tournament.endDate),
     dayStartMinute: tournament.dayStartMinute,
@@ -308,6 +357,15 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
         paid: team.paid,
         groupLabel: team.groupLabel,
         availability: parseAvailability(team.availability),
+        teamName: team.teamName,
+        players: team.players.map((player) => ({
+          id: player.id,
+          name: player.name,
+          dni: player.dni,
+          number: player.number,
+          yellows: cards.get(player.id)?.yellows ?? 0,
+          reds: cards.get(player.id)?.reds ?? 0,
+        })),
         createdAt: team.createdAt.toISOString(),
       })),
     })),
@@ -331,10 +389,7 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
       categories: {
         orderBy: { createdAt: "asc" },
         include: {
-          teams: {
-            orderBy: { createdAt: "asc" },
-            select: { id: true, player1Name: true, player2Name: true, groupLabel: true },
-          },
+          teams: { orderBy: { createdAt: "asc" }, select: TEAM_RESULT_SELECT },
         },
       },
       matches: { orderBy: MATCH_ORDER, select: MATCH_SELECT },
@@ -347,7 +402,7 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
     tournament,
     tournament.categories.map((category) => ({
       id: category.id,
-      teams: category.teams.map((team) => ({ id: team.id, name: teamName(team), groupLabel: team.groupLabel })),
+      teams: category.teams.map((team) => ({ ...team, name: teamName(team) })),
     })),
     tournament.matches,
     tournament.courts.map(({ staff }) => staff)
@@ -364,7 +419,10 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
       endDate: fromDbDate(tournament.endDate),
       dayStartMinute: tournament.dayStartMinute,
       dayEndMinute: tournament.dayEndMinute,
-        askAvailability: tournament.askAvailability,
+      askAvailability: tournament.askAvailability,
+      sport: tournament.sport,
+      halfMinutes: tournament.halfMinutes,
+      scorers: tournamentScorers(tournament.categories, tournament.matches),
       categories: tournament.categories.map((category) => ({
         id: category.id,
         name: category.name,
@@ -372,7 +430,11 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
         maxTeams: category.maxTeams,
         spotsLeft: Math.max(0, category.maxTeams - category.teams.length),
         qualifiersPerGroup: category.qualifiersPerGroup,
-        teams: category.teams.map((team) => ({ name: teamName(team), groupLabel: team.groupLabel })),
+        teams: category.teams.map((team) => ({
+          name: teamName(team),
+          groupLabel: team.groupLabel,
+          players: team.players.length,
+        })),
         tables: results.tablesByCategory.get(category.id) ?? [],
       })),
       matches: results.matches,
@@ -594,7 +656,25 @@ export type ScoreInput =
   | { action: "clock_pause" }
   | { action: "undo" }
   | { action: "manual"; sets: { a: number; b: number }[] }
-  | { action: "reset" };
+  | { action: "reset" }
+  | FootballScoreInput;
+
+type PadelScoreInput = Exclude<ScoreInput, FootballScoreInput>;
+
+const FOOTBALL_ACTIONS = new Set([
+  "period_start",
+  "period_end",
+  "goal",
+  "card",
+  "delete_event",
+  "penalties",
+  "manual_goals",
+  "reopen",
+]);
+
+function isPadelInput(input: ScoreInput): input is PadelScoreInput {
+  return !FOOTBALL_ACTIONS.has(input.action);
+}
 
 export type ScoreMatchResult =
   | { status: "ok" }
@@ -603,7 +683,9 @@ export type ScoreMatchResult =
   | { status: "finished" }
   | { status: "manual_result" }
   | { status: "invalid_result" }
-  | { status: "blocked"; by: string };
+  | { status: "blocked"; by: string }
+  /** Fútbol: algo que no se puede hacer en ese momento del partido, con el motivo. */
+  | { status: "rejected"; message: string };
 
 /**
  * Carga el marcador de un partido: un punto, deshacer el último, el resultado
@@ -624,11 +706,13 @@ async function scoreMatchWhere(where: Prisma.TournamentMatchWhereInput, input: S
     where,
     select: {
       ...MATCH_SELECT,
-      tournament: { select: { goldenPoint: true, superTiebreak: true } },
+      tournament: {
+        select: { goldenPoint: true, superTiebreak: true, sport: true, halfMinutes: true, yellowsForSuspension: true },
+      },
       category: {
         select: {
           id: true,
-          teams: { select: { id: true, player1Name: true, player2Name: true, groupLabel: true } },
+          teams: { select: TEAM_RESULT_SELECT },
           matches: { select: MATCH_SELECT },
         },
       },
@@ -637,14 +721,18 @@ async function scoreMatchWhere(where: Prisma.TournamentMatchWhereInput, input: S
   if (!match) return { status: "not_found" };
 
   const rules = rulesOf(match.tournament);
+  const football = footballRulesOf(match.tournament);
   const { matches: views } = resolveCategory(
-    match.category.teams.map((team) => ({ id: team.id, name: teamName(team), groupLabel: team.groupLabel })),
+    match.category.teams.map((team) => ({ ...team, name: teamName(team) })),
     match.category.matches,
-    rules
+    rules,
+    football
   );
   const matchId = match.id;
   const view = views.find((item) => item.id === matchId)!;
   if (!view.ready) return { status: "not_ready" };
+  if (football) return scoreFootballMatch(match, view, input, blockedBy(match, match.category.matches));
+  if (!isPadelInput(input)) return { status: "rejected", message: "Esa acción es para partidos de fútbol." };
 
   const now = new Date();
   const running = match.clockStartedAt !== null;
@@ -964,6 +1052,9 @@ export async function getScorerMatch(token: string) {
           name: true,
           goldenPoint: true,
           superTiebreak: true,
+          sport: true,
+          halfMinutes: true,
+          yellowsForSuspension: true,
           business: { select: { name: true, slug: true, plan: true, logoUrl: true } },
           courts: { select: { staff: { select: { id: true, name: true } } } },
         },
@@ -972,7 +1063,7 @@ export async function getScorerMatch(token: string) {
         select: {
           id: true,
           name: true,
-          teams: { select: { id: true, player1Name: true, player2Name: true, groupLabel: true } },
+          teams: { select: TEAM_RESULT_SELECT },
           matches: { select: MATCH_SELECT },
         },
       },
@@ -985,7 +1076,7 @@ export async function getScorerMatch(token: string) {
     [
       {
         id: match.category.id,
-        teams: match.category.teams.map((team) => ({ id: team.id, name: teamName(team), groupLabel: team.groupLabel })),
+        teams: match.category.teams.map((team) => ({ ...team, name: teamName(team) })),
       },
     ],
     match.category.matches,
@@ -995,7 +1086,12 @@ export async function getScorerMatch(token: string) {
 
   return {
     business: match.tournament.business,
-    tournament: { id: match.tournament.id, name: match.tournament.name, goldenPoint: match.tournament.goldenPoint },
+    tournament: {
+      id: match.tournament.id,
+      name: match.tournament.name,
+      goldenPoint: match.tournament.goldenPoint,
+      sport: match.tournament.sport,
+    },
     category: match.category.name,
     match: { ...view, warnings: [] },
   };

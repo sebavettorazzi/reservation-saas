@@ -90,6 +90,9 @@ export async function POST(req: Request, context: Context) {
       if (!(await getSuperAdmin())) return NextResponse.json({ error: "Solo para el super admin." }, { status: 403 });
       const result = await simulateTournamentResults(businessId, tournamentId);
       if (!result) return NOT_FOUND();
+      if (result.status === "not_padel") {
+        return NextResponse.json({ error: "Simular resultados es solo para torneos de pádel." }, { status: 409 });
+      }
       return NextResponse.json({ ok: true, count: result.filled.length, remaining: result.remaining });
     }
     case "clear_fixture": {

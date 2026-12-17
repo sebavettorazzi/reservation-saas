@@ -64,6 +64,8 @@ export async function POST(req: Request, context: Context) {
       );
     case "invalid_result":
       return NextResponse.json({ error: "El resultado no define un ganador (al mejor de 3 sets)." }, { status: 400 });
+    case "rejected":
+      return NextResponse.json({ error: result.message }, { status: 409 });
     case "blocked":
       return NextResponse.json(
         { error: `No se puede cambiar: ${result.by} ya empezó. Borrá ese resultado primero.` },

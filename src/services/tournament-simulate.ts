@@ -12,9 +12,11 @@ export type SimulatedMatch = { title: string; sideA: string; sideB: string; scor
 export async function simulateTournamentResults(businessId: string, tournamentId: string) {
   const tournament = await prisma.tournament.findFirst({
     where: { id: tournamentId, businessId },
-    select: { goldenPoint: true, superTiebreak: true },
+    select: { goldenPoint: true, superTiebreak: true, sport: true },
   });
   if (!tournament) return null;
+  // Los partidos de fútbol se anotan con goles, no punto a punto.
+  if (tournament.sport !== "PADEL") return { status: "not_padel" as const };
   const rules: ScoreRules = { ...DEFAULT_RULES, goldenPoint: tournament.goldenPoint, superTiebreak: tournament.superTiebreak };
 
   // Cada pareja tiene un nivel, así los resultados son coherentes entre zona y cuadro.
@@ -72,5 +74,5 @@ export async function simulateTournamentResults(businessId: string, tournamentId
 
   const final = await getTournamentForAdmin(businessId, tournamentId);
   const remaining = (final?.matches ?? []).filter((match) => match.status !== "FINISHED").length;
-  return { filled, remaining };
+  return { status: "ok" as const, filled, remaining };
 }

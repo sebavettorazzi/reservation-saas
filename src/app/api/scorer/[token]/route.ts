@@ -41,6 +41,8 @@ export async function POST(req: Request, context: Context) {
       return NextResponse.json({ error: "El organizador cargó el resultado a mano." }, { status: 409 });
     case "invalid_result":
       return NextResponse.json({ error: "Resultado inválido." }, { status: 400 });
+    case "rejected":
+      return NextResponse.json({ error: result.message }, { status: 409 });
     case "blocked":
       return NextResponse.json({ error: `No se puede cambiar: ${result.by} ya empezó.` }, { status: 409 });
   }

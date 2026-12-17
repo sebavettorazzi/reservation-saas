@@ -14,8 +14,25 @@ import {
   type Side,
   type StandingRow,
 } from "./tournament-score";
+import {
+  cardsByPlayer,
+  footballScore,
+  footballStandings,
+  minuteLabel,
+  suspensions,
+  type FootballEvent,
+  type FootballRules,
+} from "./tournament-football";
 
-export type ResultTeam = { id: string; name: string; groupLabel: string | null };
+export type ResultPlayer = { id: string; name: string; number: number | null };
+
+export type ResultTeam = {
+  id: string;
+  name: string;
+  groupLabel: string | null;
+  /** Fútbol: lista de buena fe. */
+  players?: ResultPlayer[];
+};
 
 export type ResultMatch = {
   id: string;
@@ -38,6 +55,40 @@ export type ResultMatch = {
   staffId: string | null;
   startTime: Date | null;
   endTime: Date | null;
+  /** Fútbol. */
+  period?: number;
+  periodOver?: boolean;
+  penaltiesA?: number | null;
+  penaltiesB?: number | null;
+  events?: FootballEvent[];
+};
+
+export type FootballEventView = {
+  id: string;
+  type: FootballEvent["type"];
+  side: Side;
+  minute: string;
+  player: string | null;
+  assist: string | null;
+  /** Segunda amarilla del jugador en el partido (= roja). */
+  secondYellow: boolean;
+};
+
+/** Lo propio de un partido de fútbol. */
+export type FootballMatchView = {
+  goals: { a: number; b: number };
+  penalties: { a: number; b: number } | null;
+  /** 0 = no arrancó; 1 o 2 = tiempo en juego (o terminado, si `periodOver`). */
+  period: number;
+  periodOver: boolean;
+  halfMinutes: number;
+  events: FootballEventView[];
+  /** Jugadores de cada equipo, para elegir autor del gol o amonestado. */
+  players: { A: ResultPlayer[]; B: ResultPlayer[] };
+  /** Expulsados en este partido (no pueden volver a entrar). */
+  sentOff: string[];
+  /** Suspendidos para este partido, por tarjetas de partidos anteriores. */
+  suspended: { side: Side; playerId: string; name: string; reason: string }[];
 };
 
 export type TournamentMatchView = {
@@ -71,13 +122,24 @@ export type TournamentMatchView = {
   warnings: string[];
   /** Cronómetro: segundos acumulados y desde cuándo corre (null = pausado). */
   clock: { seconds: number; runningSince: string | null };
+  /** Solo en torneos de fútbol. */
+  football?: FootballMatchView;
+};
+
+export type GroupTableRow = StandingRow & {
+  name: string;
+  /** Fútbol. */
+  drawn?: number;
+  goalsFor?: number;
+  goalsAgainst?: number;
+  points?: number;
 };
 
 export type GroupTable = {
   groupLabel: string;
   /** Todos los partidos de la zona terminaron: la tabla es definitiva. */
   complete: boolean;
-  rows: (StandingRow & { name: string })[];
+  rows: GroupTableRow[];
 };
 
 export function parseManualSets(value: unknown): { a: number; b: number }[] | null {
@@ -107,23 +169,69 @@ export function matchTitle(match: Pick<ResultMatch, "stage" | "groupLabel" | "ro
 }
 
 /** Resuelve marcadores, tablas y cuadro de una categoría. */
-export function resolveCategory(teams: readonly ResultTeam[], matches: readonly ResultMatch[], rules: ScoreRules) {
+export function resolveCategory(
+  teams: readonly ResultTeam[],
+  matches: readonly ResultMatch[],
+  rules: ScoreRules,
+  /** Torneo de fútbol: goles, tabla por puntos y tarjetas. */
+  football: FootballRules | null = null
+) {
   const names = new Map(teams.map((team) => [team.id, team.name]));
-  const scores = new Map(matches.map((match) => [match.id, matchScore(match, rules)]));
+  const footballScores = new Map(
+    football
+      ? matches.map((match) => [
+          match.id,
+          footballScore({
+            status: match.status,
+            manualSets: match.manualSets,
+            penaltiesA: match.penaltiesA ?? null,
+            penaltiesB: match.penaltiesB ?? null,
+            events: match.events ?? [],
+          }),
+        ])
+      : []
+  );
+  const scores = new Map(
+    matches.map((match) => {
+      const goals = footballScores.get(match.id);
+      const score: LiveScore & { manual: boolean } = goals
+        ? { sets: [], current: null, winner: goals.winner, manual: goals.manual }
+        : matchScore(match, rules);
+      return [match.id, score];
+    })
+  );
 
   const groupLabels = [...new Set(teams.map((team) => team.groupLabel).filter((label): label is string => !!label))].sort();
   const tables: GroupTable[] = groupLabels.map((groupLabel) => {
     const groupMatches = matches.filter((match) => match.stage === "GROUP" && match.groupLabel === groupLabel);
+    const groupTeamIds = teams.filter((team) => team.groupLabel === groupLabel).map((team) => team.id);
+    if (football) {
+      const results = groupMatches.flatMap((match) => {
+        const score = footballScores.get(match.id)!;
+        return match.teamAId && match.teamBId && score.finished
+          ? [{ teamAId: match.teamAId, teamBId: match.teamBId, goalsA: score.goals.a, goalsB: score.goals.b }]
+          : [];
+      });
+      return {
+        groupLabel,
+        complete: groupMatches.length > 0 && results.length === groupMatches.length,
+        rows: footballStandings(groupTeamIds, results).map((row) => ({
+          ...row,
+          setsFor: 0,
+          setsAgainst: 0,
+          gamesFor: 0,
+          gamesAgainst: 0,
+          name: names.get(row.teamId) ?? "",
+        })),
+      };
+    }
     const finished = groupMatches.flatMap((match) => {
       const score = scores.get(match.id)!;
       return match.teamAId && match.teamBId && score.winner
         ? [{ teamAId: match.teamAId, teamBId: match.teamBId, sets: score.sets, winner: score.winner }]
         : [];
     });
-    const rows = groupStandings(
-      teams.filter((team) => team.groupLabel === groupLabel).map((team) => team.id),
-      finished
-    );
+    const rows = groupStandings(groupTeamIds, finished);
     return {
       groupLabel,
       complete: groupMatches.length > 0 && finished.length === groupMatches.length,
@@ -145,6 +253,7 @@ export function resolveCategory(teams: readonly ResultTeam[], matches: readonly 
   };
 
   const views = new Map<string, TournamentMatchView>();
+  const resolvedTeams = new Map<string, { teamAId: string | null; teamBId: string | null }>();
   // El cuadro se resuelve de la primera ronda a la final: cada ganador ocupa su lugar en la siguiente.
   const ordered = [...matches].sort(
     (left, right) =>
@@ -160,6 +269,7 @@ export function resolveCategory(teams: readonly ResultTeam[], matches: readonly 
     const title = matchTitle(match);
     const winnerId = score.winner === "A" ? teamAId : score.winner === "B" ? teamBId : null;
     if (match.stage === "KNOCKOUT" && winnerId) placed.set(`Ganador ${title}`, winnerId);
+    resolvedTeams.set(match.id, { teamAId, teamBId });
 
     views.set(match.id, {
       id: match.id,
@@ -188,7 +298,64 @@ export function resolveCategory(teams: readonly ResultTeam[], matches: readonly 
     });
   }
 
+  if (football) addFootball(teams, ordered, views, resolvedTeams, footballScores, football);
+
   return { matches: matches.map((match) => views.get(match.id)!), tables };
+}
+
+/** Suma a cada partido de fútbol goles, eventos con minuto, planteles y suspendidos. */
+function addFootball(
+  teams: readonly ResultTeam[],
+  ordered: readonly ResultMatch[],
+  views: Map<string, TournamentMatchView>,
+  resolvedTeams: Map<string, { teamAId: string | null; teamBId: string | null }>,
+  scores: Map<string, ReturnType<typeof footballScore>>,
+  rules: FootballRules
+) {
+  const players = new Map(teams.map((team) => [team.id, team.players ?? []]));
+  const playerNames = new Map(teams.flatMap((team) => (team.players ?? []).map((player) => [player.id, player.name])));
+
+  // Orden en que se juegan: por horario si lo tienen; si no, el del fixture.
+  const playOrder = [...ordered].sort((left, right) => {
+    if (left.startTime && right.startTime) return left.startTime.getTime() - right.startTime.getTime();
+    return ordered.indexOf(left) - ordered.indexOf(right);
+  });
+  const suspended = suspensions(
+    playOrder.map((match) => ({ ...match, ...resolvedTeams.get(match.id)!, events: match.events ?? [] })),
+    rules
+  );
+
+  for (const match of ordered) {
+    const view = views.get(match.id)!;
+    const score = scores.get(match.id)!;
+    const events = [...(match.events ?? [])].sort((left, right) => left.period - right.period || left.second - right.second);
+    const { players: cards, secondYellows } = cardsByPlayer(events);
+    view.football = {
+      goals: score.goals,
+      penalties: score.penalties,
+      period: match.period ?? 0,
+      periodOver: match.periodOver ?? false,
+      halfMinutes: rules.halfMinutes,
+      events: events.map((event) => ({
+        id: event.id,
+        type: event.type,
+        side: event.side === "B" ? "B" : "A",
+        minute: minuteLabel(rules.halfMinutes, event.period, event.second),
+        player: (event.playerId && playerNames.get(event.playerId)) || null,
+        assist: (event.assistId && playerNames.get(event.assistId)) || null,
+        secondYellow: secondYellows.has(event.id),
+      })),
+      players: {
+        A: (view.teamAId && players.get(view.teamAId)) || [],
+        B: (view.teamBId && players.get(view.teamBId)) || [],
+      },
+      sentOff: [...cards].filter(([, row]) => row.sentOff).map(([playerId]) => playerId),
+      suspended: (suspended.get(match.id) ?? []).map((item) => ({
+        ...item,
+        name: playerNames.get(item.playerId) ?? "",
+      })),
+    };
+  }
 }
 
 /**

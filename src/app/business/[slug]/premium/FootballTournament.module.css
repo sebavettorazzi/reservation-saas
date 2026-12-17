@@ -1,0 +1,101 @@
+.roster {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(219, 234, 254, 0.55);
+  text-align: left;
+  padding: 2px 4px 6px;
+}
+
+.table td {
+  padding: 5px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-variant-numeric: tabular-nums;
+}
+
+.remove {
+  border: 0;
+  background: transparent;
+  color: rgba(248, 113, 113, 0.8);
+  cursor: pointer;
+}
+
+.addRow {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 0.6fr auto;
+  gap: 6px;
+}
+
+.addRow input {
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #0f172a;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 13px;
+}
+
+.addRow button {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: #93c5fd;
+  color: #0a0f17;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(219, 234, 254, 0.6);
+}
+
+.scorers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+
+.scorers strong {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.ranking {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.ranking li > span small {
+  color: rgba(219, 234, 254, 0.55);
+}
+
+.ranking li {
+  padding: 2px 0;
+}
+
+.ranking li b {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
