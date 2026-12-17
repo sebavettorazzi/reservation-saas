@@ -20,9 +20,10 @@ async function main() {
 
   const tournament = await prisma.tournament.findUnique({
     where: { id: tournamentId },
-    select: { businessId: true, name: true, goldenPoint: true, superTiebreak: true, business: { select: { name: true } } },
+    select: { businessId: true, name: true, sport: true, goldenPoint: true, superTiebreak: true, business: { select: { name: true } } },
   });
   if (!tournament) throw new Error(`No existe un torneo con id "${tournamentId}".`);
+  if (tournament.sport !== "PADEL") throw new Error("Este simulador es solo para torneos de pádel.");
   const rules: ScoreRules = { ...DEFAULT_RULES, goldenPoint: tournament.goldenPoint, superTiebreak: tournament.superTiebreak };
 
   const first = await getTournamentForAdmin(tournament.businessId, tournamentId);

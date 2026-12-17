@@ -243,6 +243,7 @@
 }
 
 .field input,
+.field select,
 .field textarea,
 .linkRow input {
   width: 100%;
@@ -560,4 +561,27 @@
 
 .availability {
   color: #7dd3fc !important;
+}
+
+.linkButton {
+  justify-self: start;
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  color: #93c5fd;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.footballRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.field select option {
+  color: #0a0f17;
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import MatchScore, { type MatchScoreView } from "../torneos/MatchScore";
 import ScoreBoard from "../torneos/ScoreBoard";
+import FootballBoard, { type FootballAction, type FootballBoardMatch } from "../torneos/FootballBoard";
 import styles from "./MatchScorer.module.css";
 
 type ScorerMatch = MatchScoreView & {
@@ -11,6 +12,8 @@ type ScorerMatch = MatchScoreView & {
   staffId: string | null;
   startTime: string | null;
   scorerToken: string | null;
+  stage: "GROUP" | "KNOCKOUT";
+  football?: FootballBoardMatch["football"];
 };
 
 type ScoreBody =
@@ -25,7 +28,10 @@ type ScoreBody =
   | { action: "manual"; sets: { a: number; b: number }[] }
   | { action: "reset" }
   | { action: "schedule"; date: string; time: string; courtId: string }
-  | { action: "unschedule" };
+  | { action: "unschedule" }
+  | FootballAction
+  | { action: "manual_goals"; a: number; b: number; penaltiesA: number | null; penaltiesB: number | null }
+  | { action: "reopen" };
 
 function localDate(value: string) {
   return new Date(value).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Cordoba" });
@@ -191,6 +197,8 @@ export default function MatchScorer({
 
         {!match.ready ? (
           <p className={styles.hint}>Todavía no se sabe quiénes juegan: se define con los resultados anteriores.</p>
+        ) : match.football ? (
+          <FootballScoring match={{ ...match, football: match.football }} busy={busy} error={error} onScore={onScore} />
         ) : (
           <>
             <div className={styles.modes}>
@@ -271,5 +279,128 @@ export default function MatchScorer({
         )}
       </div>
     </div>
+  );
+}
+
+/** Carga de un partido de fútbol: en vivo (tiempos, goles, tarjetas) o el resultado final. */
+function FootballScoring({
+  match,
+  busy,
+  error,
+  onScore,
+}: {
+  match: ScorerMatch & FootballBoardMatch;
+  busy: boolean;
+  error: string | null;
+  onScore: (body: ScoreBody) => Promise<boolean>;
+}) {
+  const [mode, setMode] = useState<"live" | "final">(match.manual ? "final" : "live");
+  const [goals, setGoals] = useState({
+    a: match.status === "FINISHED" ? String(match.football.goals.a) : "",
+    b: match.status === "FINISHED" ? String(match.football.goals.b) : "",
+  });
+  const [penalties, setPenalties] = useState({
+    a: match.football.penalties ? String(match.football.penalties.a) : "",
+    b: match.football.penalties ? String(match.football.penalties.b) : "",
+  });
+  const tiedKnockout = match.stage === "KNOCKOUT" && goals.a !== "" && goals.a === goals.b;
+  const finished = match.status === "FINISHED";
+
+  return (
+    <>
+      <div className={styles.modes}>
+        <button type="button" className={mode === "live" ? styles.modeOn : styles.mode} onClick={() => setMode("live")}>
+          En vivo
+        </button>
+        <button type="button" className={mode === "final" ? styles.modeOn : styles.mode} onClick={() => setMode("final")}>
+          Resultado final
+        </button>
+      </div>
+
+      {mode === "live" ? (
+        <>
+          {match.manual && (
+            <p className={styles.hint}>El resultado se cargó a mano. Reabrí el partido para seguirlo en vivo.</p>
+          )}
+          <FootballBoard match={match} busy={busy} onAction={(body) => void onScore(body)} />
+        </>
+      ) : (
+        <>
+          <p className={styles.hint}>
+            Si no lo seguiste en vivo, cargá cuántos goles hizo cada uno. Los goles y tarjetas que ya estén cargados
+            siguen contando para goleadores y suspensiones.
+          </p>
+          <div
+            className={styles.setGrid}
+            style={{ gridTemplateColumns: `1fr repeat(${match.stage === "KNOCKOUT" ? 2 : 1}, 64px)` }}
+          >
+            <span />
+            <span className={styles.setHead}>Goles</span>
+            {match.stage === "KNOCKOUT" && <span className={styles.setHead}>Penales</span>}
+            {(["a", "b"] as const).map((side) => (
+              <div key={side} className={styles.setRow}>
+                <span className={styles.setName}>{side === "a" ? match.sideA : match.sideB}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  max="99"
+                  value={goals[side]}
+                  onChange={(event) => setGoals((current) => ({ ...current, [side]: event.target.value }))}
+                />
+                {match.stage === "KNOCKOUT" && (
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    max="99"
+                    disabled={!tiedKnockout}
+                    value={tiedKnockout ? penalties[side] : ""}
+                    onChange={(event) => setPenalties((current) => ({ ...current, [side]: event.target.value }))}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+          {match.stage === "KNOCKOUT" && <p className={styles.hint}>En el cuadro, si terminó empatado se define por penales.</p>}
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={busy || goals.a === "" || goals.b === ""}
+            onClick={() =>
+              void onScore({
+                action: "manual_goals",
+                a: Number(goals.a),
+                b: Number(goals.b),
+                penaltiesA: tiedKnockout && penalties.a !== "" ? Number(penalties.a) : null,
+                penaltiesB: tiedKnockout && penalties.b !== "" ? Number(penalties.b) : null,
+              })
+            }
+          >
+            Guardar resultado
+          </button>
+        </>
+      )}
+
+      {error && <p className={styles.error}>{error}</p>}
+
+      {finished && (
+        <button type="button" className={styles.secondary} disabled={busy} onClick={() => void onScore({ action: "reopen" })}>
+          Reabrir partido para corregir
+        </button>
+      )}
+      {match.status !== "PENDING" && (
+        <button
+          type="button"
+          className={styles.danger}
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm("¿Borrar todo el partido? Se pierden goles, tarjetas y el reloj.")) void onScore({ action: "reset" });
+          }}
+        >
+          Borrar resultado
+        </button>
+      )}
+    </>
   );
 }

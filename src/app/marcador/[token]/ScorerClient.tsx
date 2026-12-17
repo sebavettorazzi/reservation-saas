@@ -3,13 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import ScoreBoard, { type ScoreBoardAction } from "../../business/[slug]/torneos/ScoreBoard";
 import type { MatchScoreView } from "../../business/[slug]/torneos/MatchScore";
+import FootballBoard, { type FootballAction, type FootballBoardMatch } from "../../business/[slug]/torneos/FootballBoard";
 import styles from "./page.module.css";
 
 type ScorerData = {
   business: { name: string; slug: string | null; logoUrl: string | null };
-  tournament: { id: string; name: string; goldenPoint: boolean };
+  tournament: { id: string; name: string; goldenPoint: boolean; sport: "PADEL" | "FOOTBALL" };
   category: string;
-  match: MatchScoreView & { ready: boolean; manual: boolean; court: string | null };
+  match: MatchScoreView & {
+    ready: boolean;
+    manual: boolean;
+    court: string | null;
+    stage: "GROUP" | "KNOCKOUT";
+    football?: FootballBoardMatch["football"];
+  };
 };
 
 /**
@@ -35,7 +42,7 @@ export default function ScorerClient({ token, initial }: { token: string; initia
     return () => clearInterval(timer);
   }, [refresh, busy]);
 
-  async function act(action: ScoreBoardAction) {
+  async function act(action: ScoreBoardAction | FootballAction) {
     setBusy(true);
     setError(null);
     const response = await fetch(api, {
@@ -59,7 +66,8 @@ export default function ScorerClient({ token, initial }: { token: string; initia
     <main className={styles.page}>
       <header className={styles.header}>
         <p className={styles.eyebrow}>
-          {data.tournament.name} · {data.category}
+          {data.tournament.name}
+          {match.football ? "" : ` · ${data.category}`}
         </p>
         <h1>
           {match.title}
@@ -69,6 +77,15 @@ export default function ScorerClient({ token, initial }: { token: string; initia
 
       {!match.ready ? (
         <p className={styles.notice}>Todavía no se sabe quiénes juegan este partido.</p>
+      ) : match.football ? (
+        <>
+          {match.manual && <p className={styles.notice}>El organizador cargó el resultado final.</p>}
+          <FootballBoard
+            match={{ ...match, football: match.football }}
+            onAction={match.manual ? undefined : (action) => void act(action)}
+            busy={busy}
+          />
+        </>
       ) : match.manual ? (
         <>
           <ScoreBoard match={match} />

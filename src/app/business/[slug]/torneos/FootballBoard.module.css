@@ -1,0 +1,308 @@
+.board {
+  display: grid;
+  gap: 14px;
+}
+
+.score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.team {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.25;
+  color: rgba(226, 232, 240, 0.85);
+}
+
+.team:last-child {
+  text-align: right;
+}
+
+.winner {
+  color: #bbf7d0;
+}
+
+.goals {
+  display: grid;
+  justify-items: center;
+  font-size: 34px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+}
+
+.goals small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fde68a;
+}
+
+.clockRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.clock {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgba(219, 234, 254, 0.7);
+}
+
+.running {
+  color: #4ade80;
+}
+
+.state {
+  font-size: 13px;
+  color: rgba(219, 234, 254, 0.75);
+}
+
+.state em {
+  font-style: normal;
+  color: #fde68a;
+}
+
+.state small {
+  color: rgba(219, 234, 254, 0.5);
+}
+
+.suspended {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.1);
+  color: #fde68a;
+  font-size: 13px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.controls button {
+  flex: 1;
+}
+
+.primary,
+.secondary,
+.goalButton,
+.cardButton {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: #93c5fd;
+  color: #0a0f17;
+}
+
+.secondary {
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  background: transparent;
+  color: #dbeafe;
+}
+
+.primary:disabled,
+.secondary:disabled,
+.goalButton:disabled,
+.cardButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.side {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.side strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sideButtons {
+  display: grid;
+  gap: 6px;
+}
+
+.goalButton {
+  border: 0;
+  background: rgba(74, 222, 128, 0.2);
+  color: #bbf7d0;
+  font-size: 16px;
+}
+
+.cardButton {
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  background: transparent;
+  color: #fde68a;
+}
+
+.picker,
+.penalties {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(147, 197, 253, 0.25);
+  background: rgba(147, 197, 253, 0.06);
+}
+
+.label {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #93c5fd;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: rgba(219, 234, 254, 0.75);
+}
+
+.field select,
+.penaltyRow input {
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #0f172a;
+  color: #f8fafc;
+  font: inherit;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: rgba(219, 234, 254, 0.8);
+}
+
+.colors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.yellow,
+.yellowOn,
+.red,
+.redOn {
+  min-height: 42px;
+  border-radius: 10px;
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+  color: #f8fafc;
+}
+
+.yellow,
+.red {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.yellowOn {
+  border: 2px solid #facc15;
+  background: rgba(250, 204, 21, 0.15);
+}
+
+.redOn {
+  border: 2px solid #f87171;
+  background: rgba(248, 113, 113, 0.15);
+}
+
+.penaltyRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.penaltyRow label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.eventA,
+.eventB {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 13px;
+}
+
+.eventB {
+  background: rgba(147, 197, 253, 0.06);
+}
+
+.minute {
+  min-width: 42px;
+  font-variant-numeric: tabular-nums;
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.eventText {
+  flex: 1;
+  min-width: 0;
+}
+
+.eventText small {
+  color: rgba(219, 234, 254, 0.6);
+}
+
+.remove {
+  border: 0;
+  background: transparent;
+  color: rgba(248, 113, 113, 0.8);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.muted {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(219, 234, 254, 0.55);
+}
