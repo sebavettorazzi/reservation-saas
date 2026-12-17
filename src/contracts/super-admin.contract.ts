@@ -43,4 +43,3 @@ export const SetPasswordSchema = z.object({ password: PasswordSchema });
 
 export type AdminAccountInput = z.infer<typeof AdminAccountSchema>;
 export type CreateBusinessInput = z.infer<typeof CreateBusinessSchema>;
-
