@@ -804,7 +804,9 @@ export default function BusinessPublicClient({ slug }: { slug: string }) {
                   <strong>{selectedService ? formatCurrency(selectedService.price) : "-"}</strong>
                 </div>
               </div>
-            ) : (
+            ) : bookingResult ? null : (
+              // Después de reservar, los horarios se recargan y el turno recién
+              // tomado ya no figura: no es un error, el resumen va arriba.
               <p className={styles.stepHint}>
                 El horario elegido ya no está disponible. Volvé a elegir un horario.
               </p>
