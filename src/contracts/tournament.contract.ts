@@ -124,6 +124,7 @@ export const TournamentActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("schedule_matches") }),
   z.object({ action: z.literal("clear_schedule") }),
+  z.object({ action: z.literal("simulate_results") }),
 ]);
 
 export type RegisterFootballTeamInput = z.infer<typeof RegisterFootballTeamSchema>;

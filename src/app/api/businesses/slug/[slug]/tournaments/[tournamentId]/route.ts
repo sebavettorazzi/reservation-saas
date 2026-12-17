@@ -10,6 +10,8 @@ import {
   setRegistrationOpen,
   updateTournamentSettings,
 } from "@/services/tournaments";
+import { simulateTournamentResults } from "@/services/tournament-simulate";
+import { getSuperAdmin } from "@/lib/auth";
 import { authorizeTournaments, invalid } from "../authorize";
 
 type Context = { params: Promise<{ slug: string; tournamentId: string }> };
@@ -22,7 +24,9 @@ export async function GET(_req: Request, context: Context) {
   if ("error" in auth) return auth.error;
 
   const tournament = await getTournamentForAdmin(auth.business.id, tournamentId);
-  return tournament ? NextResponse.json(tournament) : NOT_FOUND();
+  if (!tournament) return NOT_FOUND();
+  // Simular resultados es para probar: solo lo ve el super admin.
+  return NextResponse.json({ ...tournament, canSimulate: Boolean(await getSuperAdmin()) });
 }
 
 /** Abrir o cerrar la inscripción, y armar o borrar el fixture de una categoría. */
@@ -81,6 +85,15 @@ export async function POST(req: Request, context: Context) {
     case "clear_schedule": {
       const count = await clearTournamentSchedule(businessId, tournamentId);
       return NextResponse.json({ ok: true, count });
+    }
+    case "simulate_results": {
+      if (!(await getSuperAdmin())) return NextResponse.json({ error: "Solo para el super admin." }, { status: 403 });
+      const result = await simulateTournamentResults(businessId, tournamentId);
+      if (!result) return NOT_FOUND();
+      if (result.status === "not_padel") {
+        return NextResponse.json({ error: "Simular resultados es solo para torneos de pádel." }, { status: 409 });
+      }
+      return NextResponse.json({ ok: true, count: result.filled.length, remaining: result.remaining });
     }
     case "clear_fixture": {
       const ok = await clearFixture(businessId, input.categoryId);
