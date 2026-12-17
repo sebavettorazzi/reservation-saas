@@ -163,6 +163,26 @@ function isPadel(court: Court) {
   return /p[aá]del/i.test(`${court.name} ${court.type ?? ""}`);
 }
 
+function sportsText(sports: Sport[]) {
+  if (sports.length > 1) return "Pádel por parejas o fútbol por equipos";
+  return sports[0] === "PADEL" ? "Pádel por parejas" : "Fútbol por equipos";
+}
+
+/**
+ * Deportes de torneo que tiene el negocio, según sus canchas: pádel si hay
+ * canchas de pádel, fútbol si hay otras. Sin canchas, los dos.
+ */
+function availableSports(courts: Court[]): Sport[] {
+  const sports: Sport[] = [];
+  if (courts.some(isPadel)) sports.push("PADEL");
+  if (courts.some((court) => !isPadel(court))) sports.push("FOOTBALL");
+  return sports.length > 0 ? sports : ["PADEL", "FOOTBALL"];
+}
+
+function courtsFor(courts: Court[], sport: Sport) {
+  return courts.filter((court) => (sport === "PADEL" ? isPadel(court) : !isPadel(court)));
+}
+
 async function readError(response: Response) {
   const payload = (await response.json().catch(() => null)) as { error?: string } | null;
   return payload?.error ?? "No se pudo guardar. Probá de nuevo.";
@@ -217,7 +237,7 @@ export default function TournamentsPanel({ slug }: { slug: string }) {
           <p className={styles.eyebrow}>Torneos</p>
           <h1>Torneos</h1>
           <p className={styles.lead}>
-            Pádel por parejas o fútbol por equipos: inscripción online, pagos, fixture y resultados en vivo. Las canchas
+            {sportsText(availableSports(courts))}: inscripción online, pagos, fixture y resultados en vivo. Las canchas
             del torneo quedan bloqueadas en la Agenda.
           </p>
         </div>
@@ -265,7 +285,7 @@ export default function TournamentsPanel({ slug }: { slug: string }) {
                     {tournament.status === "REGISTRATION" ? "Inscripción abierta" : "Inscripción cerrada"}
                   </span>
                   <small>
-                    {tournament.sport === "FOOTBALL" ? "Fútbol · " : "Pádel · "}
+                    {availableSports(courts).length > 1 && (tournament.sport === "FOOTBALL" ? "Fútbol · " : "Pádel · ")}
                     {tournament.teams} de {tournament.maxTeams} {teamsWord(tournament.sport)}
                   </small>
                 </span>
@@ -289,9 +309,8 @@ function CreateTournamentForm({
   onCancel: () => void;
   onCreated: (id: string) => void;
 }) {
-  const padelCourts = courts.filter(isPadel);
-  // Un complejo sin canchas de pádel arranca en fútbol.
-  const [sport, setSport] = useState<Sport>(padelCourts.length > 0 ? "PADEL" : "FOOTBALL");
+  const sports = availableSports(courts);
+  const [sport, setSport] = useState<Sport>(sports[0]);
   const football = sport === "FOOTBALL";
   const [halfMinutes, setHalfMinutes] = useState("25");
   const [yellowsForSuspension, setYellowsForSuspension] = useState("0");
@@ -303,15 +322,12 @@ function CreateTournamentForm({
   const [endDate, setEndDate] = useState(todayInput());
   const [dayStart, setDayStart] = useState("09:00");
   const [dayEnd, setDayEnd] = useState("23:00");
-  // Por defecto, las canchas de pádel (en un complejo sin pádel, ninguna).
-  const [courtIds, setCourtIds] = useState<string[]>(
-    (padelCourts.length > 0 ? padelCourts : courts).map((court) => court.id)
-  );
+  // Por defecto, las canchas del deporte elegido.
+  const [courtIds, setCourtIds] = useState<string[]>(courtsFor(courts, sports[0]).map((court) => court.id));
 
   function chooseSport(next: Sport) {
     setSport(next);
-    const nextCourts = next === "PADEL" ? padelCourts : courts.filter((court) => !isPadel(court));
-    setCourtIds(nextCourts.map((court) => court.id));
+    setCourtIds(courtsFor(courts, next).map((court) => court.id));
   }
   const [categories, setCategories] = useState<CategoryForm[]>([
     { name: "", maxTeams: DEFAULT_TEAMS, price: DEFAULT_PRICE },
@@ -363,6 +379,7 @@ function CreateTournamentForm({
     <section className={styles.card}>
       <p className={styles.eyebrow}>Nuevo torneo</p>
       <div className={styles.formGrid}>
+        {sports.length > 1 && (
         <div className={styles.chips} role="radiogroup" aria-label="Deporte">
           {(["PADEL", "FOOTBALL"] as const).map((option) => (
             <label key={option} className={sport === option ? styles.chipOn : styles.chip}>
@@ -371,6 +388,7 @@ function CreateTournamentForm({
             </label>
           ))}
         </div>
+        )}
         <label className={styles.field}>
           <span>Nombre</span>
           <input
