@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return data ? { title: `${data.tournament.name} · ${data.business.name}` } : {};
 }
 
-/** Página pública del torneo: inscripción por pareja, inscriptos, zonas y cuadro. */
+/** Página pública del torneo: inscripción (pareja o equipo con lista de buena fe), inscriptos, zonas, cuadro y goleadores. */
 export default async function TournamentPage({ params }: PageProps) {
   const data = await load(params);
   if (!data) notFound();

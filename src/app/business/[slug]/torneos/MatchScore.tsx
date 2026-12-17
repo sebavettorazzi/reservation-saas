@@ -24,7 +24,34 @@ export type MatchScoreView = {
   warnings?: string[];
   /** Cronómetro: segundos acumulados y desde cuándo corre. */
   clock?: { seconds: number; runningSince: string | null };
+  /** Fútbol: goles, penales y tiempo en juego. */
+  football?: {
+    goals: { a: number; b: number };
+    penalties: { a: number; b: number } | null;
+    period: number;
+    periodOver: boolean;
+    halfMinutes: number;
+  };
 };
+
+/** Segundos que marca el cronómetro ahora. */
+export function clockNow(clock: { seconds: number; runningSince: string | null } | undefined, now = Date.now()) {
+  if (!clock) return 0;
+  return clock.seconds + (clock.runningSince ? Math.max(0, Math.round((now - new Date(clock.runningSince).getTime()) / 1000)) : 0);
+}
+
+/** Estado de un partido de fútbol en juego: "1T 12'", "Entretiempo", "Penales". */
+export function footballStatus(match: MatchScoreView, now = Date.now()) {
+  const football = match.football;
+  if (!football || match.status !== "LIVE") return null;
+  if (football.periodOver) return football.period >= 2 ? "Penales" : "Entretiempo";
+  const minute = Math.floor(clockNow(match.clock, now) / 60) + 1;
+  const shown =
+    minute > football.halfMinutes
+      ? `${football.halfMinutes * football.period}+${minute - football.halfMinutes}`
+      : `${football.halfMinutes * (football.period - 1) + minute}`;
+  return `${football.period}T ${shown}'`;
+}
 
 /** Segundos del cronómetro a "1:05:09" o "45:09". */
 export function formatClock(totalSeconds: number) {
@@ -62,7 +89,7 @@ function setCell(set: SetScoreView, side: "a" | "b") {
   return set.tiebreak && set.a + set.b === 1 ? set.tiebreak[side] : set[side];
 }
 
-/** Tarjeta de un partido con su marcador: sets, games del set en juego y puntos. */
+/** Tarjeta de un partido con su marcador: sets, games del set en juego y puntos (o goles, en fútbol). */
 export default function MatchScore({
   match,
   onClick,
@@ -76,6 +103,7 @@ export default function MatchScore({
   hideTime?: boolean;
 }) {
   const live = match.status === "LIVE";
+  const football = match.football;
   const rows = (["A", "B"] as const).map((side) => {
     const key = side === "A" ? "a" : "b";
     return {
@@ -85,6 +113,8 @@ export default function MatchScore({
       games: live && match.current ? match.current.games[key] : null,
       points: live && match.current ? match.current.points[key] : null,
       won: match.winner === side,
+      goals: football ? football.goals[key] : null,
+      penalties: football?.penalties ? football.penalties[key] : null,
     };
   });
   const Tag = onClick ? "button" : "div";
@@ -98,8 +128,14 @@ export default function MatchScore({
       <span className={styles.header}>
         <small>{match.title}</small>
         {live && (
-          <em className={styles.liveBadge}>
-            {match.current?.superTiebreak ? "Super tie-break" : match.current?.tiebreak ? "Tie-break" : "En vivo"}
+          <em className={styles.liveBadge} suppressHydrationWarning>
+            {football
+              ? footballStatus(match)
+              : match.current?.superTiebreak
+                ? "Super tie-break"
+                : match.current?.tiebreak
+                  ? "Tie-break"
+                  : "En vivo"}
           </em>
         )}
         {!hideTime && match.startTime && match.status === "PENDING" && (
@@ -125,6 +161,8 @@ export default function MatchScore({
               {value}
             </span>
           ))}
+          {row.goals !== null && match.status !== "PENDING" && <span className={styles.goals}>{row.goals}</span>}
+          {row.penalties !== null && <span className={styles.penalties}>({row.penalties})</span>}
           {row.games !== null && <span className={styles.games}>{row.games}</span>}
           {row.points !== null && <span className={styles.points}>{row.points}</span>}
         </span>

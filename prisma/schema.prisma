@@ -305,6 +305,22 @@ enum TournamentStage {
   KNOCKOUT
 }
 
+/// Deporte del torneo: pádel (parejas, sets) o fútbol (equipos con lista de
+/// buena fe, goles, tarjetas y tiempos).
+enum TournamentSport {
+  PADEL
+  FOOTBALL
+}
+
+/// Lo que pasa en un partido de fútbol. Las dos amarillas a un mismo jugador
+/// en un partido cuentan como roja (se calcula al leer).
+enum TournamentEventType {
+  GOAL
+  OWN_GOAL
+  YELLOW
+  RED
+}
+
 /// Torneo por parejas (pádel). Las canchas elegidas quedan bloqueadas cada día
 /// del torneo dentro de la franja: el motor de disponibilidad las cuenta como
 /// ocupadas, así que no se pueden reservar.
@@ -325,6 +341,12 @@ model Tournament {
   /// Al inscribirse, cada pareja marca qué días puede y desde qué hora; el
   /// armado de horarios lo respeta. Lo prende o apaga el organizador.
   askAvailability Boolean      @default(false)
+  sport          TournamentSport @default(PADEL)
+  /// Fútbol: minutos de cada tiempo (se juegan 2).
+  halfMinutes    Int           @default(25)
+  /// Fútbol: amarillas acumuladas (en partidos distintos) que suspenden una
+  /// fecha. 0 = no se acumulan; la roja suspende siempre una fecha.
+  yellowsForSuspension Int     @default(0)
   status      TournamentStatus @default(REGISTRATION)
   createdAt   DateTime         @default(now())
 
@@ -368,9 +390,14 @@ model TournamentCategory {
   @@unique([tournamentId, name])
 }
 
+/// Pareja (pádel) o equipo (fútbol). En fútbol, player1 es el capitán o
+/// delegado (nombre y teléfono), player2 queda vacío y los jugadores van en
+/// la lista de buena fe (TournamentPlayer).
 model TournamentTeam {
   id           String    @id @default(uuid())
   categoryId   String
+  /// Nombre del equipo (fútbol).
+  teamName     String?
   player1Name  String
   player1Phone String
   player2Name  String
@@ -386,6 +413,7 @@ model TournamentTeam {
   createdAt    DateTime  @default(now())
 
   category TournamentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  players  TournamentPlayer[]
   matchesA TournamentMatch[]  @relation("TeamA")
   matchesB TournamentMatch[]  @relation("TeamB")
 
@@ -431,6 +459,13 @@ model TournamentMatch {
   /// Token del link para cargar el marcador sin entrar al panel
   /// (/marcador/<token>). Solo sirve para este partido; vacío = sin link.
   scorerToken  String?         @unique
+  /// Fútbol: tiempo en juego (0 = no arrancó, 1 = primer tiempo, 2 = segundo)
+  /// y si ese tiempo ya terminó. El cronómetro cuenta el tiempo en juego.
+  period       Int             @default(0)
+  periodOver   Boolean         @default(false)
+  /// Fútbol, cuadro: penales si terminó empatado.
+  penaltiesA   Int?
+  penaltiesB   Int?
   scoreUpdatedAt DateTime?
 
   tournament Tournament         @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
@@ -438,6 +473,46 @@ model TournamentMatch {
   teamA      TournamentTeam?    @relation("TeamA", fields: [teamAId], references: [id], onDelete: SetNull)
   teamB      TournamentTeam?    @relation("TeamB", fields: [teamBId], references: [id], onDelete: SetNull)
   staff      Staff?             @relation(fields: [staffId], references: [id])
+  events     TournamentMatchEvent[]
 
   @@index([tournamentId, categoryId])
+}
+
+/// Jugador de la lista de buena fe de un equipo de fútbol.
+model TournamentPlayer {
+  id        String   @id @default(uuid())
+  teamId    String
+  name      String
+  dni       String
+  /// Número de camiseta, opcional.
+  number    Int?
+  createdAt DateTime @default(now())
+
+  team    TournamentTeam         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  goals   TournamentMatchEvent[] @relation("EventPlayer")
+  assists TournamentMatchEvent[] @relation("EventAssist")
+
+  @@index([teamId])
+}
+
+/// Gol, gol en contra o tarjeta de un partido de fútbol. `side` es el equipo
+/// que suma el gol (en un gol en contra, el rival del jugador) o el del
+/// jugador amonestado. El minuto sale de `period` y `second` (segundos
+/// jugados de ese tiempo).
+model TournamentMatchEvent {
+  id        String              @id @default(uuid())
+  matchId   String
+  type      TournamentEventType
+  side      String
+  playerId  String?
+  assistId  String?
+  period    Int
+  second    Int
+  createdAt DateTime            @default(now())
+
+  match  TournamentMatch   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  player TournamentPlayer? @relation("EventPlayer", fields: [playerId], references: [id], onDelete: SetNull)
+  assist TournamentPlayer? @relation("EventAssist", fields: [assistId], references: [id], onDelete: SetNull)
+
+  @@index([matchId, createdAt])
 }

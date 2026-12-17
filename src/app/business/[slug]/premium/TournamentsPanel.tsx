@@ -5,6 +5,8 @@ import styles from "./TournamentsPanel.module.css";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../torneos/FixtureView";
 import ScheduleView from "../torneos/ScheduleView";
 import MatchScorer from "./MatchScorer";
+import type { FootballBoardMatch } from "../torneos/FootballBoard";
+import { FootballRoster, ScorersTable, type FootballTeamPlayer, type ScorerRow } from "./FootballTournament";
 
 type Court = { id: string; name: string; type: string | null };
 
@@ -14,9 +16,12 @@ type TournamentSummary = {
   startDate: string;
   endDate: string;
   status: "REGISTRATION" | "CLOSED";
+  sport: Sport;
   teams: number;
   maxTeams: number;
 };
+
+type Sport = "PADEL" | "FOOTBALL";
 
 type FormatOption = {
   groupSize: 3 | 4;
@@ -40,6 +45,9 @@ type Team = {
   paid: boolean;
   groupLabel: string | null;
   availability: Availability;
+  /** Fútbol: nombre del equipo y lista de buena fe. */
+  teamName: string | null;
+  players: FootballTeamPlayer[];
 };
 
 type Category = {
@@ -64,6 +72,7 @@ type Match = FixtureMatch & {
   court: string | null;
   warnings: string[];
   scorerToken: string | null;
+  football?: FootballBoardMatch["football"];
 };
 
 type Availability = { days: { date: string; fromMinute: number }[] } | null;
@@ -84,6 +93,10 @@ type TournamentDetail = {
   goldenPoint: boolean;
   superTiebreak: boolean;
   askAvailability: boolean;
+  sport: Sport;
+  halfMinutes: number;
+  yellowsForSuspension: number;
+  scorers: ScorerRow[];
 };
 
 type CategoryForm = { name: string; maxTeams: string; price: string };
@@ -96,6 +109,14 @@ const CATEGORY_SUGGESTIONS = [
 ];
 const DEFAULT_PRICE = "40000";
 const DEFAULT_TEAMS = "16";
+const FOOTBALL_DEFAULT_PRICE = "300000";
+const FOOTBALL_DEFAULT_TEAMS = "8";
+
+/** "parejas" o "equipos", según el deporte. */
+function teamsWord(sport: Sport, count = 2) {
+  if (sport === "FOOTBALL") return count === 1 ? "equipo" : "equipos";
+  return count === 1 ? "pareja" : "parejas";
+}
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(amount);
@@ -192,9 +213,10 @@ export default function TournamentsPanel({ slug }: { slug: string }) {
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Torneos</p>
-          <h1>Torneos de pádel</h1>
+          <h1>Torneos</h1>
           <p className={styles.lead}>
-            Inscripción online por pareja, pagos y fixture por categoría. Las canchas del torneo quedan bloqueadas en la Agenda.
+            Pádel por parejas o fútbol por equipos: inscripción online, pagos, fixture y resultados en vivo. Las canchas
+            del torneo quedan bloqueadas en la Agenda.
           </p>
         </div>
         {!creating && tournaments !== null && (
@@ -241,7 +263,8 @@ export default function TournamentsPanel({ slug }: { slug: string }) {
                     {tournament.status === "REGISTRATION" ? "Inscripción abierta" : "Inscripción cerrada"}
                   </span>
                   <small>
-                    {tournament.teams} de {tournament.maxTeams} parejas
+                    {tournament.sport === "FOOTBALL" ? "Fútbol · " : "Pádel · "}
+                    {tournament.teams} de {tournament.maxTeams} {teamsWord(tournament.sport)}
                   </small>
                 </span>
               </button>
@@ -265,6 +288,13 @@ function CreateTournamentForm({
   onCreated: (id: string) => void;
 }) {
   const padelCourts = courts.filter(isPadel);
+  // Un complejo sin canchas de pádel arranca en fútbol.
+  const [sport, setSport] = useState<Sport>(padelCourts.length > 0 ? "PADEL" : "FOOTBALL");
+  const football = sport === "FOOTBALL";
+  const [halfMinutes, setHalfMinutes] = useState("25");
+  const [yellowsForSuspension, setYellowsForSuspension] = useState("0");
+  const [footballTeams, setFootballTeams] = useState(FOOTBALL_DEFAULT_TEAMS);
+  const [footballPrice, setFootballPrice] = useState(FOOTBALL_DEFAULT_PRICE);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [startDate, setStartDate] = useState(todayInput());
@@ -272,7 +302,15 @@ function CreateTournamentForm({
   const [dayStart, setDayStart] = useState("09:00");
   const [dayEnd, setDayEnd] = useState("23:00");
   // Por defecto, las canchas de pádel (en un complejo sin pádel, ninguna).
-  const [courtIds, setCourtIds] = useState<string[]>(padelCourts.map((court) => court.id));
+  const [courtIds, setCourtIds] = useState<string[]>(
+    (padelCourts.length > 0 ? padelCourts : courts).map((court) => court.id)
+  );
+
+  function chooseSport(next: Sport) {
+    setSport(next);
+    const nextCourts = next === "PADEL" ? padelCourts : courts.filter((court) => !isPadel(court));
+    setCourtIds(nextCourts.map((court) => court.id));
+  }
   const [categories, setCategories] = useState<CategoryForm[]>([
     { name: "", maxTeams: DEFAULT_TEAMS, price: DEFAULT_PRICE },
   ]);
@@ -300,10 +338,13 @@ function CreateTournamentForm({
         dayStart,
         dayEnd,
         courtIds,
-        categories,
+        categories: football ? [{ name: "General", maxTeams: footballTeams, price: footballPrice }] : categories,
         goldenPoint,
         superTiebreak,
         askAvailability,
+        sport,
+        halfMinutes,
+        yellowsForSuspension,
       }),
     });
     setSaving(false);
@@ -320,9 +361,21 @@ function CreateTournamentForm({
     <section className={styles.card}>
       <p className={styles.eyebrow}>Nuevo torneo</p>
       <div className={styles.formGrid}>
+        <div className={styles.chips} role="radiogroup" aria-label="Deporte">
+          {(["PADEL", "FOOTBALL"] as const).map((option) => (
+            <label key={option} className={sport === option ? styles.chipOn : styles.chip}>
+              <input type="radio" name="sport" checked={sport === option} onChange={() => chooseSport(option)} />
+              {option === "PADEL" ? "Pádel (parejas)" : "Fútbol (equipos)"}
+            </label>
+          ))}
+        </div>
         <label className={styles.field}>
           <span>Nombre</span>
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Ej. Torneo de verano" />
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={football ? "Ej. Copa de verano F5" : "Ej. Torneo de verano"}
+          />
         </label>
         <div className={styles.fieldRow}>
           <label className={styles.field}>
@@ -366,6 +419,70 @@ function CreateTournamentForm({
           </div>
         </fieldset>
 
+        {football ? (
+          <fieldset className={styles.fieldset}>
+            <legend>Equipos y partidos</legend>
+            <div className={styles.footballRow}>
+              <label className={styles.field}>
+                <span>Cupo (equipos)</span>
+                <input
+                  type="number"
+                  min="3"
+                  max="64"
+                  value={footballTeams}
+                  onChange={(event) => setFootballTeams(event.target.value)}
+                />
+              </label>
+              <label className={styles.field}>
+                <span>Inscripción por equipo</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1000"
+                  value={footballPrice}
+                  onChange={(event) => setFootballPrice(event.target.value)}
+                />
+              </label>
+            </div>
+            <div className={styles.footballRow}>
+              <label className={styles.field}>
+                <span>Minutos de cada tiempo</span>
+                <input
+                  type="number"
+                  min="5"
+                  max="60"
+                  value={halfMinutes}
+                  onChange={(event) => setHalfMinutes(event.target.value)}
+                />
+              </label>
+              <label className={styles.field}>
+                <span>Suspensión por amarillas</span>
+                <select value={yellowsForSuspension} onChange={(event) => setYellowsForSuspension(event.target.value)}>
+                  <option value="0">No se acumulan</option>
+                  {[2, 3, 4, 5].map((count) => (
+                    <option key={count} value={count}>
+                      {count} amarillas = 1 fecha
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className={styles.hint}>
+              2 tiempos. En la zona: 3 puntos ganar, 1 empatar. En el cuadro, empate = penales. Doble amarilla en un
+              partido = roja, y la roja suspende la fecha siguiente. Cada equipo se inscribe con una lista de buena fe
+              de 7 a 14 jugadores.
+            </p>
+            <label className={askAvailability ? styles.chipOn : styles.chip}>
+              <input
+                type="checkbox"
+                checked={askAvailability}
+                onChange={(event) => setAskAvailability(event.target.checked)}
+              />
+              Pedir a los equipos qué días y desde qué hora pueden
+            </label>
+          </fieldset>
+        ) : (
+        <>
         <fieldset className={styles.fieldset}>
           <legend>Categorías</legend>
           <datalist id="tournament-category-suggestions">
@@ -455,13 +572,15 @@ function CreateTournamentForm({
             </label>
           </div>
         </fieldset>
+        </>
+        )}
 
         <label className={styles.field}>
           <span>Info para los jugadores (opcional)</span>
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="Ej. Premios, pelotas, formas de pago..."
+            placeholder={football ? "Ej. Premios, reglamento, formas de pago..." : "Ej. Premios, pelotas, formas de pago..."}
           />
         </label>
       </div>
@@ -561,7 +680,7 @@ function TournamentDetailView({
 
   async function removeTournament() {
     if (!tournament) return;
-    if (!window.confirm(`¿Borrar ${tournament.name}? Se pierden las parejas inscriptas y se liberan las canchas.`)) return;
+    if (!window.confirm(`¿Borrar ${tournament.name}? Se pierden los inscriptos y se liberan las canchas.`)) return;
     const response = await fetch(url, { method: "DELETE" });
     if (response.ok) onBack();
     else setFeedback({ tone: "error", text: await readError(response) });
@@ -579,6 +698,7 @@ function TournamentDetailView({
   }
 
   const open = tournament.status === "REGISTRATION";
+  const football = tournament.sport === "FOOTBALL";
   const anyFixture = tournament.categories.some((category) => category.hasFixture);
 
   return (
@@ -594,6 +714,9 @@ function TournamentDetailView({
           <p className={styles.lead}>
             {formatRange(tournament.startDate, tournament.endDate)} · {formatMinutes(tournament.dayStartMinute)} a{" "}
             {formatMinutes(tournament.dayEndMinute)} · {tournament.courts.map((court) => court.name).join(", ")}
+            {football &&
+              ` · Fútbol, 2 tiempos de ${tournament.halfMinutes}'` +
+                (tournament.yellowsForSuspension > 0 ? ` · ${tournament.yellowsForSuspension} amarillas = 1 fecha` : "")}
           </p>
         </div>
         <div className={styles.heroActions}>
@@ -664,7 +787,7 @@ function TournamentDetailView({
                 action(
                   { action: "update_settings", askAvailability: event.target.checked },
                   event.target.checked
-                    ? "Las parejas que se inscriban desde ahora van a marcar qué días y desde qué hora pueden."
+                    ? `Los ${football ? "equipos" : "parejas"} que se inscriban desde ahora van a marcar qué días y desde qué hora pueden.`
                     : "Ya no se piden días y horarios al inscribirse."
                 )
               }
@@ -677,7 +800,7 @@ function TournamentDetailView({
             <p className={styles.hint}>
               Tocá un partido para elegirle día, hora y cancha. En una misma cancha tiene que haber al menos 60
               minutos entre partidos. Si querés, &quot;Sugerir horarios&quot; reparte los que falten
-              {tournament.askAvailability ? " respetando los días y horas que marcó cada pareja" : ""}, y después los
+              {tournament.askAvailability ? ` respetando los días y horas que marcó cada ${teamsWord(tournament.sport, 1)}` : ""}, y después los
               movés como quieras.
             </p>
             <div className={styles.actions}>
@@ -710,6 +833,8 @@ function TournamentDetailView({
         <CategoryCard
           key={category.id}
           category={category}
+          sport={tournament.sport}
+          onRosterChange={(path, init, okText) => send(`${url}/teams/${path}`, init, okText)}
           matches={tournament.matches.filter((match) => match.categoryId === category.id)}
           registrationOpen={open}
           busy={busy}
@@ -718,7 +843,7 @@ function TournamentDetailView({
           }
           onRemoveTeam={(team) => {
             if (window.confirm(`¿Dar de baja a ${team.name}?`)) {
-              void send(`${url}/teams/${team.id}`, { method: "DELETE" }, "Pareja dada de baja.");
+              void send(`${url}/teams/${team.id}`, { method: "DELETE" }, football ? "Equipo dado de baja." : "Pareja dada de baja.");
             }
           }}
           onGenerate={(option) =>
@@ -740,6 +865,13 @@ function TournamentDetailView({
           }}
         />
       ))}
+
+      {football && tournament.scorers.length > 0 && (
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>Goleadores y asistencias</p>
+          <ScorersTable rows={tournament.scorers} />
+        </section>
+      )}
 
       {scoringId && tournament.matches.some((match) => match.id === scoringId) && (
         <MatchScorer
@@ -768,6 +900,8 @@ function TournamentDetailView({
 
 function CategoryCard({
   category,
+  sport,
+  onRosterChange,
   matches,
   registrationOpen,
   busy,
@@ -778,6 +912,8 @@ function CategoryCard({
   onMatchClick,
 }: {
   category: Category;
+  sport: Sport;
+  onRosterChange: (path: string, init: RequestInit, okText?: string) => Promise<boolean>;
   matches: Match[];
   registrationOpen: boolean;
   busy: boolean;
@@ -793,20 +929,23 @@ function CategoryCard({
       (option) => option.groupSize === category.groupSize && option.qualifiersPerGroup === category.qualifiersPerGroup
     ) ?? null;
   const [chosen, setChosen] = useState(0);
+  const [openRoster, setOpenRoster] = useState<string | null>(null);
+  const football = sport === "FOOTBALL";
+  const word = teamsWord(sport);
 
   return (
     <section className={styles.card}>
       <div className={styles.cardHeader}>
         <div>
-          <p className={styles.eyebrow}>Categoría</p>
-          <h2>{category.name}</h2>
+          <p className={styles.eyebrow}>{football ? "Inscriptos" : "Categoría"}</p>
+          <h2>{football ? "Equipos" : category.name}</h2>
         </div>
         <div className={styles.stats}>
           <span>
             <strong>
               {category.teams.length}/{category.maxTeams}
             </strong>
-            parejas
+            {word}
           </span>
           <span>
             <strong>
@@ -822,7 +961,7 @@ function CategoryCard({
       </div>
 
       {category.teams.length === 0 ? (
-        <p className={styles.muted}>Todavía no hay parejas inscriptas.</p>
+        <p className={styles.muted}>Todavía no hay {word} inscriptos.</p>
       ) : (
         <ol className={styles.teamList}>
           {category.teams.map((team) => (
@@ -830,9 +969,23 @@ function CategoryCard({
               <span className={styles.teamName}>
                 <strong>{team.name}</strong>
                 <small>
-                  {team.player1Phone} · {team.player2Phone}
+                  {football
+                    ? `${team.player1Name} · ${team.player1Phone} · ${team.players.length} jugadores`
+                    : `${team.player1Phone} · ${team.player2Phone}`}
                   {team.groupLabel ? ` · Zona ${team.groupLabel}` : ""}
                 </small>
+                {football && (
+                  <button
+                    type="button"
+                    className={styles.linkButton}
+                    onClick={() => setOpenRoster((current) => (current === team.id ? null : team.id))}
+                  >
+                    {openRoster === team.id ? "Ocultar lista" : "Ver lista de buena fe"}
+                  </button>
+                )}
+                {football && openRoster === team.id && (
+                  <FootballRoster team={team} busy={busy} onChange={onRosterChange} />
+                )}
                 {team.availability && <small className={styles.availability}>Puede: {availabilityText(team.availability)}</small>}
               </span>
               <button
@@ -887,11 +1040,11 @@ function CategoryCard({
         ) : registrationOpen ? (
           <p className={styles.muted}>Cerrá la inscripción para armar el fixture.</p>
         ) : category.formatOptions.length === 0 ? (
-          <p className={styles.muted}>Hacen falta al menos 3 parejas para armar el fixture.</p>
+          <p className={styles.muted}>Hacen falta al menos 3 {word} para armar el fixture.</p>
         ) : (
           <>
             <p className={styles.hint}>
-              Con {category.teams.length} parejas estos son los formatos posibles. Elegí uno y el sistema sortea las zonas.
+              Con {category.teams.length} {word} estos son los formatos posibles. Elegí uno y el sistema sortea las zonas.
             </p>
             <div className={styles.options}>
               {category.formatOptions.map((option, index) => (
@@ -903,7 +1056,7 @@ function CategoryCard({
                       {option.recommended && <em className={styles.recommended}>Recomendado</em>}
                     </strong>
                     <small>
-                      {option.groupMatches + option.knockoutMatches} partidos en total · cada pareja juega al menos{" "}
+                      {option.groupMatches + option.knockoutMatches} partidos en total · cada {teamsWord(sport, 1)} juega al menos{" "}
                       {option.minMatchesPerTeam}
                     </small>
                   </span>

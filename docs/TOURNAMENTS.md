@@ -1,6 +1,6 @@
 # Torneos (Premium)
 
-Pestaña **Torneos** del panel. Pensado para pádel, sirve para cualquier deporte por parejas.
+Pestaña **Torneos** del panel. Cada torneo es de **pádel** (parejas, sets) o de **fútbol** (equipos con lista de buena fe, goles y tarjetas): se elige al crearlo. Ver [Fútbol](#fútbol) más abajo.
 
 ## Cómo se usa
 
@@ -33,6 +33,20 @@ Pestaña **Torneos** del panel. Pensado para pádel, sirve para cualquier deport
 - Marcador y tablas: `src/services/tournament-score.ts` (el partido se guarda como lista de puntos "ABBA..."), `src/services/tournament-results.ts` (resuelve tablas y cuadro al leer).
 - Base y bloqueo de canchas: `src/services/tournaments.ts` (`listTournamentBlocks` lo usa `availability-engine.ts`).
 - Panel: `src/app/business/[slug]/premium/TournamentsPanel.tsx`. Página pública: `src/app/business/[slug]/torneos/[tournamentId]/`.
+
+## Fútbol
+
+Al crear el torneo se elige **Fútbol (equipos)**. En un complejo sin canchas de pádel viene elegido solo.
+
+- **Configuración**: cupo de equipos, precio por equipo (referencia $300.000), minutos de cada tiempo (se juegan 2) y si se acumulan amarillas (No, o 2 a 5 amarillas = 1 fecha). Una sola categoría por torneo.
+- **Inscripción**: nombre del equipo, delegado (nombre y WhatsApp) y **lista de buena fe de 7 a 14 jugadores** con DNI (y número opcional). No se repiten nombre de equipo, teléfono del delegado ni DNI entre equipos. Desde el panel se ve la lista de cada equipo y se pueden sumar (hasta 14) o sacar jugadores (no si ya tienen goles, asistencias o tarjetas).
+- **Zonas**: igual que en pádel (3 o 4 equipos, formatos recomendados). Tabla con PJ, G, E, P, GF, GC, DG y Pts: **3 por ganar, 1 por empatar**. Desempate: puntos, diferencia de gol, goles a favor, los partidos entre los empatados (mismos criterios) y sorteo (fijo por equipo).
+- **Cuadro**: si termina empatado se define **por penales** directo (sin alargue).
+- **Pantalla del partido** (panel o link `/marcador/<token>`): Arrancar 1° tiempo, pausar y seguir el reloj, Terminar tiempo, Arrancar 2° tiempo, Terminar partido. Botón **⚽ Gol** por equipo (autor, asistencia opcional, o gol en contra) y **🟨 Tarjeta** (amarilla o roja y a quién). El minuto sale del reloj ("23'", y "20+2'" en el descuento). Cada evento se puede borrar. En el cuadro, si termina empatado aparece la carga de penales. También se puede cargar solo el **Resultado final** (goles y penales), y **Reabrir partido** para corregir.
+- **Tarjetas**: dos amarillas en un partido = roja (el jugador ya no se puede elegir). La roja suspende el partido siguiente del equipo; si se configuró, cada N amarillas en partidos distintos también. El partido siguiente muestra los suspendidos y no deja cargarles goles ni tarjetas.
+- **Goleadores y asistencias**: en el panel y en la página pública (los goles en contra no cuentan). En la página pública, los partidos en vivo muestran reloj, goles con autor y tarjetas.
+
+Código: reglas puras en `src/services/tournament-football.ts` (tests en `tests/tournament-football.test.ts`); base de datos (inscripción, jugadores, carga del partido) en `src/services/tournament-football-db.ts`; modelos `TournamentPlayer` y `TournamentMatchEvent` y campos `sport`, `halfMinutes`, `yellowsForSuspension`, `period`, `periodOver`, `penaltiesA/B`. Pantalla del partido: `src/app/business/[slug]/torneos/FootballBoard.tsx`; inscripción: `torneos/[tournamentId]/FootballRegisterForm.tsx`; lista de buena fe y goleadores del panel: `premium/FootballTournament.tsx`.
 
 ## Pendiente
 

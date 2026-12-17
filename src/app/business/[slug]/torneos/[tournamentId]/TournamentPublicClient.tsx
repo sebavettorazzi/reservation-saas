@@ -5,9 +5,17 @@ import { useRouter } from "next/navigation";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../FixtureView";
 import MatchScore from "../MatchScore";
 import ScheduleView from "../ScheduleView";
+import FootballRegisterForm from "./FootballRegisterForm";
+import FootballBoard, { type FootballBoardMatch } from "../FootballBoard";
+import { ScorersTable, type ScorerRow } from "../../premium/FootballTournament";
 import styles from "./page.module.css";
 
-type Match = FixtureMatch & { categoryId: string; startTime: string | null; court: string | null };
+type Match = FixtureMatch & {
+  categoryId: string;
+  startTime: string | null;
+  court: string | null;
+  football?: FootballBoardMatch["football"];
+};
 
 type Tournament = {
   name: string;
@@ -18,6 +26,9 @@ type Tournament = {
   dayStartMinute: number;
   dayEndMinute: number;
   askAvailability: boolean;
+  sport: "PADEL" | "FOOTBALL";
+  halfMinutes: number;
+  scorers: ScorerRow[];
   categories: {
     id: string;
     name: string;
@@ -25,7 +36,7 @@ type Tournament = {
     maxTeams: number;
     spotsLeft: number;
     qualifiersPerGroup: number;
-    teams: { name: string; groupLabel: string | null }[];
+    teams: { name: string; groupLabel: string | null; players: number }[];
     tables: GroupTableView[];
   }[];
   matches: Match[];
@@ -90,6 +101,8 @@ export default function TournamentPublicClient({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ name: string; category: string; price: number } | null>(null);
 
+  const football = tournament.sport === "FOOTBALL";
+  const word = football ? "equipos" : "parejas";
   const liveMatches = tournament.matches.filter((match) => match.status === "LIVE");
   const hasFixture = tournament.matches.length > 0;
 
@@ -99,6 +112,61 @@ export default function TournamentPublicClient({
     const timer = setInterval(() => router.refresh(), liveMatches.length > 0 ? 8000 : 60000);
     return () => clearInterval(timer);
   }, [router, hasFixture, liveMatches.length]);
+
+  const availabilityFields = tournament.askAvailability ? (
+    <fieldset className={styles.player}>
+      <legend>¿Cuándo pueden jugar?</legend>
+      <p className={styles.hintSmall}>Marcá los días y desde qué hora. Lo usamos para armar los horarios.</p>
+      {days.map((day) => (
+        <div key={day} className={styles.availabilityRow}>
+          <label className={styles.dayCheck}>
+            <input
+              type="checkbox"
+              checked={availability[day]?.on ?? false}
+              onChange={(event) =>
+                setAvailability((current) => ({
+                  ...current,
+                  [day]: { ...current[day], on: event.target.checked },
+                }))
+              }
+            />
+            {new Date(`${day}T12:00:00-03:00`).toLocaleDateString("es-AR", {
+              weekday: "long",
+              day: "numeric",
+              month: "numeric",
+              timeZone: "America/Argentina/Cordoba",
+            })}
+          </label>
+          <select
+            disabled={!availability[day]?.on}
+            value={availability[day]?.from}
+            onChange={(event) =>
+              setAvailability((current) => ({
+                ...current,
+                [day]: { ...current[day], from: Number(event.target.value) },
+              }))
+            }
+          >
+            {startOptions.map((minute) => (
+              <option key={minute} value={minute}>
+                desde las {formatMinutes(minute)}
+              </option>
+            ))}
+          </select>
+        </div>
+      ))}
+    </fieldset>
+  ) : null;
+
+  function availabilityPayload() {
+    return tournament.askAvailability
+      ? {
+          days: days
+            .filter((day) => availability[day]?.on)
+            .map((day) => ({ date: day, fromMinute: availability[day].from })),
+        }
+      : undefined;
+  }
 
   function update(patch: Partial<Form>) {
     setForm((current) => ({ ...current, ...patch }));
@@ -115,13 +183,7 @@ export default function TournamentPublicClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          availability: tournament.askAvailability
-            ? {
-                days: days
-                  .filter((day) => availability[day]?.on)
-                  .map((day) => ({ date: day, fromMinute: availability[day].from })),
-              }
-            : undefined,
+          availability: availabilityPayload(),
         }),
       }
     );
@@ -161,13 +223,13 @@ export default function TournamentPublicClient({
         <ul className={styles.categories}>
           {tournament.categories.map((category) => (
             <li key={category.id}>
-              <strong>{category.name}</strong>
+              <strong>{football ? "Fútbol" : category.name}</strong>
               <span>
                 {open
-                  ? `${formatCurrency(category.price)} por pareja · ${
+                  ? `${formatCurrency(category.price)} por ${football ? "equipo" : "pareja"} · ${
                       category.spotsLeft > 0 ? `quedan ${category.spotsLeft} lugares` : "completo"
                     }`
-                  : `${category.teams.length} parejas`}
+                  : `${category.teams.length} ${word}`}
               </span>
             </li>
           ))}
@@ -178,20 +240,50 @@ export default function TournamentPublicClient({
         <section className={styles.card}>
           <p className={styles.eyebrow}>En vivo</p>
           <div className={styles.liveList}>
-            {liveMatches.map((match) => (
+            {liveMatches.map((match) =>
+              match.football ? (
+                <div key={match.id} className={styles.liveFootball}>
+                  <p className={styles.hintSmall}>
+                    {match.title}
+                    {match.court ? ` · ${match.court}` : ""}
+                  </p>
+                  <FootballBoard match={{ ...match, football: match.football }} />
+                </div>
+              ) : (
               <MatchScore
                 key={match.id}
                 match={{
                   ...match,
-                  title: `${tournament.categories.find((category) => category.id === match.categoryId)?.name ?? ""} · ${match.title}`,
+                  title: football
+                    ? match.title
+                    : `${tournament.categories.find((category) => category.id === match.categoryId)?.name ?? ""} · ${match.title}`,
                 }}
               />
-            ))}
+              )
+            )}
           </div>
         </section>
       )}
 
-      {open && (
+      {open && football && firstAvailable && (
+        <section className={styles.card}>
+          <FootballRegisterForm
+            registerUrl={`/api/businesses/slug/${encodeURIComponent(slug)}/tournaments/${tournamentId}/register`}
+            categoryId={firstAvailable.id}
+            price={firstAvailable.price}
+            availabilityFields={availabilityFields}
+            availability={availabilityPayload}
+          />
+        </section>
+      )}
+
+      {open && football && !firstAvailable && (
+        <section className={styles.card}>
+          <p className={styles.lead}>El cupo de equipos está completo.</p>
+        </section>
+      )}
+
+      {open && !football && (
         <section className={styles.card}>
           {done ? (
             <div className={styles.done}>
@@ -252,50 +344,7 @@ export default function TournamentPublicClient({
                   </label>
                 </fieldset>
               ))}
-              {tournament.askAvailability && (
-                <fieldset className={styles.player}>
-                  <legend>¿Cuándo pueden jugar?</legend>
-                  <p className={styles.hintSmall}>Marcá los días y desde qué hora. Lo usamos para armar los horarios.</p>
-                  {days.map((day) => (
-                    <div key={day} className={styles.availabilityRow}>
-                      <label className={styles.dayCheck}>
-                        <input
-                          type="checkbox"
-                          checked={availability[day]?.on ?? false}
-                          onChange={(event) =>
-                            setAvailability((current) => ({
-                              ...current,
-                              [day]: { ...current[day], on: event.target.checked },
-                            }))
-                          }
-                        />
-                        {new Date(`${day}T12:00:00-03:00`).toLocaleDateString("es-AR", {
-                          weekday: "long",
-                          day: "numeric",
-                          month: "numeric",
-                          timeZone: "America/Argentina/Cordoba",
-                        })}
-                      </label>
-                      <select
-                        disabled={!availability[day]?.on}
-                        value={availability[day]?.from}
-                        onChange={(event) =>
-                          setAvailability((current) => ({
-                            ...current,
-                            [day]: { ...current[day], from: Number(event.target.value) },
-                          }))
-                        }
-                      >
-                        {startOptions.map((minute) => (
-                          <option key={minute} value={minute}>
-                            desde las {formatMinutes(minute)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ))}
-                </fieldset>
-              )}
+              {availabilityFields}
               {error && <p className={styles.error}>{error}</p>}
               <button type="submit" className={styles.primaryButton} disabled={sending}>
                 {sending ? "Enviando..." : "Inscribir pareja"}
@@ -311,7 +360,9 @@ export default function TournamentPublicClient({
           <ScheduleView
             matches={tournament.matches.map((match) => ({
               ...match,
-              title: `${tournament.categories.find((category) => category.id === match.categoryId)?.name ?? ""} · ${match.title}`,
+              title: football
+                ? match.title
+                : `${tournament.categories.find((category) => category.id === match.categoryId)?.name ?? ""} · ${match.title}`,
             }))}
           />
         </section>
@@ -323,13 +374,16 @@ export default function TournamentPublicClient({
 
         return (
           <section key={category.id} className={styles.card}>
-            <p className={styles.eyebrow}>{category.name}</p>
+            <p className={styles.eyebrow}>{football ? "Equipos" : category.name}</p>
             {matches.length === 0 ? (
               <>
-                <h2>Parejas inscriptas</h2>
+                <h2>{football ? "Equipos inscriptos" : "Parejas inscriptas"}</h2>
                 <ol className={styles.teams}>
                   {category.teams.map((team) => (
-                    <li key={team.name}>{team.name}</li>
+                    <li key={team.name}>
+                      {team.name}
+                      {football ? ` (${team.players} jugadores)` : ""}
+                    </li>
                   ))}
                 </ol>
               </>
@@ -343,6 +397,13 @@ export default function TournamentPublicClient({
           </section>
         );
       })}
+
+      {football && tournament.scorers.length > 0 && (
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>Goleadores y asistencias</p>
+          <ScorersTable rows={tournament.scorers} />
+        </section>
+      )}
     </main>
   );
 }

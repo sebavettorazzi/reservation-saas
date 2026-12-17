@@ -28,6 +28,11 @@ export const CreateTournamentSchema = z
     goldenPoint: z.boolean().default(true),
     superTiebreak: z.boolean().default(true),
     askAvailability: z.boolean().default(false),
+    sport: z.enum(["PADEL", "FOOTBALL"]).default("PADEL"),
+    /** Fútbol: minutos de cada tiempo. */
+    halfMinutes: z.coerce.number().int().min(5, "Cada tiempo tiene que durar al menos 5 minutos.").max(60).default(25),
+    /** Fútbol: amarillas acumuladas que suspenden una fecha (0 = no se acumulan). */
+    yellowsForSuspension: z.coerce.number().int().min(0).max(10).default(0),
     categories: z.array(TournamentCategorySchema).min(1, "Agregá al menos una categoría."),
   })
   .transform((input) => ({ ...input, dayEnd: input.dayEnd === 0 ? 1440 : input.dayEnd }))
@@ -68,6 +73,39 @@ export const RegisterTeamSchema = z.object({
   player2Phone: PhoneSchema,
 });
 
+const DniSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/[.\s-]/g, ""))
+  .pipe(z.string().regex(/^\d{6,9}$/, "Poné un DNI válido (solo números)."));
+
+export const FootballPlayerSchema = z.object({
+  name: PlayerNameSchema,
+  dni: DniSchema,
+  number: z
+    .union([z.literal("").transform(() => null), z.null(), z.coerce.number().int().min(0).max(99)])
+    .optional()
+    .transform((value) => value ?? null),
+});
+
+/** Inscripción de un equipo de fútbol: delegado y lista de buena fe (7 a 14 jugadores). */
+export const RegisterFootballTeamSchema = z
+  .object({
+    categoryId: z.string().uuid("Elegí una categoría."),
+    availability: AvailabilitySchema.optional(),
+    teamName: z.string().trim().min(2, "Poné el nombre del equipo.").max(40),
+    captainName: PlayerNameSchema,
+    captainPhone: PhoneSchema,
+    players: z
+      .array(FootballPlayerSchema)
+      .min(7, "La lista de buena fe tiene que tener al menos 7 jugadores.")
+      .max(14, "La lista de buena fe puede tener hasta 14 jugadores."),
+  })
+  .refine((input) => new Set(input.players.map((player) => player.dni)).size === input.players.length, {
+    message: "Hay dos jugadores con el mismo DNI.",
+    path: ["players"],
+  });
+
 export const UpdateTeamSchema = z.object({ paid: z.boolean() });
 
 export const TournamentActionSchema = z.discriminatedUnion("action", [
@@ -88,6 +126,8 @@ export const TournamentActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("clear_schedule") }),
 ]);
 
+export type RegisterFootballTeamInput = z.infer<typeof RegisterFootballTeamSchema>;
+export type FootballPlayerInput = z.infer<typeof FootballPlayerSchema>;
 export type CreateTournamentInput = z.infer<typeof CreateTournamentSchema>;
 export type RegisterTeamInput = z.infer<typeof RegisterTeamSchema>;
 export type TournamentAction = z.infer<typeof TournamentActionSchema>;
@@ -106,6 +146,35 @@ export const ScoreMatchSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("undo") }),
   z.object({ action: z.literal("manual"), sets: z.array(SetSchema).min(1).max(5) }),
   z.object({ action: z.literal("reset") }),
+  z.object({ action: z.literal("period_start") }),
+  z.object({ action: z.literal("period_end") }),
+  z.object({
+    action: z.literal("goal"),
+    side: z.enum(["A", "B"]),
+    playerId: z.string().uuid().nullable().optional(),
+    assistId: z.string().uuid().nullable().optional(),
+    ownGoal: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal("card"),
+    side: z.enum(["A", "B"]),
+    playerId: z.string().uuid("Elegí el jugador."),
+    color: z.enum(["YELLOW", "RED"]),
+  }),
+  z.object({ action: z.literal("delete_event"), eventId: z.string().uuid() }),
+  z.object({
+    action: z.literal("penalties"),
+    a: z.coerce.number().int().min(0).max(99),
+    b: z.coerce.number().int().min(0).max(99),
+  }),
+  z.object({
+    action: z.literal("manual_goals"),
+    a: z.coerce.number().int().min(0).max(99),
+    b: z.coerce.number().int().min(0).max(99),
+    penaltiesA: z.coerce.number().int().min(0).max(99).nullable().optional(),
+    penaltiesB: z.coerce.number().int().min(0).max(99).nullable().optional(),
+  }),
+  z.object({ action: z.literal("reopen") }),
   z.object({
     action: z.literal("schedule"),
     date: DateSchema,
@@ -117,8 +186,30 @@ export const ScoreMatchSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("revoke_link") }),
 ]);
 
-/** Lo que se puede hacer desde el link del partido: solo el punto a punto. */
+/** Lo que se puede hacer desde el link del partido: el marcador en vivo. */
 export const ScorerActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("period_start") }),
+  z.object({ action: z.literal("period_end") }),
+  z.object({
+    action: z.literal("goal"),
+    side: z.enum(["A", "B"]),
+    playerId: z.string().uuid().nullable().optional(),
+    assistId: z.string().uuid().nullable().optional(),
+    ownGoal: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal("card"),
+    side: z.enum(["A", "B"]),
+    playerId: z.string().uuid("Elegí el jugador."),
+    color: z.enum(["YELLOW", "RED"]),
+  }),
+  z.object({ action: z.literal("delete_event"), eventId: z.string().uuid() }),
+  z.object({
+    action: z.literal("penalties"),
+    a: z.coerce.number().int().min(0).max(99),
+    b: z.coerce.number().int().min(0).max(99),
+  }),
+
   z.object({ action: z.literal("point"), side: z.enum(["A", "B"]) }),
   z.object({ action: z.literal("game"), side: z.enum(["A", "B"]) }),
   z.object({ action: z.literal("serve"), side: z.enum(["A", "B"]) }),
@@ -126,3 +217,6 @@ export const ScorerActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("clock_pause") }),
   z.object({ action: z.literal("undo") }),
 ]);
+
+/** Jugador agregado a la lista de buena fe desde el panel. */
+export const AddPlayerSchema = FootballPlayerSchema;
