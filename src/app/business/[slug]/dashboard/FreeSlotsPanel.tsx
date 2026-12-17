@@ -18,6 +18,7 @@ type CourtFreeSlots = {
   hours: { startMinute: number; endMinute: number } | null;
   special: boolean;
   note: string | null;
+  tournaments: { name: string; start: string; end: string }[];
 };
 
 function formatMinutes(minutes: number) {
@@ -113,7 +114,20 @@ export default function FreeSlotsPanel({
                 {court.name}
                 {dayNotice(court) && <small className={court.hours ? styles.special : styles.closed}>{dayNotice(court)}</small>}
               </span>
-              {!court.hours ? (
+              {court.tournaments.length > 0 ? (
+                <div className={styles.slotList}>
+                  {court.tournaments.map((block) => (
+                    <span key={`${block.name}-${block.start}`} className={styles.tournament}>
+                      🏆 {block.name} · {formatTime(block.start)} a {formatTime(block.end)}
+                    </span>
+                  ))}
+                  {court.slots.map((slot) => (
+                    <span key={slot.start} className={styles.slot} title={`${formatTime(slot.start)} a ${formatTime(slot.end)} · ${slot.serviceName}`}>
+                      {formatTime(slot.start)}
+                    </span>
+                  ))}
+                </div>
+              ) : !court.hours ? (
                 <span className={styles.muted}>Sin turnos: la cancha no abre este día</span>
               ) : court.slots.length > 0 ? (
                 <div className={styles.slotList}>

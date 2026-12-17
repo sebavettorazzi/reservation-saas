@@ -16,13 +16,15 @@ export type PlanFeature =
   /** Pedido de confirmación por WhatsApp 3 h antes del turno. */
   | "whatsappConfirmation"
   /** Aviso por WhatsApp al dueño: reserva nueva, turno confirmado y turno cancelado. */
-  | "whatsappOwnerAlerts";
+  | "whatsappOwnerAlerts"
+  /** Pestaña Torneos: inscripción online de parejas, fixture y canchas bloqueadas. */
+  | "tournaments";
 
 export const PLANS: readonly Plan[] = ["BASE", "PREMIUM"];
 
 const PLAN_FEATURES: Record<Plan, readonly PlanFeature[]> = {
   BASE: [],
-  PREMIUM: ["analytics", "finances", "whatsappConfirmation", "whatsappOwnerAlerts"],
+  PREMIUM: ["analytics", "finances", "whatsappConfirmation", "whatsappOwnerAlerts", "tournaments"],
 };
 
 export const PLAN_LABELS: Record<Plan, string> = {

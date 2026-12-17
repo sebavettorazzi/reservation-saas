@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import OwnerAlertsCard from "./OwnerAlertsCard";
+import TournamentsPanel from "./TournamentsPanel";
 import BusinessDashboardClient, { type DashboardTab } from "../dashboard/BusinessDashboardClient";
 import { hasFeature, type Plan } from "@/lib/plans";
 import styles from "./page.module.css";
@@ -122,7 +123,7 @@ type ExpenseForm = {
   expenseDate: string;
   notes: string;
 };
-type PremiumTab = DashboardTab | "analytics" | "finances";
+type PremiumTab = DashboardTab | "analytics" | "finances" | "tournaments";
 
 const EMPTY_EXPENSE_FORM: ExpenseForm = {
   title: "",
@@ -183,13 +184,19 @@ const PREMIUM_PERKS = [
     title: "Finanzas",
     text: "Registro de gastos, ingresos de turnos confirmados y resultado del período.",
   },
+  {
+    title: "Torneos",
+    text: "Inscripción online por pareja, control de pagos, fixture automático y canchas bloqueadas en la Agenda.",
+  },
 ];
+
+const UPSELL_TITLES = { analytics: "Estadísticas", finances: "Finanzas", tournaments: "Torneos" } as const;
 
 function PremiumUpsell({
   view,
   upgradeUrl,
 }: {
-  view: "analytics" | "finances";
+  view: keyof typeof UPSELL_TITLES;
   upgradeUrl: string | null;
 }) {
   return (
@@ -198,7 +205,7 @@ function PremiumUpsell({
         <p className={styles.eyebrow}>
           <span aria-hidden="true">🔒 </span>Plan Premium
         </p>
-        <h1>{view === "analytics" ? "Estadísticas" : "Finanzas"} es parte de Premium</h1>
+        <h1>{UPSELL_TITLES[view]} es parte de Premium</h1>
         <p className={styles.lead}>
           Tu negocio está en plan Base. Pasate a Premium para sumar:
         </p>
@@ -810,6 +817,7 @@ export default function PremiumDashboardClient({
     { id: "settings", label: "Configuración", locked: false },
     { id: "analytics", label: "Estadísticas", locked: !hasFeature(plan, "analytics") },
     { id: "finances", label: "Finanzas", locked: !hasFeature(plan, "finances") },
+    { id: "tournaments", label: "Torneos", locked: !hasFeature(plan, "tournaments") },
   ];
   const activeLocked = tabs.find((tab) => tab.id === activeTab)?.locked ?? false;
 
@@ -830,7 +838,9 @@ export default function PremiumDashboardClient({
           </button>
         ))}
       </nav>
-      {activeTab === "analytics" || activeTab === "finances" ? (
+      {activeTab === "tournaments" ? (
+        activeLocked ? <PremiumUpsell view="tournaments" upgradeUrl={upgradeUrl} /> : <TournamentsPanel slug={slug} />
+      ) : activeTab === "analytics" || activeTab === "finances" ? (
         activeLocked ? (
           <PremiumUpsell view={activeTab} upgradeUrl={upgradeUrl} />
         ) : (

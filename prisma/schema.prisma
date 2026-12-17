@@ -86,6 +86,7 @@ model Business {
   expenses   Expense[]
   notifications Notification[]
   members    BusinessMember[]
+  tournaments Tournament[]
 
   @@unique([name, ownerId])
 }
@@ -117,6 +118,8 @@ model Staff {
   appointments Appointment[]
   schedules    CourtSchedule[]
   scheduleExceptions CourtScheduleException[]
+  tournamentCourts   TournamentCourt[]
+  tournamentMatches  TournamentMatch[]
 
   services StaffService[]
 }
@@ -282,4 +285,125 @@ model Notification {
 
   @@index([businessId, status, scheduledAt])
   @@index([appointmentId])
+}
+
+/// Inscripción abierta o cerrada. El fixture se arma por categoría con la
+/// inscripción cerrada.
+enum TournamentStatus {
+  REGISTRATION
+  CLOSED
+}
+
+enum TournamentStage {
+  GROUP
+  KNOCKOUT
+}
+
+/// Torneo por parejas (pádel). Las canchas elegidas quedan bloqueadas cada día
+/// del torneo dentro de la franja: el motor de disponibilidad las cuenta como
+/// ocupadas, así que no se pueden reservar.
+model Tournament {
+  id          String           @id @default(uuid())
+  businessId  String
+  name        String
+  description String?
+  /// Primer y último día de juego (horario argentino), ambos incluidos.
+  startDate   DateTime         @db.Date
+  endDate     DateTime         @db.Date
+  /// Franja de juego de cada día, en minutos desde las 00:00 (1440 = medianoche).
+  dayStartMinute Int
+  dayEndMinute   Int
+  status      TournamentStatus @default(REGISTRATION)
+  createdAt   DateTime         @default(now())
+
+  business   Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  courts     TournamentCourt[]
+  categories TournamentCategory[]
+  matches    TournamentMatch[]
+
+  @@index([businessId, startDate])
+}
+
+/// Canchas que usa un torneo (bloqueadas en la franja de cada día).
+model TournamentCourt {
+  tournamentId String
+  staffId      String
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  staff      Staff      @relation(fields: [staffId], references: [id])
+
+  @@id([tournamentId, staffId])
+}
+
+model TournamentCategory {
+  id           String @id @default(uuid())
+  tournamentId String
+  name         String
+  /// Cupo de parejas.
+  maxTeams     Int
+  /// Precio de la inscripción por pareja (ARS).
+  price        Float
+  /// Formato elegido al armar el fixture: tamaño de zona (3 o 4) y cuántas
+  /// parejas pasan de cada zona al cuadro.
+  groupSize          Int @default(4)
+  qualifiersPerGroup Int @default(2)
+  createdAt    DateTime @default(now())
+
+  tournament Tournament        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  teams      TournamentTeam[]
+  matches    TournamentMatch[]
+
+  @@unique([tournamentId, name])
+}
+
+model TournamentTeam {
+  id           String    @id @default(uuid())
+  categoryId   String
+  player1Name  String
+  player1Phone String
+  player2Name  String
+  player2Phone String
+  /// Pago de la inscripción, marcado a mano desde el panel.
+  paid         Boolean   @default(false)
+  paidAt       DateTime?
+  /// Zona asignada al armar el fixture ("A", "B", ...).
+  groupLabel   String?
+  createdAt    DateTime  @default(now())
+
+  category TournamentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  matchesA TournamentMatch[]  @relation("TeamA")
+  matchesB TournamentMatch[]  @relation("TeamB")
+
+  @@index([categoryId, createdAt])
+}
+
+/// Partido del fixture. En zonas las dos parejas se conocen; en el cuadro
+/// pueden ser todavía un lugar ("1° Zona A", "Ganador Cuartos 1") hasta que
+/// haya resultados. Cancha y horario son opcionales: en el piloto no se asignan.
+model TournamentMatch {
+  id           String          @id @default(uuid())
+  tournamentId String
+  categoryId   String
+  stage        TournamentStage
+  /// Zona, solo en partidos de zona.
+  groupLabel   String?
+  /// En el cuadro: parejas que quedan en esa ronda (8 = cuartos, 4 = semis, 2 = final).
+  round        Int?
+  /// Orden dentro de la zona o de la ronda.
+  position     Int
+  teamAId      String?
+  teamBId      String?
+  slotALabel   String?
+  slotBLabel   String?
+  staffId      String?
+  startTime    DateTime?
+  endTime      DateTime?
+
+  tournament Tournament         @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  category   TournamentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  teamA      TournamentTeam?    @relation("TeamA", fields: [teamAId], references: [id], onDelete: SetNull)
+  teamB      TournamentTeam?    @relation("TeamB", fields: [teamBId], references: [id], onDelete: SetNull)
+  staff      Staff?             @relation(fields: [staffId], references: [id])
+
+  @@index([tournamentId, categoryId])
 }

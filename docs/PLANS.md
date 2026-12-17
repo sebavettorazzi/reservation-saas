@@ -16,8 +16,9 @@ La lista vive en un solo lugar: [`src/lib/plans.ts`](../src/lib/plans.ts).
 | Avisos al dueño por WhatsApp: reserva nueva, confirmado, cancelado (`whatsappOwnerAlerts`) | | ✓ |
 | Estadísticas (`analytics`) | | ✓ |
 | Finanzas (`finances`) | | ✓ |
+| Torneos: inscripción online, pagos, fixture y canchas bloqueadas (`tournaments`, ver docs/TOURNAMENTS.md) | | ✓ |
 
-En Base, Estadísticas y Finanzas se ven en el panel con un candado y una invitación a pasarse a Premium. El servidor tampoco devuelve esos datos: la API de estadísticas responde sin métricas, la de gastos responde 403 y el cron no manda WhatsApp de negocios Base. En Base las reservas quedan confirmadas al reservar.
+En Base, Estadísticas, Finanzas y Torneos se ven en el panel con un candado y una invitación a pasarse a Premium. El servidor tampoco devuelve esos datos: la API de estadísticas responde sin métricas, la de gastos responde 403 y el cron no manda WhatsApp de negocios Base. En Base las reservas quedan confirmadas al reservar.
 
 Para que el botón **Pasate a Premium** lleve a algún lado (un WhatsApp, un formulario o, más adelante, el checkout), cargar `PREMIUM_UPGRADE_URL`, por ejemplo `https://wa.me/549XXXXXXXXXX?text=Quiero%20pasarme%20a%20Premium`. Sin esa variable se muestra un texto que dice que lo pida a quien le dio acceso.
 
