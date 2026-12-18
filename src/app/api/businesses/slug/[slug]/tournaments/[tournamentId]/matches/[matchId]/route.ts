@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ScoreMatchSchema } from "@/contracts/tournament.contract";
-import { createScorerLink, revokeScorerLink, scoreMatch, setMatchSchedule } from "@/services/tournaments";
+import { createScorerLink, revokeScorerLink, scoreMatch, setMatchSchedule, setMatchTeams } from "@/services/tournaments";
 import { authorizeTournaments, invalid } from "../../../authorize";
 
 type Context = { params: Promise<{ slug: string; tournamentId: string; matchId: string }> };
@@ -25,6 +25,22 @@ export async function POST(req: Request, context: Context) {
     return (await revokeScorerLink(auth.business.id, matchId))
       ? NextResponse.json({ ok: true })
       : NextResponse.json({ error: "Partido no encontrado." }, { status: 404 });
+  }
+  if (input.action === "set_teams") {
+    const result = await setMatchTeams(auth.business.id, matchId, input);
+    switch (result.status) {
+      case "ok":
+        return NextResponse.json({ ok: true });
+      case "not_found":
+        return NextResponse.json({ error: "Partido no encontrado." }, { status: 404 });
+      case "has_result":
+        return NextResponse.json(
+          { error: "El partido ya tiene marcador. Borrá el resultado antes de cambiar las parejas." },
+          { status: 409 }
+        );
+      case "invalid":
+        return NextResponse.json({ error: result.message }, { status: 400 });
+    }
   }
   if (input.action === "schedule" || input.action === "unschedule") {
     const [hours, minutes] = input.action === "schedule" ? input.time.split(":").map(Number) : [0, 0];

@@ -534,6 +534,70 @@ export async function deleteTeam(businessId: string, teamId: string): Promise<De
   return "ok";
 }
 
+/** Cambia los jugadores o teléfonos de una pareja. Los cuadros y marcadores leen el nombre de acá. */
+export async function updateTeamPlayers(
+  businessId: string,
+  teamId: string,
+  data: { player1Name: string; player1Phone: string; player2Name: string; player2Phone: string }
+) {
+  const { count } = await prisma.tournamentTeam.updateMany({
+    where: { id: teamId, category: { tournament: { businessId } } },
+    data,
+  });
+  return count > 0;
+}
+
+export type SwapTeamsResult =
+  | { status: "ok" }
+  | { status: "not_found" }
+  | { status: "same_group" }
+  | { status: "played"; team: string };
+
+/**
+ * Intercambia de zona dos parejas de la misma categoría: cada una toma el
+ * lugar de la otra en sus partidos de zona (con sus horarios). Solo si
+ * ninguna de las dos jugó todavía un partido de zona.
+ */
+export async function swapTeamGroups(businessId: string, teamId: string, otherId: string): Promise<SwapTeamsResult> {
+  const teams = await prisma.tournamentTeam.findMany({
+    where: { id: { in: [teamId, otherId] }, category: { tournament: { businessId } } },
+    select: { id: true, categoryId: true, groupLabel: true, player1Name: true, player2Name: true },
+  });
+  const team = teams.find((item) => item.id === teamId);
+  const other = teams.find((item) => item.id === otherId);
+  if (!team || !other || team.categoryId !== other.categoryId || !team.groupLabel || !other.groupLabel) {
+    return { status: "not_found" };
+  }
+  if (team.groupLabel === other.groupLabel) return { status: "same_group" };
+
+  const matches = await prisma.tournamentMatch.findMany({
+    where: {
+      categoryId: team.categoryId,
+      stage: "GROUP",
+      OR: [{ teamAId: { in: [teamId, otherId] } }, { teamBId: { in: [teamId, otherId] } }],
+    },
+    select: { id: true, teamAId: true, teamBId: true, status: true, pointLog: true, manualSets: true },
+  });
+  const started = matches.find((match) => match.status !== "PENDING" || match.pointLog !== "" || match.manualSets !== null);
+  if (started) {
+    const who = [team, other].find((item) => item.id === started.teamAId || item.id === started.teamBId)!;
+    return { status: "played", team: teamName(who) };
+  }
+
+  const swap = (id: string | null) => (id === teamId ? otherId : id === otherId ? teamId : id);
+  await prisma.$transaction([
+    prisma.tournamentTeam.update({ where: { id: teamId }, data: { groupLabel: other.groupLabel } }),
+    prisma.tournamentTeam.update({ where: { id: otherId }, data: { groupLabel: team.groupLabel } }),
+    ...matches.map((match) =>
+      prisma.tournamentMatch.update({
+        where: { id: match.id },
+        data: { teamAId: swap(match.teamAId), teamBId: swap(match.teamBId) },
+      })
+    ),
+  ]);
+  return { status: "ok" };
+}
+
 export async function setRegistrationOpen(businessId: string, tournamentId: string, open: boolean) {
   const tournament = await prisma.tournament.findFirst({
     where: { id: tournamentId, businessId },
@@ -1050,6 +1114,64 @@ export async function setMatchSchedule(
     where: { id: matchId },
     data: { staffId: slot.staffId, startTime: start, endTime: end },
   });
+  return { status: "ok" };
+}
+
+export type SetMatchTeamsResult =
+  | { status: "ok" }
+  | { status: "not_found" }
+  | { status: "has_result" }
+  | { status: "invalid"; message: string };
+
+/**
+ * Cambia a mano quién juega un partido (cambios de último momento). En zona,
+ * las dos parejas tienen que ser de esa zona; en el cuadro, cualquiera de la
+ * categoría, o null para volver al cruce automático. Solo sin resultado cargado.
+ */
+export async function setMatchTeams(
+  businessId: string,
+  matchId: string,
+  input: { teamAId?: string | null; teamBId?: string | null }
+): Promise<SetMatchTeamsResult> {
+  const match = await prisma.tournamentMatch.findFirst({
+    where: { id: matchId, tournament: { businessId } },
+    select: {
+      id: true,
+      stage: true,
+      groupLabel: true,
+      teamAId: true,
+      teamBId: true,
+      slotALabel: true,
+      slotBLabel: true,
+      status: true,
+      pointLog: true,
+      manualSets: true,
+      category: { select: { teams: { select: { id: true, groupLabel: true } } } },
+    },
+  });
+  if (!match) return { status: "not_found" };
+  if (match.status !== "PENDING" || match.pointLog !== "" || match.manualSets !== null) return { status: "has_result" };
+
+  const teamAId = input.teamAId === undefined ? match.teamAId : input.teamAId;
+  const teamBId = input.teamBId === undefined ? match.teamBId : input.teamBId;
+  const teams = new Map(match.category.teams.map((team) => [team.id, team]));
+  for (const id of [teamAId, teamBId]) {
+    if (id && !teams.has(id)) return { status: "invalid", message: "Esa pareja no es de esta categoría." };
+  }
+  if (teamAId && teamAId === teamBId) return { status: "invalid", message: "Elegí dos parejas distintas." };
+  if (match.stage === "GROUP") {
+    if (!teamAId || !teamBId) return { status: "invalid", message: "En la zona hay que elegir las dos parejas." };
+    if ([teamAId, teamBId].some((id) => teams.get(id)!.groupLabel !== match.groupLabel)) {
+      return {
+        status: "invalid",
+        message: `Las dos parejas tienen que ser de la Zona ${match.groupLabel}. Para pasar una pareja de zona, usá "Cambiar de zona" en la lista de inscriptos.`,
+      };
+    }
+  } else if ((!teamAId && !match.slotALabel) || (!teamBId && !match.slotBLabel)) {
+    return { status: "invalid", message: "Elegí las dos parejas." };
+  }
+
+  await prisma.tournamentMatch.update({ where: { id: matchId }, data: { teamAId, teamBId, firstServer: null } });
   return { status: "ok" };
 }
 
