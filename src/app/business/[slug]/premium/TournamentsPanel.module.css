@@ -365,7 +365,7 @@
 }
 
 .teamName strong::before {
-  content: counter(team) ". ";
+  content: "#" counter(team) " ";
   color: rgba(219, 234, 254, 0.5);
 }
 
