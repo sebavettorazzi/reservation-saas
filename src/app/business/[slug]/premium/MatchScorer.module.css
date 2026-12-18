@@ -169,7 +169,7 @@
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
-  var(--color-text)-space: nowrap;
+  white-space: nowrap;
 }
 
 .setRow input {

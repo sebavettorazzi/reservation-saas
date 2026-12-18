@@ -46,7 +46,7 @@
   font-weight: 650;
   overflow: hidden;
   text-overflow: ellipsis;
-  var(--color-text)-space: nowrap;
+  white-space: nowrap;
 }
 
 .set,
