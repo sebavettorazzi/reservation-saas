@@ -113,7 +113,18 @@ export const RegisterFootballTeamSchema = z
     path: ["players"],
   });
 
-export const UpdateTeamSchema = z.object({ paid: z.boolean() });
+export const UpdateTeamSchema = z.union([
+  z.object({ paid: z.boolean() }),
+  /** Cambiar jugadores o teléfonos (se da de baja uno y entra otro). */
+  z.object({
+    player1Name: PlayerNameSchema,
+    player1Phone: z.union([z.string().trim().length(0), PhoneSchema]).default(""),
+    player2Name: PlayerNameSchema,
+    player2Phone: z.union([z.string().trim().length(0), PhoneSchema]).default(""),
+  }),
+  /** Intercambiar de zona con otra pareja de la misma categoría. */
+  z.object({ swapWithTeamId: z.string().uuid() }),
+]);
 
 export const TournamentActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("close_registration") }),

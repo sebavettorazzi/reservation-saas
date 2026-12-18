@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { UpdateTeamSchema } from "@/contracts/tournament.contract";
-import { deleteTeam, setTeamPaid } from "@/services/tournaments";
+import { deleteTeam, setTeamPaid, swapTeamGroups, updateTeamPlayers } from "@/services/tournaments";
 import { authorizeTournaments, invalid } from "../../../authorize";
 
 type Context = { params: Promise<{ slug: string; tournamentId: string; teamId: string }> };
 
 const NOT_FOUND = () => NextResponse.json({ error: "Pareja no encontrada." }, { status: 404 });
 
-/** Marca o desmarca el pago de la inscripción. */
+/** Marca o desmarca el pago, cambia los jugadores o intercambia de zona con otra pareja. */
 export async function PATCH(req: Request, context: Context) {
   const { slug, teamId } = await context.params;
   const auth = await authorizeTournaments(slug);
@@ -16,7 +16,29 @@ export async function PATCH(req: Request, context: Context) {
   const parsed = UpdateTeamSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return invalid(parsed.error.issues);
 
-  return (await setTeamPaid(auth.business.id, teamId, parsed.data.paid)) ? NextResponse.json({ ok: true }) : NOT_FOUND();
+  const input = parsed.data;
+  const businessId = auth.business.id;
+
+  if ("paid" in input) {
+    return (await setTeamPaid(businessId, teamId, input.paid)) ? NextResponse.json({ ok: true }) : NOT_FOUND();
+  }
+  if ("swapWithTeamId" in input) {
+    const result = await swapTeamGroups(businessId, teamId, input.swapWithTeamId);
+    switch (result.status) {
+      case "ok":
+        return NextResponse.json({ ok: true });
+      case "not_found":
+        return NOT_FOUND();
+      case "same_group":
+        return NextResponse.json({ error: "Las dos parejas ya están en la misma zona." }, { status: 409 });
+      case "played":
+        return NextResponse.json(
+          { error: `${result.team} ya jugó (o tiene marcador cargado) en su zona: no se puede cambiar.` },
+          { status: 409 }
+        );
+    }
+  }
+  return (await updateTeamPlayers(businessId, teamId, input)) ? NextResponse.json({ ok: true }) : NOT_FOUND();
 }
 
 export async function DELETE(_req: Request, context: Context) {

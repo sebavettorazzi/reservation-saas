@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import styles from "./TournamentsPanel.module.css";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../torneos/FixtureView";
 import ScheduleView from "../torneos/ScheduleView";
@@ -903,6 +903,9 @@ function TournamentDetailView({
           onTogglePaid={(team) =>
             send(`${url}/teams/${team.id}`, { method: "PATCH", body: JSON.stringify({ paid: !team.paid }) })
           }
+          onEditTeam={(team, body, okText) =>
+            send(`${url}/teams/${team.id}`, { method: "PATCH", body: JSON.stringify(body) }, okText)
+          }
           onRemoveTeam={(team) => {
             if (window.confirm(`¿Dar de baja a ${team.name}?`)) {
               void send(`${url}/teams/${team.id}`, { method: "DELETE" }, football ? "Equipo dado de baja." : "Pareja dada de baja.");
@@ -968,6 +971,7 @@ function CategoryCard({
   registrationOpen,
   busy,
   onTogglePaid,
+  onEditTeam,
   onRemoveTeam,
   onGenerate,
   onClear,
@@ -980,6 +984,7 @@ function CategoryCard({
   registrationOpen: boolean;
   busy: boolean;
   onTogglePaid: (team: Team) => void;
+  onEditTeam: (team: Team, body: object, okText: string) => Promise<boolean>;
   onRemoveTeam: (team: Team) => void;
   onGenerate: (option: FormatOption) => void;
   onClear: () => void;
@@ -992,6 +997,7 @@ function CategoryCard({
     ) ?? null;
   const [chosen, setChosen] = useState(0);
   const [openRoster, setOpenRoster] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const football = sport === "FOOTBALL";
   const word = teamsWord(sport);
 
@@ -1045,6 +1051,15 @@ function CategoryCard({
                     {openRoster === team.id ? "Ocultar lista" : "Ver lista de buena fe"}
                   </button>
                 )}
+                {!football && (
+                  <button
+                    type="button"
+                    className={styles.linkButton}
+                    onClick={() => setEditingId((current) => (current === team.id ? null : team.id))}
+                  >
+                    {editingId === team.id ? "Cerrar" : category.hasFixture ? "Editar o cambiar de zona" : "Editar"}
+                  </button>
+                )}
                 {team.availability && <small className={styles.availability}>Puede: {availabilityText(team.availability)}</small>}
               </span>
               <button
@@ -1060,6 +1075,19 @@ function CategoryCard({
                 <button type="button" className={styles.linkDanger} disabled={busy} onClick={() => onRemoveTeam(team)}>
                   Baja
                 </button>
+              )}
+              {!football && editingId === team.id && (
+                <div className={styles.rosterRow}>
+                  <TeamEditor
+                    team={team}
+                    others={category.teams.filter((other) => other.groupLabel && other.groupLabel !== team.groupLabel)}
+                    canSwap={category.hasFixture && Boolean(team.groupLabel)}
+                    busy={busy}
+                    onSave={async (body, okText) => {
+                      if (await onEditTeam(team, body, okText)) setEditingId(null);
+                    }}
+                  />
+                </div>
               )}
               {football && openRoster === team.id && (
                 <div className={styles.rosterRow}>
@@ -1139,5 +1167,99 @@ function CategoryCard({
         )}
       </div>
     </section>
+  );
+}
+
+/** Cambiar jugadores o teléfonos de una pareja, o intercambiarla de zona con otra que no haya jugado. */
+function TeamEditor({
+  team,
+  others,
+  canSwap,
+  busy,
+  onSave,
+}: {
+  team: Team;
+  others: Team[];
+  canSwap: boolean;
+  busy: boolean;
+  onSave: (body: object, okText: string) => Promise<void>;
+}) {
+  const [form, setForm] = useState({
+    player1Name: team.player1Name,
+    player1Phone: team.player1Phone,
+    player2Name: team.player2Name,
+    player2Phone: team.player2Phone,
+  });
+  const [swapWith, setSwapWith] = useState("");
+  const update = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
+
+  return (
+    <div className={styles.teamEditor}>
+      <form
+        className={styles.teamEditorGrid}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void onSave(form, "Pareja actualizada.");
+        }}
+      >
+        {([1, 2] as const).map((player) => (
+          <Fragment key={player}>
+            <label className={styles.field}>
+              <span>Jugador {player}</span>
+              <input
+                required
+                value={form[`player${player}Name`]}
+                onChange={(event) => update({ [`player${player}Name`]: event.target.value })}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Teléfono (opcional)</span>
+              <input
+                type="tel"
+                inputMode="tel"
+                value={form[`player${player}Phone`]}
+                onChange={(event) => update({ [`player${player}Phone`]: event.target.value })}
+              />
+            </label>
+          </Fragment>
+        ))}
+        <button type="submit" className={styles.primaryButton} disabled={busy}>
+          Guardar cambios
+        </button>
+      </form>
+      {canSwap && (
+        <div className={styles.teamEditorSwap}>
+          <label className={styles.field}>
+            <span>Cambiar de zona con</span>
+            <select value={swapWith} onChange={(event) => setSwapWith(event.target.value)}>
+              <option value="">Elegí una pareja de otra zona</option>
+              {others.map((other) => (
+                <option key={other.id} value={other.id}>
+                  Zona {other.groupLabel} · {other.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            disabled={busy || !swapWith}
+            onClick={() => {
+              const other = others.find((item) => item.id === swapWith);
+              if (
+                other &&
+                window.confirm(
+                  `¿Pasar ${team.name} a la Zona ${other.groupLabel} y ${other.name} a la Zona ${team.groupLabel}? Cada una toma los partidos y horarios de la otra.`
+                )
+              ) {
+                void onSave({ swapWithTeamId: other.id }, "Parejas intercambiadas de zona.");
+              }
+            }}
+          >
+            Intercambiar
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
