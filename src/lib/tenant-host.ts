@@ -60,6 +60,13 @@ export function resolveTenantSlug(host: string | null, rootDomain: string | unde
 
 /** A qué ruta interna reescribir un path pedido en el subdominio, o null si va tal cual. */
 export function tenantRewritePath(pathname: string, slug: string) {
+  const base = `/business/${encodeURIComponent(slug)}`;
+
+  // 2deabril.femori.ar/admin es el panel de ese negocio (pide login si hace falta).
+  if (pathname === "/admin" || pathname === "/admin/") {
+    return `${base}/dashboard`;
+  }
+
   const isShared = SHARED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const lastSegment = pathname.split("/").pop() ?? "";
 
@@ -68,7 +75,6 @@ export function tenantRewritePath(pathname: string, slug: string) {
     return null;
   }
 
-  const base = `/business/${encodeURIComponent(slug)}`;
   return pathname === "/" ? base : `${base}${pathname}`;
 }
 

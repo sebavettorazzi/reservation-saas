@@ -6,12 +6,13 @@ Cómo queda:
 | --- | --- |
 | `https://app.femori.ar` | La app (login, panel, super admin). Es la `NEXT_PUBLIC_APP_URL`. La raíz manda al login. |
 | `https://<negocio>.femori.ar` | La página pública de reservas de ese negocio, por ejemplo `tresdetres.femori.ar`. |
+| `https://<negocio>.femori.ar/admin` | El panel de ese negocio, por ejemplo `2deabril.femori.ar/admin`. Si no hay sesión pide login (con el logo del negocio) y vuelve a `/admin`. |
 | `https://femori.ar` y `www` | La web de ventas de Femori Studio (`src/app/page.tsx`, imágenes en `public/studio/`). |
 | `https://reservation-saas-3jwn.onrender.com` | Sigue andando igual. |
 
 El ruteo por subdominio está en `src/proxy.ts` y `src/lib/tenant-host.ts`. En un
 subdominio de negocio, `/` y las páginas públicas (`/torneos/...`) se reescriben a
-`/business/<slug>/...`; el panel, la API y los archivos se sirven igual que siempre.
+`/business/<slug>/...`, y `/admin` se reescribe a `/business/<slug>/dashboard`; el resto del panel, la API y los archivos se sirven igual que siempre.
 
 ## Variables (servicio web en Render)
 
@@ -55,3 +56,9 @@ onrender (`RENDER_EXTERNAL_URL`, la pone Render), así que el cambio de dominio 
 corta WhatsApp. Después de cambiar `NEXT_PUBLIC_APP_URL`, conviene apuntar el
 webhook del sender ("When a message comes in") a
 `https://app.femori.ar/api/whatsapp/twilio`.
+
+## Sesión por subdominio
+
+La cookie de sesión es del host donde se ingresó: entrar en `2deabril.femori.ar/admin`
+no deja logueado en `app.femori.ar` ni en otro complejo, y cerrar sesión en uno no
+cierra los demás. Así cada complejo tiene su panel separado.

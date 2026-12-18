@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser, getOwnedBusiness } from "@/lib/auth";
+import { parseSubdomainAliases, resolveTenantSlug } from "@/lib/tenant-host";
 import PremiumDashboardClient from "../premium/PremiumDashboardClient";
 
 export const metadata: Metadata = {
@@ -22,7 +24,13 @@ export default async function BusinessDashboardPage({ params }: PageProps) {
   const business = user ? await getOwnedBusiness(user, slug) : null;
 
   if (!business) {
-    redirect(`/admin/login?next=${encodeURIComponent(`/business/${slug}/dashboard`)}`);
+    // En el subdominio del negocio (2deabril.femori.ar/admin) se vuelve a /admin.
+    const requestHeaders = await headers();
+    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+    const onTenantHost =
+      resolveTenantSlug(host, process.env.ROOT_DOMAIN, parseSubdomainAliases(process.env.SUBDOMAIN_ALIASES)) === slug;
+    const next = onTenantHost ? "/admin" : `/business/${slug}/dashboard`;
+    redirect(`/admin/login?next=${encodeURIComponent(next)}&negocio=${encodeURIComponent(slug)}`);
   }
 
   // El plan se lee de la base en cada carga: cambiarlo no requiere deploy.
