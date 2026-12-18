@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma";
 import { getTournamentForAdmin } from "./tournaments";
+import { simulateFootballResults } from "./tournament-football-sim";
 import { DEFAULT_RULES, scoreFromPoints, type ScoreRules, type Side } from "./tournament-score";
 
 export type SimulatedMatch = { title: string; sideA: string; sideB: string; score: string };
@@ -16,6 +17,11 @@ export async function simulateTournamentResults(businessId: string, tournamentId
   });
   if (!tournament) return null;
   // Los partidos de fútbol se anotan con goles, no punto a punto.
+  if (tournament.sport === "FOOTBALL") {
+    const football = await simulateFootballResults(businessId, tournamentId);
+    if (!football) return null;
+    return { status: "ok" as const, filled: football.filled as SimulatedMatch[], remaining: football.remaining };
+  }
   if (tournament.sport !== "PADEL") return { status: "not_padel" as const };
   const rules: ScoreRules = { ...DEFAULT_RULES, goldenPoint: tournament.goldenPoint, superTiebreak: tournament.superTiebreak };
 

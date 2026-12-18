@@ -11,6 +11,7 @@ import {
   updateTournamentSettings,
 } from "@/services/tournaments";
 import { simulateTournamentResults } from "@/services/tournament-simulate";
+import { fillExampleTeams } from "@/services/tournament-football-sim";
 import { getSuperAdmin } from "@/lib/auth";
 import { authorizeTournaments, invalid } from "../authorize";
 
@@ -94,6 +95,22 @@ export async function POST(req: Request, context: Context) {
         return NextResponse.json({ error: "Simular resultados es solo para torneos de pádel." }, { status: 409 });
       }
       return NextResponse.json({ ok: true, count: result.filled.length, remaining: result.remaining });
+    }
+    case "fill_example": {
+      if (!(await getSuperAdmin())) return NextResponse.json({ error: "Solo para el super admin." }, { status: 403 });
+      const result = await fillExampleTeams(businessId, tournamentId);
+      switch (result.status) {
+        case "ok":
+          return NextResponse.json({ ok: true, teams: result.teams });
+        case "not_found":
+          return NOT_FOUND();
+        case "not_football":
+          return NextResponse.json({ error: "Los equipos de ejemplo son para torneos de fútbol." }, { status: 409 });
+        case "closed":
+          return NextResponse.json({ error: "Reabrí la inscripción para cargar equipos." }, { status: 409 });
+        case "full":
+          return NextResponse.json({ error: "El cupo ya está completo." }, { status: 409 });
+      }
     }
     case "clear_fixture": {
       const ok = await clearFixture(businessId, input.categoryId);
