@@ -854,7 +854,17 @@ async function freeMatchSlots(
     },
     select: { staffId: true, startTime: true, endTime: true },
   });
-  const busy = [...appointments, ...taken];
+  // Otro torneo del complejo con partidos en las mismas canchas (dos torneos el mismo finde).
+  const otherTournaments = await prisma.tournamentMatch.findMany({
+    where: {
+      tournamentId: { not: tournament.id },
+      staffId: { in: staffIds },
+      startTime: { lt: range.end },
+      endTime: { gt: range.start },
+    },
+    select: { staffId: true, startTime: true, endTime: true },
+  });
+  const busy = [...appointments, ...otherTournaments, ...taken];
 
   const slots: ScheduleSlot[] = [];
   for (let date = first; date <= last; date = addDays(date, 1)) {
@@ -1009,14 +1019,24 @@ export async function setMatchSchedule(
     where: {
       id: { not: matchId },
       staffId: slot.staffId,
-      tournamentId: tournament.id,
+      // Cualquier torneo del complejo: si hay dos a la vez, no pueden usar la misma cancha a la misma hora.
+      tournament: { businessId },
       startTime: { lt: end },
       endTime: { gt: start },
     },
-    select: { stage: true, groupLabel: true, round: true, position: true, category: { select: { name: true } } },
+    select: {
+      tournamentId: true,
+      stage: true,
+      groupLabel: true,
+      round: true,
+      position: true,
+      category: { select: { name: true } },
+      tournament: { select: { name: true } },
+    },
   });
   if (clash) {
-    return { status: "court_taken", by: `${clash.category.name} · ${matchTitle(clash)}` };
+    const where = clash.tournamentId === tournament.id ? "" : `${clash.tournament.name} · `;
+    return { status: "court_taken", by: `${where}${clash.category.name} · ${matchTitle(clash)}` };
   }
 
   await prisma.tournamentMatch.update({
