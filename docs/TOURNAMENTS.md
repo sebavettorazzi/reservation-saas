@@ -20,7 +20,8 @@ Pestaña **Torneos** del panel. Cada torneo es de **pádel** (parejas, sets) o d
 ## Reglas
 
 - Mínimo 3 parejas por categoría. Con 5 o menos se juega una sola zona.
-- Con el fixture armado no se dan de baja parejas ni se reabre la inscripción: primero se borra el fixture.
+- Con el fixture armado no se dan de baja parejas (primero se borra el fixture). La inscripción sí se puede reabrir: lo jugado no cambia y las parejas nuevas quedan "sin zona" hasta que el organizador las ubica con el selector de zona.
+- El organizador puede inscribir desde el panel ("+ Inscribir pareja" en cada categoría de pádel): teléfono opcional, con la inscripción cerrada o el cupo lleno, sin días obligatorios.
 - Borrar el torneo libera las canchas.
 - Con el cuadro empezado no se cambian resultados de zona, y un partido del cuadro no se cambia si el siguiente ya empezó: primero se borra ese resultado.
 

@@ -46,12 +46,6 @@ export async function POST(req: Request, context: Context) {
     case "close_registration": {
       const result = await setRegistrationOpen(businessId, tournamentId, input.action === "open_registration");
       if (result === "not_found") return NOT_FOUND();
-      if (result === "has_fixture") {
-        return NextResponse.json(
-          { error: "Hay categorías con fixture armado. Borralo antes de reabrir la inscripción." },
-          { status: 409 }
-        );
-      }
       return NextResponse.json({ ok: true });
     }
     case "generate_fixture": {
