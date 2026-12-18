@@ -15,6 +15,9 @@ const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700
 const WHATSAPP_URL =
   "https://wa.me/5493582409234?text=" + encodeURIComponent("Hola! Quiero saber más sobre el sistema de reservas de Femori.");
 
+const QUOTE_URL =
+  "https://wa.me/5493582409234?text=" + encodeURIComponent("Hola! Quiero pedir un presupuesto para el sistema de Femori.");
+
 export const metadata: Metadata = {
   title: "Femori Studio · Sistemas para complejos deportivos",
   description:
@@ -96,7 +99,7 @@ const CLIENTS = [
 const PLANS = [
   {
     name: "Base",
-    price: "US$ 45",
+    tagline: "Para empezar a recibir reservas online.",
     features: [
       "Página de reservas con tu marca",
       "Agenda con turnos libres",
@@ -107,7 +110,7 @@ const PLANS = [
   },
   {
     name: "Premium",
-    price: "US$ 80",
+    tagline: "Para tener el negocio entero bajo control.",
     highlight: true,
     features: [
       "Todo lo del plan Base",
@@ -232,14 +235,12 @@ export default function Home() {
 
       <section className={styles.section} id="planes">
         <p className={styles.eyebrow}>Planes</p>
-        <h2>Un abono mensual, sin sorpresas.</h2>
+        <h2>Un precio a la medida de tu negocio.</h2>
         <div className={styles.plans}>
           {PLANS.map((plan) => (
             <article key={plan.name} className={`${styles.plan} ${plan.highlight ? styles.planHighlight : ""}`}>
               <h3>{plan.name}</h3>
-              <p className={styles.price}>
-                {plan.price} <span>/ mes</span>
-              </p>
+              <p className={styles.tagline}>{plan.tagline}</p>
               <ul>
                 {plan.features.map((feature) => (
                   <li key={feature}>{feature}</li>
@@ -248,10 +249,15 @@ export default function Home() {
             </article>
           ))}
         </div>
-        <p className={styles.note}>
-          Precios orientativos, cobrados en pesos al dólar MEP. La puesta en marcha (carga de canchas, precios y
-          horarios) se cotiza según el complejo. Podés cambiar de plan cuando quieras.
-        </p>
+        <div className={styles.quote}>
+          <p>
+            El abono mensual se arma según el tamaño de tu negocio y los módulos que uses. Contame cuántas canchas
+            o puestos tenés y qué necesitás, y te paso un presupuesto. Podés cambiar de plan cuando quieras.
+          </p>
+          <a href={QUOTE_URL} className={styles.primary} target="_blank" rel="noopener noreferrer">
+            <WhatsAppIcon /> Pedí tu presupuesto
+          </a>
+        </div>
       </section>
 
       <section className={styles.contact} id="contacto">

@@ -331,18 +331,10 @@
   font-size: 22px;
 }
 
-.price {
-  margin-top: 12px !important;
-  font-size: 42px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.price span {
-  font-size: 16px;
-  font-weight: 500;
+.tagline {
+  margin-top: 8px !important;
   color: var(--femori-muted);
-  letter-spacing: 0;
+  line-height: 1.5;
 }
 
 .plan ul {
@@ -372,12 +364,26 @@
   transform: rotate(-45deg);
 }
 
-.note {
-  margin-top: 20px !important;
+.quote {
+  margin-top: 20px;
+  padding: 24px 28px;
+  border-radius: 22px;
+  border: 1px solid var(--femori-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.quote p {
   color: var(--femori-muted);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
-  max-width: 760px;
+  max-width: 680px;
+}
+
+.quote .primary {
+  flex-shrink: 0;
 }
 
 .contact {
@@ -477,5 +483,11 @@
 
   .contact {
     padding: 44px 20px;
+  }
+
+  .quote {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 22px;
   }
 }
