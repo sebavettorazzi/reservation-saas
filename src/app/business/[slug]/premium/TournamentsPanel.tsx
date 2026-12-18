@@ -823,6 +823,62 @@ function TournamentDetailView({
           )}
       </section>
 
+      {!football && (
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>Reglas de los partidos</p>
+          <p className={styles.hint}>
+            Al mejor de 3 sets, con tie-break en 6-6.{" "}
+            {tournament.superTiebreak
+              ? "Si quedan un set por lado, el tercero es un super tie-break a 10."
+              : "Si quedan un set por lado, se juega un tercer set completo."}
+          </p>
+          <div className={styles.settingsRow}>
+            <label className={!tournament.superTiebreak ? styles.chipOn : styles.chip}>
+              <input
+                type="radio"
+                name="third-set"
+                checked={!tournament.superTiebreak}
+                disabled={busy}
+                onChange={() =>
+                  window.confirm(
+                    "¿Jugar el tercer set completo? Los partidos que ya estén en el tercer set se recalculan con esta regla."
+                  ) && action({ action: "update_settings", superTiebreak: false }, "Listo: el tercer set se juega completo.")
+                }
+              />
+              Tercer set completo
+            </label>
+            <label className={tournament.superTiebreak ? styles.chipOn : styles.chip}>
+              <input
+                type="radio"
+                name="third-set"
+                checked={tournament.superTiebreak}
+                disabled={busy}
+                onChange={() =>
+                  window.confirm(
+                    "¿Definir con super tie-break a 10? Los partidos que ya estén en el tercer set se recalculan con esta regla."
+                  ) && action({ action: "update_settings", superTiebreak: true }, "Listo: el tercer set es un super tie-break a 10.")
+                }
+              />
+              Super tie-break a 10
+            </label>
+            <label className={tournament.goldenPoint ? styles.chipOn : styles.chip}>
+              <input
+                type="checkbox"
+                checked={tournament.goldenPoint}
+                disabled={busy}
+                onChange={(event) =>
+                  action(
+                    { action: "update_settings", goldenPoint: event.target.checked },
+                    event.target.checked ? "Punto de oro en 40-40 activado." : "Sin punto de oro: en 40-40 se juega ventaja."
+                  )
+                }
+              />
+              Punto de oro en 40-40
+            </label>
+          </div>
+        </section>
+      )}
+
       <section className={styles.card}>
         <p className={styles.eyebrow}>Horarios</p>
         <div className={styles.settingsRow}>
