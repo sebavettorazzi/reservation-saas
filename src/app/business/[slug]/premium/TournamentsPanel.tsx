@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { useTournamentVersion } from "@/lib/use-tournament-version";
 import styles from "./TournamentsPanel.module.css";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../torneos/FixtureView";
 import ScheduleView from "../torneos/ScheduleView";
@@ -654,6 +655,10 @@ function TournamentDetailView({
     void load();
     setPublicUrl(`${window.location.origin}/business/${slug}/torneos/${tournamentId}`);
   }, [load, slug, tournamentId]);
+
+  // Lo que se carga desde los links de marcador (u otro admin) aparece solo.
+  const live = tournament?.matches.some((match) => match.status === "LIVE") ?? false;
+  useTournamentVersion(slug, tournamentId, live ? 3000 : 10000, load);
 
   async function send(input: RequestInfo, init: RequestInit, okText?: string) {
     setBusy(true);
