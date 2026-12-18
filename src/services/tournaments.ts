@@ -30,10 +30,18 @@ import {
   roundRobin,
   type GroupSize,
 } from "./tournament-fixture";
+import { fixtureTeamName } from "./tournament-names";
 
 /** Nombre de la pareja ("Pérez / Gómez") o del equipo de fútbol. */
 export function teamName(team: { player1Name: string; player2Name: string; teamName?: string | null }) {
   return team.teamName || `${team.player1Name} / ${team.player2Name}`;
+}
+
+/** Equipos de una categoría (ordenados por inscripción) con su nombre corto para los cuadros. */
+function withFixtureNames<T extends { player1Name: string; player2Name: string; teamName?: string | null }>(
+  teams: readonly T[]
+) {
+  return teams.map((team, index) => ({ ...team, name: fixtureTeamName(team, index + 1) }));
 }
 
 function addDays(date: string, days: number) {
@@ -297,9 +305,9 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
     tournament,
     tournament.categories.map((category) => ({
       id: category.id,
-      teams: category.teams.map((team) => ({
+      teams: category.teams.map((team, index) => ({
         id: team.id,
-        name: teamName(team),
+        name: fixtureTeamName(team, index + 1),
         groupLabel: team.groupLabel,
         availability: team.availability,
         players: team.players,
@@ -402,7 +410,7 @@ export async function getPublicTournament(slug: string, tournamentId: string) {
     tournament,
     tournament.categories.map((category) => ({
       id: category.id,
-      teams: category.teams.map((team) => ({ ...team, name: teamName(team) })),
+      teams: withFixtureNames(category.teams),
     })),
     tournament.matches,
     tournament.courts.map(({ staff }) => staff)
@@ -712,7 +720,7 @@ async function scoreMatchWhere(where: Prisma.TournamentMatchWhereInput, input: S
       category: {
         select: {
           id: true,
-          teams: { select: TEAM_RESULT_SELECT },
+          teams: { orderBy: { createdAt: "asc" }, select: TEAM_RESULT_SELECT },
           matches: { select: MATCH_SELECT },
         },
       },
@@ -723,7 +731,7 @@ async function scoreMatchWhere(where: Prisma.TournamentMatchWhereInput, input: S
   const rules = rulesOf(match.tournament);
   const football = footballRulesOf(match.tournament);
   const { matches: views } = resolveCategory(
-    match.category.teams.map((team) => ({ ...team, name: teamName(team) })),
+    withFixtureNames(match.category.teams),
     match.category.matches,
     rules,
     football
@@ -1063,7 +1071,7 @@ export async function getScorerMatch(token: string) {
         select: {
           id: true,
           name: true,
-          teams: { select: TEAM_RESULT_SELECT },
+          teams: { orderBy: { createdAt: "asc" }, select: TEAM_RESULT_SELECT },
           matches: { select: MATCH_SELECT },
         },
       },
@@ -1076,7 +1084,7 @@ export async function getScorerMatch(token: string) {
     [
       {
         id: match.category.id,
-        teams: match.category.teams.map((team) => ({ ...team, name: teamName(team) })),
+        teams: withFixtureNames(match.category.teams),
       },
     ],
     match.category.matches,
