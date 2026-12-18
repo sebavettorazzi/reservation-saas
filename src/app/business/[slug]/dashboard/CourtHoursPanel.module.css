@@ -8,9 +8,9 @@
 .card {
   padding: 24px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(9, 14, 28, 0.84);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  box-shadow: 0 8px 24px rgba(44, 58, 49, 0.04);
   backdrop-filter: blur(18px);
 }
 
@@ -32,13 +32,13 @@
   text-transform: uppercase;
   letter-spacing: 0.18em;
   font-size: 11px;
-  color: #93c5fd;
+  color: var(--color-accent-text);
 }
 
 .muted {
   margin: 12px 0 0;
   font-size: 13px;
-  color: rgba(219, 234, 254, 0.62);
+  color: var(--color-text-soft);
 }
 
 .field {
@@ -48,7 +48,7 @@
 
 .field > span {
   font-size: 12px;
-  color: rgba(219, 234, 254, 0.64);
+  color: var(--color-text-soft);
 }
 
 .card select,
@@ -58,9 +58,9 @@
   width: 100%;
   padding: 0 10px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #eff6ff;
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-line);
+  color: var(--color-text);
+  background: var(--color-surface-soft);
   color-scheme: dark;
   font-variant-numeric: tabular-nums;
 }
@@ -81,27 +81,27 @@
   min-height: 34px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--color-line);
   font-size: 13px;
   cursor: pointer;
 }
 
 .chip {
-  color: rgba(219, 234, 254, 0.8);
+  color: var(--color-text-muted);
   background: transparent;
 }
 
 .chipActive {
-  color: #061624;
+  color: var(--color-on-primary);
   border-color: transparent;
-  background: #93c5fd;
+  background: var(--color-primary);
   font-weight: 600;
 }
 
 .notice {
   margin: 10px 0 0;
   font-size: 12px;
-  color: #fde68a;
+  color: var(--color-warning-text);
 }
 
 .week {
@@ -117,7 +117,7 @@
   gap: 8px;
   padding: 6px 10px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--color-surface-soft);
 }
 
 .dayClosed {
@@ -135,18 +135,18 @@
 .dayToggle input {
   width: 16px;
   height: 16px;
-  accent-color: #38bdf8;
+  accent-color: var(--color-accent-line);
 }
 
 .closedLabel {
   grid-column: 2 / -1;
   font-size: 13px;
-  color: rgba(219, 234, 254, 0.45);
+  color: var(--color-text-soft);
 }
 
 .hint {
   font-size: 12px;
-  color: rgba(219, 234, 254, 0.6);
+  color: var(--color-text-soft);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -169,7 +169,7 @@
   gap: 4px;
   padding: 3px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-surface-soft);
 }
 
 .segment,
@@ -181,13 +181,13 @@
 }
 
 .segment {
-  color: rgba(219, 234, 254, 0.75);
+  color: var(--color-text-muted);
   background: transparent;
 }
 
 .segmentActive {
-  color: #061624;
-  background: #93c5fd;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
   font-weight: 600;
 }
 
@@ -200,15 +200,15 @@
 }
 
 .feedback {
-  color: #dbeafe;
-  background: rgba(59, 130, 246, 0.12);
-  border: 1px solid rgba(147, 197, 253, 0.16);
+  color: var(--color-text);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-line);
 }
 
 .warning {
-  color: #fef3c7;
-  background: rgba(217, 119, 6, 0.14);
-  border: 1px solid rgba(253, 230, 138, 0.24);
+  color: var(--color-warning-text);
+  background: var(--color-warning-soft);
+  border: 1px solid var(--color-warning-line);
 }
 
 .primary {
@@ -217,8 +217,8 @@
   margin-top: 14px;
   border: 0;
   border-radius: 999px;
-  color: #082f49;
-  background: linear-gradient(135deg, #93c5fd, #38bdf8);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
   font-weight: 700;
   cursor: pointer;
 }
@@ -231,7 +231,7 @@
 .exceptionList {
   margin-top: 22px;
   padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--color-line);
   display: grid;
   gap: 8px;
 }
@@ -251,7 +251,7 @@
   gap: 12px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-soft);
 }
 
 .exceptionRow strong {
@@ -263,7 +263,7 @@
   display: block;
   margin-top: 2px;
   font-size: 12px;
-  color: rgba(219, 234, 254, 0.66);
+  color: var(--color-text-muted);
 }
 
 .remove {
@@ -271,9 +271,9 @@
   min-height: 32px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(248, 113, 113, 0.38);
-  color: #fecaca;
-  background: rgba(127, 29, 29, 0.2);
+  border: 1px solid var(--color-danger-line);
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;

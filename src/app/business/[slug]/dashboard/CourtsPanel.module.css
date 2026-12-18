@@ -6,20 +6,20 @@
   border-radius: 999px;
   font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
+  var(--color-text)-space: nowrap;
 }
 
 .addButton,
 .linkButton {
-  border: 1px solid rgba(147, 197, 253, 0.28);
-  background: rgba(255, 255, 255, 0.06);
-  color: #eff6ff;
+  border: 1px solid var(--color-accent-line);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .deactivateButton {
-  border: 1px solid rgba(248, 113, 113, 0.38);
-  background: rgba(127, 29, 29, 0.2);
-  color: #fecaca;
+  border: 1px solid var(--color-danger-line);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
 }
 
 .addButton:disabled,
@@ -33,8 +33,8 @@
   margin-top: 16px;
   padding: 16px;
   border-radius: 22px;
-  border: 1px solid rgba(147, 197, 253, 0.16);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-accent-line);
+  background: var(--color-surface-soft);
 }
 
 .form > label:first-child {
@@ -46,9 +46,9 @@
   min-height: 48px;
   padding: 0 14px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(9, 14, 28, 0.9);
-  color: #eff6ff;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-text);
 }
 
 .newTariff {
@@ -68,21 +68,21 @@
 .hint {
   margin: 12px 0 0;
   font-size: 13px;
-  color: rgba(219, 234, 254, 0.62);
+  color: var(--color-text-soft);
 }
 
 .error {
   margin: 16px 0 0;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(127, 29, 29, 0.24);
-  border: 1px solid rgba(248, 113, 113, 0.32);
-  color: #fecaca;
+  background: var(--color-danger-soft);
+  border: 1px solid var(--color-danger-line);
+  color: var(--color-danger-text);
 }
 
 .meta {
   font-size: 13px;
-  color: rgba(219, 234, 254, 0.64);
+  color: var(--color-text-soft);
 }
 
 .inactive {
@@ -97,6 +97,6 @@
   font-style: normal;
   font-weight: 600;
   vertical-align: middle;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(219, 234, 254, 0.8);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
 }

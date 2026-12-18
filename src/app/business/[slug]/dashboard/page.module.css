@@ -2,9 +2,9 @@
   min-height: 100vh;
   padding: 28px;
   background:
-    radial-gradient(circle at top left, rgba(56, 189, 248, 0.14), transparent 26%),
-    radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.12), transparent 24%),
-    linear-gradient(180deg, #040816 0%, #091120 100%);
+    radial-gradient(circle at top left, var(--color-accent-soft), transparent 26%),
+    radial-gradient(circle at bottom right, var(--color-sand-soft), transparent 24%),
+    var(--color-bg);
 }
 
 .loadingPage {
@@ -13,15 +13,15 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: linear-gradient(180deg, #040816 0%, #091120 100%);
+  background: var(--color-bg);
 }
 
 .errorState {
   max-width: 420px;
   padding: 28px;
   border-radius: 28px;
-  background: rgba(10, 17, 31, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
   text-align: center;
 }
 
@@ -33,9 +33,9 @@
 .reservationCard,
 .emptyState {
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(9, 14, 28, 0.84);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  box-shadow: 0 8px 24px rgba(44, 58, 49, 0.04);
   backdrop-filter: blur(18px);
 }
 
@@ -55,7 +55,7 @@
   text-transform: uppercase;
   letter-spacing: 0.18em;
   font-size: 11px;
-  color: #93c5fd;
+  color: var(--color-accent-text);
 }
 
 .hero h1 {
@@ -69,7 +69,7 @@
   margin: 8px 0 0;
   max-width: 58ch;
   line-height: 1.7;
-  color: rgba(219, 234, 254, 0.74);
+  color: var(--color-text-muted);
 }
 
 .heroActions {
@@ -86,7 +86,7 @@
 
 .datePicker span {
   font-size: 12px;
-  color: rgba(219, 234, 254, 0.72);
+  color: var(--color-text-muted);
 }
 
 .datePicker input,
@@ -99,9 +99,9 @@
 }
 
 .datePicker input {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: #eff6ff;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
 }
 
 .primaryLink,
@@ -114,13 +114,13 @@
 }
 
 .primaryLink {
-  color: #082f49;
-  background: linear-gradient(135deg, #93c5fd, #38bdf8);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }
 
 .secondaryLink {
-  color: #eff6ff;
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
 .statsGrid {
@@ -142,7 +142,7 @@
 .serviceEditorHeader span,
 .priceField span {
   font-size: 12px;
-  color: rgba(219, 234, 254, 0.64);
+  color: var(--color-text-soft);
 }
 
 .statCard strong {
@@ -155,7 +155,7 @@
 .statCard p {
   margin: 10px 0 0;
   line-height: 1.6;
-  color: rgba(219, 234, 254, 0.72);
+  color: var(--color-text-muted);
 }
 
 .layout {
@@ -178,12 +178,12 @@
   gap: 4px;
   margin: 16px auto 0;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--color-surface);
   box-shadow:
-    0 18px 48px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 18px 48px rgba(44, 58, 49, 0.08),
+    inset 0 1px 0 var(--color-line);
   backdrop-filter: blur(24px) saturate(145%);
 }
 
@@ -193,7 +193,7 @@
   padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  color: rgba(219, 234, 254, 0.68);
+  color: var(--color-text-muted);
   background: transparent;
   font-size: 14px;
   font-weight: 650;
@@ -206,16 +206,16 @@
 }
 
 .tab:hover {
-  color: rgba(239, 246, 255, 0.94);
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
 .tabActive {
-  color: #061624;
-  background: rgba(239, 246, 255, 0.92);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    0 8px 24px rgba(44, 58, 49, 0.07),
+    inset 0 1px 0 var(--color-line);
 }
 
 .appointmentsLayout {
@@ -255,7 +255,7 @@
 }
 
 .subtle {
-  color: rgba(219, 234, 254, 0.62);
+  color: var(--color-text-soft);
 }
 
 .appointmentToolbar {
@@ -273,7 +273,7 @@
 
 .appointmentToolbar label span {
   font-size: 12px;
-  color: rgba(219, 234, 254, 0.64);
+  color: var(--color-text-soft);
 }
 
 .appointmentToolbar select {
@@ -281,9 +281,9 @@
   width: 100%;
   padding: 0 12px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #eff6ff;
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-line);
+  color: var(--color-text);
+  background: var(--color-surface-soft);
   outline: none;
 }
 
@@ -294,21 +294,21 @@
   gap: 6px;
   padding: 4px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-soft);
 }
 
 .quickDates button {
   min-height: 34px;
   border: 0;
   border-radius: 9px;
-  color: rgba(219, 234, 254, 0.88);
+  color: var(--color-text);
   background: transparent;
   font-weight: 700;
   cursor: pointer;
 }
 
 .quickDates button:hover {
-  background: rgba(147, 197, 253, 0.12);
+  background: var(--color-accent-soft);
 }
 
 .statusStrip {
@@ -321,8 +321,8 @@
 .statusStrip span {
   padding: 7px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(219, 234, 254, 0.78);
+  background: var(--color-surface-soft);
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 
@@ -339,7 +339,7 @@
 
 .nextCard p {
   margin: 8px 0 0;
-  color: rgba(219, 234, 254, 0.72);
+  color: var(--color-text-muted);
 }
 
 .reservationList {
@@ -362,7 +362,7 @@
 .reservationTime {
   padding: 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-soft);
 }
 
 .reservationTime strong {
@@ -396,23 +396,23 @@
 }
 
 .statusCONFIRMED {
-  color: #bbf7d0;
-  background: rgba(22, 163, 74, 0.18);
+  color: var(--color-success-text);
+  background: var(--color-success-soft);
 }
 
 .statusPENDING {
-  color: #fde68a;
-  background: rgba(202, 138, 4, 0.18);
+  color: var(--color-warning-text);
+  background: var(--color-warning-soft);
 }
 
 .statusCANCELLED {
-  color: #fecaca;
-  background: rgba(220, 38, 38, 0.18);
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
 }
 
 .reservationBody p {
   margin: 8px 0 0;
-  color: rgba(219, 234, 254, 0.72);
+  color: var(--color-text-muted);
 }
 
 .metaRow {
@@ -426,9 +426,9 @@
 .courtBadge {
   padding: 8px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-surface-soft);
   font-size: 12px;
-  color: rgba(219, 234, 254, 0.82);
+  color: var(--color-text-muted);
 }
 
 .contactCard {
@@ -453,7 +453,7 @@
 .contactCard p {
   margin: 6px 0 0;
   line-height: 1.6;
-  color: rgba(219, 234, 254, 0.72);
+  color: var(--color-text-muted);
 }
 
 .emptyState {
@@ -468,7 +468,7 @@
 
 .emptyState p {
   margin: 10px 0 0;
-  color: rgba(219, 234, 254, 0.72);
+  color: var(--color-text-muted);
 }
 
 .sidePanel {
@@ -488,7 +488,7 @@
 .serviceEditorCard {
   padding: 14px 16px;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-soft);
 }
 
 .courtRow {
@@ -513,13 +513,13 @@
   margin: 16px 0 0;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(59, 130, 246, 0.12);
-  border: 1px solid rgba(147, 197, 253, 0.16);
-  color: #dbeafe;
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-line);
+  color: var(--color-text);
 }
 
 .serviceEditorCard {
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-line);
 }
 
 .serviceEditorHeader {
@@ -540,23 +540,23 @@
   min-height: 48px;
   padding: 0 14px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: #eff6ff;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
   outline: none;
 }
 
 .priceField input:focus {
-  border-color: rgba(147, 197, 253, 0.36);
-  box-shadow: 0 0 0 4px rgba(147, 197, 253, 0.12);
+  border-color: var(--color-accent-line);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
 }
 
 .saveButton {
   width: 100%;
   margin-top: 12px;
   border: 0;
-  background: linear-gradient(135deg, #93c5fd, #38bdf8);
-  color: #082f49;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -577,10 +577,10 @@
   width: 100%;
   min-height: 40px;
   margin-top: 8px;
-  border: 1px solid rgba(248, 113, 113, 0.38);
+  border: 1px solid var(--color-danger-line);
   border-radius: 16px;
-  color: #fecaca;
-  background: rgba(127, 29, 29, 0.2);
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
   font-weight: 700;
   cursor: pointer;
 }
@@ -598,10 +598,10 @@
   width: 100%;
   min-height: 34px;
   padding: 0 6px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--color-line);
   border-radius: 8px;
-  color: #eff6ff;
-  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-text);
+  background: var(--color-surface-soft);
 }
 
 @media (max-width: 1180px) {
@@ -672,34 +672,34 @@
   gap: 12px 24px;
   padding: 16px 0;
   margin-top: 16px;
-  border-block: 1px solid rgba(255, 255, 255, 0.08);
-  color: #b9cce1;
+  border-block: 1px solid var(--color-line);
+  color: var(--color-text);
   font-size: 14px;
 }
 
-.daySummary strong { color: #eff6ff; }
+.daySummary strong { color: var(--color-text); }
 
 .daySummary button {
-  border: 1px solid rgba(251, 191, 36, 0.3);
+  border: 1px solid var(--color-warning-line);
   border-radius: 8px;
   padding: 8px 12px;
-  background: rgba(251, 191, 36, 0.08);
-  color: #fde68a;
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
   font: inherit;
   cursor: pointer;
 }
 
 .daySummary button[aria-pressed="true"] {
-  background: rgba(251, 191, 36, 0.24);
-  border-color: #fbbf24;
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-line);
 }
 
-.resultCount { margin: 16px 0 0; color: #b9cce1; font-size: 13px; }
+.resultCount { margin: 16px 0 0; color: var(--color-text); font-size: 13px; }
 
 .emptyState button { margin-top: 16px; border: 0; cursor: pointer; }
 
 .page button:focus-visible, .page a:focus-visible, .page input:focus-visible, .page select:focus-visible {
-  outline: 2px solid #93c5fd;
+  outline: 2px solid var(--color-accent-line);
   outline-offset: 3px;
 }
 

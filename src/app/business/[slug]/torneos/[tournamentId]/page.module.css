@@ -2,8 +2,8 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: 24px 16px 48px;
-  background-color: #000;
-  color: #f8fafc;
+  background-color: var(--color-bg);
+  color: var(--color-text);
   display: grid;
   justify-items: center;
   align-content: start;
@@ -14,6 +14,11 @@
   width: min(150px, 40vw);
   height: auto;
   margin: 8px 0;
+  /* Los logos de los complejos son claros: van sobre una placa oscura. */
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: var(--color-dark);
+  box-shadow: var(--shadow-soft);
 }
 
 .card {
@@ -21,8 +26,8 @@
   min-width: 0;
   padding: 26px;
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #0a0f17;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
 }
 
 .card h1 {
@@ -45,13 +50,13 @@
   text-transform: uppercase;
   letter-spacing: 0.16em;
   font-size: 11px;
-  color: #7dd3fc;
+  color: var(--color-accent-text);
 }
 
 .lead {
   margin: 10px 0 0;
   line-height: 1.6;
-  color: rgba(226, 232, 240, 0.8);
+  color: var(--color-text-muted);
 }
 
 .lead::first-letter {
@@ -60,9 +65,9 @@
 
 .description {
   margin: 14px 0 0;
-  white-space: pre-line;
+  var(--color-text)-space: pre-line;
   line-height: 1.6;
-  color: rgba(226, 232, 240, 0.72);
+  color: var(--color-text-muted);
 }
 
 .categories {
@@ -80,11 +85,11 @@
   flex-wrap: wrap;
   padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-surface-soft);
 }
 
 .categories span {
-  color: rgba(226, 232, 240, 0.7);
+  color: var(--color-text-muted);
   font-size: 14px;
 }
 
@@ -100,7 +105,7 @@
 
 .field span {
   font-size: 13px;
-  color: rgba(226, 232, 240, 0.72);
+  color: var(--color-text-muted);
 }
 
 .field input,
@@ -108,22 +113,22 @@
   min-height: 48px;
   padding: 0 14px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: #f8fafc;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
   font: inherit;
   font-size: 16px;
 }
 
 .field select option {
-  color: #0a0f17;
+  color: var(--color-text);
 }
 
 .player {
   margin: 0;
   padding: 14px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--color-line);
   display: grid;
   gap: 12px;
 }
@@ -145,8 +150,8 @@
 
 .primaryButton {
   border: 0;
-  background: #7dd3fc;
-  color: #04111d;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .primaryButton:disabled {
@@ -155,17 +160,17 @@
 
 .secondaryButton {
   margin-top: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--color-line-strong);
   background: transparent;
-  color: #f8fafc;
+  color: var(--color-text);
 }
 
 .error {
   margin: 0;
   padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(239, 68, 68, 0.15);
-  color: #fecaca;
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
 }
 
 .done h2 {
@@ -188,7 +193,7 @@
 .group {
   padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-surface-soft);
 }
 
 .group ul {
@@ -219,12 +224,12 @@
   gap: 2px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(125, 211, 252, 0.22);
+  border: 1px solid var(--color-accent-line);
   font-size: 13px;
 }
 
 .bracketMatch small {
-  color: #7dd3fc;
+  color: var(--color-accent-text);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -238,7 +243,7 @@
 .hintSmall {
   margin: 0;
   font-size: 13px;
-  color: rgba(226, 232, 240, 0.62);
+  color: var(--color-text-soft);
 }
 
 .availabilityRow {
@@ -258,22 +263,22 @@
 .dayCheck input {
   width: 18px;
   height: 18px;
-  accent-color: #7dd3fc;
+  accent-color: var(--color-accent-line);
 }
 
 .availabilityRow select {
   min-height: 42px;
   padding: 0 10px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: #f8fafc;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
   font: inherit;
   font-size: 15px;
 }
 
 .availabilityRow select option {
-  color: #0a0f17;
+  color: var(--color-text);
 }
 
 .availabilityRow select:disabled {
@@ -285,6 +290,6 @@
   gap: 6px;
   padding: 12px;
   border-radius: 14px;
-  border: 1px solid rgba(74, 222, 128, 0.4);
-  background: rgba(34, 197, 94, 0.05);
+  border: 1px solid var(--color-success-line);
+  background: var(--color-success-soft);
 }

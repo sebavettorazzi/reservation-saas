@@ -6,8 +6,8 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(147, 197, 253, 0.16);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-accent-line);
+  background: var(--color-surface-soft);
   color: inherit;
   font: inherit;
   font-size: 13px;
@@ -19,12 +19,12 @@
 }
 
 .clickable:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--color-surface);
 }
 
 .live {
-  border-color: rgba(74, 222, 128, 0.55);
-  background: rgba(34, 197, 94, 0.08);
+  border-color: var(--color-success-line);
+  background: var(--color-success-soft);
 }
 
 .compact {
@@ -39,7 +39,7 @@
 }
 
 .header small {
-  color: #93c5fd;
+  color: var(--color-accent-text);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -55,29 +55,29 @@
 }
 
 .liveBadge {
-  background: rgba(34, 197, 94, 0.2);
-  color: #bbf7d0;
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
 }
 
 .liveBadge::before {
   content: "● ";
-  color: #4ade80;
+  color: var(--color-success-text);
 }
 
 .doneBadge {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(219, 234, 254, 0.7);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: rgba(226, 232, 240, 0.78);
+  color: var(--color-text-muted);
 }
 
 .winner {
-  color: #f8fafc;
+  color: var(--color-text);
   font-weight: 700;
 }
 
@@ -97,31 +97,31 @@
 }
 
 .games {
-  color: #fde68a;
+  color: var(--color-warning-text);
 }
 
 .points {
   min-width: 30px;
   padding: 1px 4px;
   border-radius: 6px;
-  background: rgba(74, 222, 128, 0.18);
-  color: #bbf7d0;
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
   font-weight: 700;
 }
 
 .time {
   margin-left: auto;
   font-size: 11px;
-  color: rgba(219, 234, 254, 0.7);
+  color: var(--color-text-muted);
 }
 
 .warning {
   font-size: 12px;
-  color: #fde68a;
+  color: var(--color-warning-text);
 }
 
 .ball {
-  color: #fde047;
+  color: var(--color-warning-text);
   font-size: 10px;
 }
 
@@ -135,5 +135,5 @@
 
 .penalties {
   font-size: 11px;
-  color: rgba(219, 234, 254, 0.7);
+  color: var(--color-text-muted);
 }

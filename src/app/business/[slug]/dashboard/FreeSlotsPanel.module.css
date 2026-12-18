@@ -2,9 +2,9 @@
   margin-top: 18px;
   padding: 18px;
   border-radius: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(9, 14, 28, 0.84);
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  box-shadow: 0 30px 90px rgba(44, 58, 49, 0.1);
   backdrop-filter: blur(18px);
 }
 
@@ -17,7 +17,7 @@
 
 .header span {
   font-size: 12px;
-  color: rgba(219, 234, 254, 0.64);
+  color: var(--color-text-soft);
 }
 
 .header strong {
@@ -50,11 +50,11 @@
 }
 
 .special {
-  color: #7dd3fc;
+  color: var(--color-accent-text);
 }
 
 .closed {
-  color: #fca5a5;
+  color: var(--color-danger-text);
 }
 
 .slotList {
@@ -66,9 +66,9 @@
 .slot {
   padding: 6px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(147, 197, 253, 0.28);
-  background: rgba(56, 189, 248, 0.08);
-  color: #dbeafe;
+  border: 1px solid var(--color-accent-line);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -77,7 +77,7 @@
   margin: 0;
   padding-top: 6px;
   font-size: 13px;
-  color: rgba(219, 234, 254, 0.62);
+  color: var(--color-text-soft);
 }
 
 @media (max-width: 640px) {
@@ -94,8 +94,8 @@
 .tournament {
   padding: 6px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(250, 204, 21, 0.4);
-  background: rgba(250, 204, 21, 0.1);
-  color: #fef08a;
+  border: 1px solid var(--color-warning-line);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
   font-size: 13px;
 }

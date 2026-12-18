@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Manrope } from "next/font/google";
 import { FemoriWordmark } from "./_femori/FemoriLogo";
 import styles from "./page.module.css";
 
@@ -9,8 +8,6 @@ import styles from "./page.module.css";
  * Web de ventas de Femori Studio (femori.ar). Los negocios se ven en su
  * subdominio (src/proxy.ts) y el panel en app.femori.ar.
  */
-
-const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 const WHATSAPP_URL =
   "https://wa.me/5493582409234?text=" + encodeURIComponent("Hola! Quiero saber más sobre el sistema de reservas de Femori.");
@@ -59,7 +56,7 @@ const SHOWCASE = [
     text: "Fecha, cancha, horario, nombre y teléfono. Nada de registrarse ni de dar un mail. El cliente recibe la confirmación por WhatsApp.",
     images: [
       { src: "/studio/reserva-celular.webp", alt: "Elegir cancha desde el celular", width: 700, height: 1140 },
-      { src: "/studio/turno-reservado.webp", alt: "Turno reservado, con aviso de confirmación por WhatsApp", width: 700, height: 1209 },
+      { src: "/studio/turno-reservado.webp", alt: "Turno reservado, con aviso de confirmación por WhatsApp", width: 700, height: 1280 },
     ],
   },
   {
@@ -85,7 +82,7 @@ const SHOWCASE = [
     title: "Del sorteo a la final, en vivo",
     text: "Zonas y cuadros armados solos, horarios según la disponibilidad de cada pareja y marcador en vivo desde el celular del organizador.",
     images: [
-      { src: "/studio/torneo-zonas.webp", alt: "Zonas, cuartos, semifinales y final de un torneo de pádel", width: 750, height: 775 },
+      { src: "/studio/torneo-zonas.webp", alt: "Zonas, cuartos, semifinales y final de un torneo de pádel", width: 900, height: 721 },
       { src: "/studio/partido-en-vivo.webp", alt: "Partido de fútbol cargado en vivo desde el celular", width: 700, height: 1188 },
     ],
   },
@@ -136,7 +133,7 @@ function WhatsAppIcon() {
 
 export default function Home() {
   return (
-    <main className={`${styles.page} ${manrope.className}`}>
+    <main className={styles.page}>
       <header className={styles.nav}>
         <a href="#inicio" className={styles.brand} aria-label="Femori Studio">
           <span className={styles.brandText}>

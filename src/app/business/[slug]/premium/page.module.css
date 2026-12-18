@@ -8,12 +8,12 @@
   gap: 4px;
   margin: 14px auto -4px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgba(9, 14, 28, 0.96);
+  background: var(--color-panel);
   box-shadow:
-    0 18px 48px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 18px 48px rgba(44, 58, 49, 0.1),
+    inset 0 1px 0 var(--color-line);
   backdrop-filter: blur(24px) saturate(145%);
 }
 
@@ -23,7 +23,7 @@
   padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  color: rgba(219, 234, 254, 0.68);
+  color: var(--color-text-muted);
   background: transparent;
   font-size: 14px;
   font-weight: 650;
@@ -36,25 +36,25 @@
 }
 
 .dashboardTab:hover {
-  color: rgba(239, 246, 255, 0.94);
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
 .dashboardTabActive {
-  color: #061624;
-  background: rgba(239, 246, 255, 0.92);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    0 8px 24px rgba(44, 58, 49, 0.08),
+    inset 0 1px 0 var(--color-line);
 }
 
 .page {
   min-height: 100vh;
   padding: 28px;
   background:
-    radial-gradient(circle at top left, rgba(56, 189, 248, 0.14), transparent 26%),
-    radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.12), transparent 24%),
-    linear-gradient(180deg, #040816 0%, #091120 100%);
+    radial-gradient(circle at top left, var(--color-accent-soft), transparent 26%),
+    radial-gradient(circle at bottom right, var(--color-sand-soft), transparent 24%),
+    var(--color-bg);
 }
 
 .loadingPage {
@@ -63,7 +63,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: linear-gradient(180deg, #040816 0%, #091120 100%);
+  background: var(--color-bg);
 }
 
 .errorState,
@@ -75,9 +75,9 @@
 .sectionCard,
 .highlightCard {
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(9, 14, 28, 0.84);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  box-shadow: 0 8px 24px rgba(44, 58, 49, 0.04);
   backdrop-filter: blur(18px);
 }
 
@@ -105,7 +105,7 @@
   text-transform: uppercase;
   letter-spacing: 0.18em;
   font-size: 11px;
-  color: #93c5fd;
+  color: var(--color-accent-text);
 }
 
 .hero h1,
@@ -120,7 +120,7 @@
   margin: 16px 0 0;
   max-width: 58ch;
   line-height: 1.7;
-  color: rgba(219, 234, 254, 0.76);
+  color: var(--color-text-muted);
 }
 
 .heroActions {
@@ -144,7 +144,7 @@
 
 .monthPicker span {
   font-size: 12px;
-  color: rgba(254, 242, 242, 0.68);
+  color: var(--color-text-muted);
 }
 
 .monthPicker input,
@@ -159,9 +159,9 @@
 
 .monthPicker input,
 .monthPicker select {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff7ed;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
   outline: none;
 }
 
@@ -188,13 +188,13 @@
 .primaryLink,
 .primaryButton {
   border: 0;
-  color: #431407;
-  background: linear-gradient(135deg, #fb923c, #f97316);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }
 
 .secondaryLink {
-  color: #fff7ed;
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
 .statsGrid {
@@ -215,7 +215,7 @@
 .expenseCard span,
 .field span {
   font-size: 12px;
-  color: rgba(254, 242, 242, 0.66);
+  color: var(--color-text-muted);
 }
 
 .statCard strong {
@@ -229,7 +229,7 @@
 .statCard p {
   margin: 10px 0 0;
   line-height: 1.6;
-  color: rgba(254, 242, 242, 0.74);
+  color: var(--color-text-muted);
 }
 
 .layout {
@@ -268,7 +268,7 @@
 
 .highlightCard span {
   font-size: 12px;
-  color: rgba(254, 242, 242, 0.64);
+  color: var(--color-text-soft);
 }
 
 .highlightCard strong {
@@ -280,7 +280,7 @@
 .highlightCard p {
   margin: 8px 0 0;
   line-height: 1.6;
-  color: rgba(254, 242, 242, 0.74);
+  color: var(--color-text-muted);
 }
 
 .sectionCard {
@@ -316,7 +316,7 @@
   align-items: center;
   padding: 14px 16px;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-soft);
 }
 
 .metricRow {
@@ -358,7 +358,7 @@
   width: 100%;
   height: 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--color-surface);
   overflow: hidden;
 }
 
@@ -370,21 +370,21 @@
 }
 
 .metricBar {
-  background: linear-gradient(135deg, #fb923c, #f97316);
+  background: var(--color-chart);
 }
 
 .metricBarBlue {
-  background: linear-gradient(135deg, #38bdf8, #60a5fa);
+  background: var(--color-primary);
 }
 
 .metricBarRed {
-  background: linear-gradient(135deg, #fb7185, #ef4444);
+  background: var(--color-chart-alt);
 }
 
 .metricAmount {
   font-size: 13px;
-  color: #fff7ed;
-  white-space: nowrap;
+  color: var(--color-text);
+  var(--color-text)-space: nowrap;
 }
 
 .field {
@@ -396,9 +396,9 @@
 .field textarea {
   width: 100%;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff7ed;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
   outline: none;
 }
 
@@ -417,8 +417,8 @@
 .field textarea:focus,
 .monthPicker input:focus,
 .monthPicker select:focus {
-  border-color: rgba(251, 146, 60, 0.36);
-  box-shadow: 0 0 0 4px rgba(251, 146, 60, 0.12);
+  border-color: var(--color-accent-line);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
 }
 
 .primaryButton {
@@ -446,12 +446,12 @@
 
 .expenseCard p {
   margin: 0;
-  color: rgba(254, 242, 242, 0.74);
+  color: var(--color-text-muted);
   line-height: 1.55;
 }
 
 .subtle {
-  color: rgba(254, 242, 242, 0.68);
+  color: var(--color-text-muted);
   line-height: 1.6;
 }
 
@@ -463,15 +463,15 @@
 }
 
 .feedback {
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(134, 239, 172, 0.18);
-  color: #dcfce7;
+  background: var(--color-success-soft);
+  border: 1px solid var(--color-success-line);
+  color: var(--color-text);
 }
 
 .error {
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(248, 113, 113, 0.2);
-  color: #fecaca;
+  background: var(--color-danger-soft);
+  border: 1px solid var(--color-danger-line);
+  color: var(--color-danger-text);
 }
 
 @media (max-width: 1180px) {
@@ -623,7 +623,7 @@
 }
 
 .dashboardTabs button:focus-visible, .page button:focus-visible, .page a:focus-visible, .page input:focus-visible {
-  outline: 2px solid #93c5fd;
+  outline: 2px solid var(--color-accent-line);
   outline-offset: 3px;
 }
 
@@ -640,24 +640,24 @@
   display: grid;
   gap: 4px;
   padding: 14px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-line);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--color-surface-soft);
 }
 
 .upsellList strong {
-  color: #e0f2fe;
+  color: var(--color-text);
 }
 
 .upsellList span {
-  color: rgba(219, 234, 254, 0.72);
+  color: var(--color-text-muted);
   line-height: 1.5;
   font-size: 14px;
 }
 
 .upsellNote {
   margin: 0;
-  color: rgba(219, 234, 254, 0.72);
+  color: var(--color-text-muted);
   line-height: 1.6;
 }
 
@@ -668,7 +668,7 @@
 }
 
 button.secondaryLink {
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-line);
   cursor: pointer;
 }
 

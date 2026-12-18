@@ -2,9 +2,9 @@
   min-height: 100vh;
   padding: 28px;
   background:
-    radial-gradient(circle at top left, rgba(56, 189, 248, 0.14), transparent 26%),
-    linear-gradient(180deg, #040816 0%, #091120 100%);
-  color: #eff6ff;
+    radial-gradient(circle at top left, var(--color-accent-soft), transparent 26%),
+    var(--color-bg);
+  color: var(--color-text);
 }
 
 .page > * {
@@ -16,9 +16,9 @@
 .hero,
 .card {
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(9, 14, 28, 0.84);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  box-shadow: 0 8px 24px rgba(44, 58, 49, 0.04);
 }
 
 .hero {
@@ -66,13 +66,13 @@
   text-transform: uppercase;
   letter-spacing: 0.18em;
   font-size: 11px;
-  color: #93c5fd;
+  color: var(--color-accent-text);
 }
 
 .lead {
   margin: 12px 0 0;
   line-height: 1.6;
-  color: rgba(219, 234, 254, 0.76);
+  color: var(--color-text-muted);
 }
 
 .muted,
@@ -80,7 +80,7 @@
   margin: 8px 0 0;
   font-size: 14px;
   line-height: 1.55;
-  color: rgba(219, 234, 254, 0.62);
+  color: var(--color-text-soft);
 }
 
 .primaryButton,
@@ -92,7 +92,7 @@
   font-weight: 650;
   font-size: 14px;
   cursor: pointer;
-  white-space: nowrap;
+  var(--color-text)-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -101,21 +101,21 @@
 
 .primaryButton {
   border: 0;
-  color: #061624;
-  background: rgba(239, 246, 255, 0.92);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }
 
 .secondaryButton {
-  border: 1px solid rgba(147, 197, 253, 0.28);
-  background: rgba(255, 255, 255, 0.06);
-  color: #eff6ff;
+  border: 1px solid var(--color-accent-line);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .backButton {
   margin-bottom: 14px;
   border: 0;
   background: transparent;
-  color: #93c5fd;
+  color: var(--color-accent-text);
   padding: 0;
   display: flex;
 }
@@ -129,7 +129,7 @@
 .linkDanger {
   border: 0;
   background: transparent;
-  color: #fca5a5;
+  color: var(--color-danger-text);
   font-size: 13px;
   cursor: pointer;
   padding: 6px;
@@ -153,18 +153,18 @@
 }
 
 .feedback {
-  background: rgba(34, 197, 94, 0.12);
-  color: #bbf7d0;
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
 }
 
 .error {
-  background: rgba(239, 68, 68, 0.14);
-  color: #fecaca;
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
 }
 
 .warning {
-  background: rgba(234, 179, 8, 0.14);
-  color: #fef08a;
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
 }
 
 /* Lista de torneos */
@@ -181,15 +181,15 @@
   gap: 12px;
   padding: 14px 16px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-soft);
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
 
 .listItem:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--color-surface);
 }
 
 .listItem > span {
@@ -198,7 +198,7 @@
 }
 
 .listItem small {
-  color: rgba(219, 234, 254, 0.62);
+  color: var(--color-text-soft);
 }
 
 .listMeta {
@@ -210,12 +210,12 @@
   font-size: 12px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--color-surface);
 }
 
 .badgeOpen {
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
 }
 
 /* Formulario */
@@ -240,7 +240,7 @@
 .field span,
 .fieldset legend {
   font-size: 13px;
-  color: rgba(219, 234, 254, 0.7);
+  color: var(--color-text-muted);
 }
 
 .field input,
@@ -252,9 +252,9 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
-  color: #eff6ff;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
   font: inherit;
 }
 
@@ -269,7 +269,7 @@
   margin: 0;
   padding: 14px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-line);
   display: grid;
   gap: 10px;
 }
@@ -287,19 +287,19 @@
   gap: 6px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(147, 197, 253, 0.2);
+  border: 1px solid var(--color-accent-line);
   cursor: pointer;
   font-size: 14px;
 }
 
 .chip input,
 .chipOn input {
-  accent-color: #38bdf8;
+  accent-color: var(--color-accent-line);
 }
 
 .chipOn {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.5);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-line);
 }
 
 .categoryRow {
@@ -331,12 +331,12 @@
 .stats span {
   display: grid;
   font-size: 12px;
-  color: rgba(219, 234, 254, 0.62);
+  color: var(--color-text-soft);
 }
 
 .stats strong {
   font-size: 18px;
-  color: #eff6ff;
+  color: var(--color-text);
 }
 
 .teamList {
@@ -355,7 +355,7 @@
   align-items: center;
   padding: 10px 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-soft);
   counter-increment: team;
 }
 
@@ -366,11 +366,11 @@
 
 .teamName strong::before {
   content: "#" counter(team) " ";
-  color: rgba(219, 234, 254, 0.5);
+  color: var(--color-text-soft);
 }
 
 .teamName small {
-  color: rgba(219, 234, 254, 0.6);
+  color: var(--color-text-soft);
 }
 
 .paidOn,
@@ -384,21 +384,21 @@
 }
 
 .paidOn {
-  border: 1px solid rgba(34, 197, 94, 0.5);
-  background: rgba(34, 197, 94, 0.16);
-  color: #bbf7d0;
+  border: 1px solid var(--color-success-line);
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
 }
 
 .paidOff {
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--color-line-strong);
   background: transparent;
-  color: rgba(219, 234, 254, 0.7);
+  color: var(--color-text-muted);
 }
 
 .fixture {
   margin-top: 22px;
   padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--color-line);
 }
 
 .options {
@@ -414,13 +414,13 @@
   align-items: flex-start;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-line);
   cursor: pointer;
 }
 
 .optionOn {
-  border-color: rgba(56, 189, 248, 0.5);
-  background: rgba(56, 189, 248, 0.08);
+  border-color: var(--color-accent-line);
+  background: var(--color-accent-soft);
 }
 
 .option span,
@@ -431,7 +431,7 @@
 
 .option small,
 .optionOn small {
-  color: rgba(219, 234, 254, 0.62);
+  color: var(--color-text-soft);
 }
 
 .recommended {
@@ -440,8 +440,8 @@
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(34, 197, 94, 0.18);
-  color: #bbf7d0;
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
 }
 
 .groups {
@@ -454,7 +454,7 @@
 .group {
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-soft);
 }
 
 .group ul {
@@ -467,12 +467,12 @@
 .matchList {
   list-style: none;
   padding-left: 0 !important;
-  color: rgba(219, 234, 254, 0.7);
+  color: var(--color-text-muted);
   font-size: 13px !important;
 }
 
 .matchList em {
-  color: rgba(219, 234, 254, 0.45);
+  color: var(--color-text-soft);
 }
 
 .bracket {
@@ -496,13 +496,13 @@
   gap: 2px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(147, 197, 253, 0.16);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-accent-line);
+  background: var(--color-surface-soft);
   font-size: 13px;
 }
 
 .bracketMatch small {
-  color: #93c5fd;
+  color: var(--color-accent-text);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -541,7 +541,7 @@
 
 .matchList li {
   padding: 5px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--color-line);
   line-height: 1.4;
 }
 
@@ -550,9 +550,9 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(9, 14, 28, 0.9);
-  color: #eff6ff;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-text);
   font: inherit;
 }
 
@@ -569,7 +569,7 @@
 }
 
 .availability {
-  color: #7dd3fc !important;
+  color: var(--color-accent-text) !important;
 }
 
 .linkButton {
@@ -577,7 +577,7 @@
   border: 0;
   padding: 2px 0;
   background: transparent;
-  color: #93c5fd;
+  color: var(--color-accent-text);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -592,5 +592,5 @@
 }
 
 .field select option {
-  color: #0a0f17;
+  color: var(--color-text);
 }

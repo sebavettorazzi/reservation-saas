@@ -2,10 +2,10 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: 40px 20px 64px;
-  color: #f4f7f5;
+  color: var(--color-text);
   background:
-    radial-gradient(circle at 50% -10%, rgba(134, 239, 172, 0.1), transparent 30%),
-    linear-gradient(180deg, #000 0%, #06110c 100%);
+    radial-gradient(circle at 50% -10%, var(--color-accent-soft), transparent 30%),
+    var(--color-bg);
 }
 
 .page > * {
@@ -29,7 +29,7 @@
 
 .eyebrow {
   margin: 0;
-  color: #9be7c3;
+  color: var(--color-success-text);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
@@ -38,7 +38,7 @@
 
 .muted {
   margin: 0;
-  color: rgba(217, 231, 223, 0.62);
+  color: var(--color-text-soft);
   font-size: 14px;
 }
 
@@ -52,9 +52,9 @@
   gap: 14px;
   margin-bottom: 14px;
   padding: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--color-line);
   border-radius: 22px;
-  background: rgba(14, 23, 19, 0.78);
+  background: var(--color-panel);
 }
 
 .list .card {
@@ -72,7 +72,7 @@
 
 .card h3 {
   margin-top: 4px;
-  color: rgba(217, 231, 223, 0.84);
+  color: var(--color-text-muted);
   font-size: 15px;
 }
 
@@ -86,12 +86,12 @@
 
 .meta {
   margin: 0;
-  color: rgba(217, 231, 223, 0.62);
+  color: var(--color-text-soft);
   font-size: 14px;
 }
 
 .meta a {
-  color: #9be7c3;
+  color: var(--color-success-text);
   text-decoration: none;
 }
 
@@ -109,7 +109,7 @@
 .field {
   display: grid;
   gap: 6px;
-  color: rgba(217, 231, 223, 0.84);
+  color: var(--color-text-muted);
   font-size: 14px;
 }
 
@@ -120,25 +120,25 @@
   padding: 0 12px;
   font: inherit;
   font-size: 15px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--color-line);
   border-radius: 12px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-text);
+  background: var(--color-surface-soft);
   outline: none;
 }
 
 .page input:focus,
 .page select:focus {
-  border-color: rgba(155, 231, 195, 0.6);
+  border-color: var(--color-success-line);
 }
 
 .page select option {
-  color: #000;
+  color: var(--color-text);
 }
 
 .hint {
   margin: 0;
-  color: rgba(217, 231, 223, 0.55);
+  color: var(--color-text-soft);
   font-size: 13px;
 }
 
@@ -156,13 +156,13 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  white-space: nowrap;
+  var(--color-text)-space: nowrap;
 }
 
 .primaryButton {
   border: 0;
-  color: #04130b;
-  background: #9be7c3;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }
 
 .primaryButton:disabled {
@@ -171,8 +171,8 @@
 }
 
 .ghostButton {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(217, 231, 223, 0.84);
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-text-muted);
   background: transparent;
 }
 
@@ -180,7 +180,7 @@
   justify-self: start;
   padding: 0;
   border: 0;
-  color: #9be7c3;
+  color: var(--color-success-text);
   background: none;
   font: inherit;
   font-size: 14px;
@@ -195,9 +195,9 @@
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--color-surface-soft);
   justify-self: start;
 }
 
@@ -214,18 +214,18 @@
 }
 
 .segment {
-  color: rgba(217, 231, 223, 0.68);
+  color: var(--color-text-muted);
   background: transparent;
 }
 
 .segment:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
 .segmentActive {
-  color: #04130b;
-  background: #f4f7f5;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }
 
 .confirmRow,
@@ -240,7 +240,7 @@
 .confirmRow {
   padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(155, 231, 195, 0.08);
+  background: var(--color-success-soft);
 }
 
 .confirmRow span {
@@ -253,7 +253,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--color-line);
 }
 
 .adminRow {
@@ -263,7 +263,7 @@
   gap: 10px;
   flex-wrap: wrap;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .adminInfo {
@@ -282,8 +282,8 @@
 .badge {
   padding: 2px 8px;
   border-radius: 999px;
-  color: rgba(217, 231, 223, 0.8);
-  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-text-muted);
+  background: var(--color-surface);
   font-size: 12px;
 }
 
@@ -303,13 +303,13 @@
 }
 
 .noticeOk {
-  color: #c9f7df;
-  background: rgba(155, 231, 195, 0.12);
+  color: var(--color-success-text);
+  background: var(--color-success-soft);
 }
 
 .noticeError {
-  color: #ffd2d2;
-  background: rgba(248, 113, 113, 0.14);
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
 }
 
 @media (max-width: 640px) {

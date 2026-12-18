@@ -1,14 +1,14 @@
 .page {
-  /* Paleta Salvia de Femori Studio */
-  --femori-bg: #eef2ea;
-  --femori-panel: #f8faf5;
-  --femori-line: rgba(44, 58, 49, 0.12);
-  --femori-text: #2c3a31;
+  /* Paleta Salvia de Femori Studio (valores en globals.css) */
+  --femori-bg: var(--color-bg);
+  --femori-panel: var(--color-panel);
+  --femori-line: var(--color-line);
+  --femori-text: var(--color-text);
   --femori-muted: #5f6d63;
   --femori-accent: #5f8a56;
-  --femori-sage: #a9c6a0;
-  --femori-sand: #e8d9c6;
-  --femori-logo-dot: #86a97d;
+  --femori-sage: var(--color-accent);
+  --femori-sand: var(--color-sand);
+  --femori-logo-dot: var(--color-chart);
   min-height: 100vh;
   background: var(--femori-bg);
   color: var(--femori-text);
