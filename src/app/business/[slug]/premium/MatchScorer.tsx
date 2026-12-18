@@ -14,6 +14,9 @@ type ScorerMatch = MatchScoreView & {
   startTime: string | null;
   scorerToken: string | null;
   stage: "GROUP" | "KNOCKOUT";
+  groupLabel: string | null;
+  teamAId: string | null;
+  teamBId: string | null;
   football?: FootballBoardMatch["football"];
 };
 
@@ -30,6 +33,7 @@ type ScoreBody =
   | { action: "reset" }
   | { action: "schedule"; date: string; time: string; courtId: string }
   | { action: "unschedule" }
+  | { action: "set_teams"; teamAId?: string | null; teamBId?: string | null }
   | FootballAction
   | { action: "manual_goals"; a: number; b: number; penaltiesA: number | null; penaltiesB: number | null }
   | { action: "reopen" };
@@ -65,6 +69,7 @@ export default function MatchScorer({
   superTiebreak,
   days,
   courts,
+  teams = [],
   busy,
   error,
   onScore,
@@ -74,6 +79,8 @@ export default function MatchScorer({
   superTiebreak: boolean;
   days: string[];
   courts: { id: string; name: string }[];
+  /** Parejas de la categoría, para cambiar a mano quién juega. */
+  teams?: { id: string; name: string; groupLabel: string | null }[];
   busy: boolean;
   error: string | null;
   onScore: (body: ScoreBody) => Promise<boolean>;
@@ -89,6 +96,11 @@ export default function MatchScorer({
   const [date, setDate] = useState(match.startTime ? localDate(match.startTime) : days[0]);
   const [time, setTime] = useState(match.startTime ? localTime(match.startTime) : "18:00");
   const [courtId, setCourtId] = useState(match.staffId ?? courts[0]?.id ?? "");
+  const [sideA, setSideA] = useState(match.teamAId ?? "");
+  const [sideB, setSideB] = useState(match.teamBId ?? "");
+  // En zona solo parejas de esa zona; en el cuadro, cualquiera de la categoría.
+  const choices = match.stage === "GROUP" ? teams.filter((team) => team.groupLabel === match.groupLabel) : teams;
+  const teamsChanged = sideA !== (match.teamAId ?? "") || sideB !== (match.teamBId ?? "");
 
   function updateSet(index: number, side: "a" | "b", value: string) {
     setSets((current) => current.map((set, i) => (i === index ? { ...set, [side]: value } : set)));
@@ -147,6 +159,45 @@ export default function MatchScorer({
                 onClick={() => onScore({ action: "schedule", date, time, courtId })}
               >
                 {match.startTime ? "Mover partido" : "Asignar horario"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {match.status === "PENDING" && teams.length > 0 && (
+          <div className={styles.schedule}>
+            <p className={styles.label}>Quiénes juegan</p>
+            <div className={styles.scheduleRow}>
+              {([
+                ["A", sideA, setSideA],
+                ["B", sideB, setSideB],
+              ] as const).map(([side, value, setValue]) => (
+                <select key={side} value={value} onChange={(event) => setValue(event.target.value)}>
+                  {match.stage === "KNOCKOUT" && <option value="">Automático (según resultados)</option>}
+                  {match.stage === "GROUP" && !value && <option value="">Elegí una pareja</option>}
+                  {choices.map((team) => (
+                    <option key={team.id} value={team.id}>
+                      {team.name}
+                      {match.stage === "KNOCKOUT" && team.groupLabel ? ` · Zona ${team.groupLabel}` : ""}
+                    </option>
+                  ))}
+                </select>
+              ))}
+            </div>
+            <div className={styles.scheduleActions}>
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={busy || !teamsChanged}
+                onClick={() =>
+                  onScore({
+                    action: "set_teams",
+                    ...(sideA !== (match.teamAId ?? "") ? { teamAId: sideA || null } : {}),
+                    ...(sideB !== (match.teamBId ?? "") ? { teamBId: sideB || null } : {}),
+                  })
+                }
+              >
+                Cambiar parejas
               </button>
             </div>
           </div>

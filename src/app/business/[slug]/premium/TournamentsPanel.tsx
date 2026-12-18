@@ -65,6 +65,8 @@ type Category = {
 
 type Match = FixtureMatch & {
   categoryId: string;
+  teamAId: string | null;
+  teamBId: string | null;
   ready: boolean;
   manual: boolean;
   staffId: string | null;
@@ -944,6 +946,11 @@ function TournamentDetailView({
           superTiebreak={tournament.superTiebreak}
           days={tournamentDays(tournament.startDate, tournament.endDate)}
           courts={tournament.courts}
+          teams={
+            tournament.categories.find(
+              (category) => category.id === tournament.matches.find((match) => match.id === scoringId)!.categoryId
+            )?.teams ?? []
+          }
           busy={busy}
           error={feedback?.tone === "error" ? feedback.text : null}
           onScore={(body) => send(`${url}/matches/${scoringId}`, { method: "POST", body: JSON.stringify(body) })}

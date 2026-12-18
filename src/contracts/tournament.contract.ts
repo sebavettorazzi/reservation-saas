@@ -202,6 +202,12 @@ export const ScoreMatchSchema = z.discriminatedUnion("action", [
     courtId: z.string().uuid("Elegí una cancha."),
   }),
   z.object({ action: z.literal("unschedule") }),
+  /** Cambiar a mano quién juega: null = automático (cuadro), sin el campo = no se toca. */
+  z.object({
+    action: z.literal("set_teams"),
+    teamAId: z.string().uuid().nullable().optional(),
+    teamBId: z.string().uuid().nullable().optional(),
+  }),
   z.object({ action: z.literal("create_link") }),
   z.object({ action: z.literal("revoke_link") }),
 ]);
