@@ -6,7 +6,7 @@ import { FemoriMark } from "./_femori/FemoriLogo";
 import styles from "./page.module.css";
 
 /**
- * Web de ventas de Femori Studio (femori.ar). Los complejos se ven en su
+ * Web de ventas de Femori Studio (femori.ar). Los negocios se ven en su
  * subdominio (src/proxy.ts) y el panel en app.femori.ar.
  */
 
@@ -19,16 +19,16 @@ const QUOTE_URL =
   "https://wa.me/5493582409234?text=" + encodeURIComponent("Hola! Quiero pedir un presupuesto para el sistema de Femori.");
 
 export const metadata: Metadata = {
-  title: "Femori Studio · Sistemas para complejos deportivos",
+  title: "Femori Studio · Sistemas de reservas de turnos",
   description:
-    "Reservas online, agenda, confirmación por WhatsApp, estadísticas, finanzas y torneos en vivo para complejos de fútbol y pádel.",
+    "Sistemas de reservas de turnos: reservas online, agenda, confirmación por WhatsApp, estadísticas y finanzas para complejos deportivos, peluquerías, consultorios y más.",
   icons: { icon: "/studio/favicon.svg" },
 };
 
 const BENEFITS = [
   {
     title: "Reservas las 24 horas",
-    text: "Tus clientes eligen fecha, cancha y horario desde el celular. Sin llamadas ni mensajes a cualquier hora.",
+    text: "Tus clientes eligen fecha, servicio y horario desde el celular. Sin llamadas ni mensajes a cualquier hora.",
   },
   {
     title: "Menos turnos perdidos",
@@ -36,19 +36,19 @@ const BENEFITS = [
   },
   {
     title: "Todo en un solo panel",
-    text: "Agenda del día, turnos libres, precios y horarios por cancha, días especiales y reservas manuales.",
+    text: "Agenda del día, turnos libres, precios y horarios por cancha o profesional, días especiales y reservas manuales.",
   },
   {
     title: "Números claros",
-    text: "Ingresos, gastos y neto por período, qué cancha rinde más y cuánto deja cada turno.",
+    text: "Ingresos, gastos y neto por período, qué servicio rinde más y cuánto deja cada turno.",
   },
   {
     title: "Torneos en vivo",
-    text: "Inscripción online, fixture automático, canchas bloqueadas y resultados en vivo para jugadores y público.",
+    text: "Para complejos deportivos: inscripción online, fixture automático, canchas bloqueadas y resultados en vivo.",
   },
   {
     title: "Tu propia dirección",
-    text: "Cada complejo tiene su página, como tucomplejo.femori.ar. Anda en cualquier celular, sin instalar nada.",
+    text: "Cada negocio tiene su página, como tunegocio.femori.ar. Anda en cualquier celular, sin instalar nada.",
   },
 ];
 
@@ -70,7 +70,7 @@ const SHOWCASE = [
   },
   {
     eyebrow: "Estadísticas",
-    title: "Sabé cuánto factura tu complejo",
+    title: "Sabé cuánto factura tu negocio",
     text: "Ingresos del período, ticket promedio, uso por cancha y el servicio que más se vende, entre las fechas que elijas.",
     images: [{ src: "/studio/estadisticas.webp", alt: "Estadísticas de ingresos y uso de canchas", width: 1400, height: 853 }],
   },
@@ -100,10 +100,12 @@ const PLANS = [
   {
     name: "Base",
     tagline: "Para empezar a recibir reservas online.",
+    example:
+      "Los jugadores reservan la cancha desde el celular, vos ves la agenda del día con los turnos libres de cada cancha y cargás un precio distinto por cancha y horario.",
     features: [
       "Página de reservas con tu marca",
       "Agenda con turnos libres",
-      "Precios y horarios por cancha",
+      "Precios y horarios por cancha o profesional",
       "Días especiales y feriados",
       "Reservas manuales desde el panel",
     ],
@@ -111,13 +113,15 @@ const PLANS = [
   {
     name: "Premium",
     tagline: "Para tener el negocio entero bajo control.",
+    example:
+      "Además, cada jugador confirma su turno por WhatsApp 3 horas antes, te llega un aviso con cada reserva, ves cuánto facturó cada cancha en el mes y armás torneos de pádel o fútbol con resultados en vivo.",
     highlight: true,
     features: [
       "Todo lo del plan Base",
       "Confirmación de turnos por WhatsApp",
       "Avisos al dueño por WhatsApp",
       "Estadísticas y finanzas",
-      "Torneos de pádel y fútbol en vivo",
+      "Torneos en vivo (complejos deportivos)",
     ],
   },
 ];
@@ -151,11 +155,11 @@ export default function Home() {
       </header>
 
       <section className={styles.hero} id="inicio">
-        <p className={styles.eyebrow}>Software para complejos deportivos</p>
-        <h1>Tu complejo, ordenado y reservando solo.</h1>
+        <p className={styles.eyebrow}>Sistemas de reservas de turnos</p>
+        <h1>Tu negocio, ordenado y reservando solo.</h1>
         <p className={styles.lead}>
-          Reservas online, agenda, confirmación por WhatsApp, estadísticas, finanzas y torneos en vivo. Un sistema
-          pensado para canchas de fútbol y pádel, que ya está funcionando en complejos de verdad.
+          Reservas online, agenda, confirmación por WhatsApp, estadísticas y finanzas para cualquier negocio que
+          trabaje con turnos: complejos deportivos, peluquerías, consultorios y más.
         </p>
         <div className={styles.ctaRow}>
           <a href={WHATSAPP_URL} className={styles.primary} target="_blank" rel="noopener noreferrer">
@@ -179,7 +183,7 @@ export default function Home() {
 
       <section className={styles.section}>
         <p className={styles.eyebrow}>Por qué sumarlo</p>
-        <h2>Menos tiempo en el teléfono, más canchas ocupadas.</h2>
+        <h2>Menos tiempo en el teléfono, más turnos ocupados.</h2>
         <div className={styles.benefits}>
           {BENEFITS.map((benefit, index) => (
             <article key={benefit.title} className={styles.benefit}>
@@ -193,7 +197,7 @@ export default function Home() {
 
       <section className={styles.section} id="sistemas">
         <p className={styles.eyebrow}>El sistema por dentro</p>
-        <h2>Así se ve en tu complejo.</h2>
+        <h2>Así se ve, por ejemplo, en un complejo deportivo.</h2>
         <div className={styles.showcase}>
           {SHOWCASE.map((item, index) => (
             <article key={item.title} className={`${styles.feature} ${index % 2 ? styles.featureReverse : ""}`}>
@@ -221,7 +225,7 @@ export default function Home() {
 
       <section className={styles.section}>
         <p className={styles.eyebrow}>Ya lo usan</p>
-        <h2>Complejos que reservan con Femori.</h2>
+        <h2>Negocios que reservan con Femori.</h2>
         <div className={styles.clients}>
           {CLIENTS.map((client) => (
             <a key={client.name} href={client.href} className={styles.client} target="_blank" rel="noopener noreferrer">
@@ -241,6 +245,9 @@ export default function Home() {
             <article key={plan.name} className={`${styles.plan} ${plan.highlight ? styles.planHighlight : ""}`}>
               <h3>{plan.name}</h3>
               <p className={styles.tagline}>{plan.tagline}</p>
+              <p className={styles.example}>
+                <strong>Ejemplo en un complejo deportivo:</strong> {plan.example}
+              </p>
               <ul>
                 {plan.features.map((feature) => (
                   <li key={feature}>{feature}</li>
@@ -261,8 +268,8 @@ export default function Home() {
       </section>
 
       <section className={styles.contact} id="contacto">
-        <h2>¿Lo querés ver funcionando en tu complejo?</h2>
-        <p>Escribime y te muestro una demo con tus canchas y tus horarios.</p>
+        <h2>¿Lo querés ver funcionando en tu negocio?</h2>
+        <p>Escribime y te muestro una demo con tus servicios y tus horarios.</p>
         <a href={WHATSAPP_URL} className={styles.primary} target="_blank" rel="noopener noreferrer">
           <WhatsAppIcon /> Escribir por WhatsApp
         </a>

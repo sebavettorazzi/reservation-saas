@@ -337,6 +337,21 @@
   line-height: 1.5;
 }
 
+.example {
+  margin-top: 18px !important;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(242, 237, 228, 0.04);
+  color: var(--femori-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.example strong {
+  color: var(--femori-bone);
+  font-weight: 700;
+}
+
 .plan ul {
   list-style: none;
   padding: 0;
