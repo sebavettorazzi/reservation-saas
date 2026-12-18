@@ -3,7 +3,11 @@ import { getCurrentUser, getOwnedBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hasFeature } from "@/lib/plans";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
-import { RegisterFootballTeamSchema, RegisterTeamSchema } from "@/contracts/tournament.contract";
+import {
+  OrganizerRegisterTeamSchema,
+  RegisterFootballTeamSchema,
+  RegisterTeamSchema,
+} from "@/contracts/tournament.contract";
 import { registerTeam } from "@/services/tournaments";
 import { registerFootballTeam } from "@/services/tournament-football-db";
 import { invalid } from "../../authorize";
@@ -39,9 +43,9 @@ export async function POST(req: Request, context: Context) {
     if (!parsed.success) return invalid(parsed.error.issues);
     result = await registerFootballTeam(tournamentId, parsed.data);
   } else {
-    const parsed = RegisterTeamSchema.safeParse(body);
+    const parsed = (isOrganizer ? OrganizerRegisterTeamSchema : RegisterTeamSchema).safeParse(body);
     if (!parsed.success) return invalid(parsed.error.issues);
-    result = await registerTeam(tournamentId, parsed.data);
+    result = await registerTeam(tournamentId, parsed.data, { organizer: isOrganizer });
   }
   switch (result.status) {
     case "duplicate_name":

@@ -73,6 +73,13 @@ export const RegisterTeamSchema = z.object({
   player2Phone: PhoneSchema,
 });
 
+/** Lo mismo, cargado por el organizador logueado: el teléfono puede quedar vacío. */
+const OptionalPhoneSchema = z.union([z.string().trim().length(0), PhoneSchema]).default("");
+export const OrganizerRegisterTeamSchema = RegisterTeamSchema.extend({
+  player1Phone: OptionalPhoneSchema,
+  player2Phone: OptionalPhoneSchema,
+});
+
 const DniSchema = z
   .string()
   .trim()
