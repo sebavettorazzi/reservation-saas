@@ -124,8 +124,8 @@ export const UpdateTeamSchema = z.union([
   }),
   /** Intercambiar de zona con otra pareja de la misma categoría. */
   z.object({ swapWithTeamId: z.string().uuid() }),
-  /** Sumar a una zona (letra) o a una zona nueva una pareja anotada con el fixture armado. */
-  z.object({ addToGroup: z.union([z.literal("new"), z.string().regex(/^[A-Z]$/)]) }),
+  /** Elegir la zona de la pareja con el fixture armado: letra, "new" (zona nueva) o null (sin zona). */
+  z.object({ setGroup: z.union([z.literal("new"), z.string().regex(/^[A-Z]$/), z.null()]) }),
 ]);
 
 export const TournamentActionSchema = z.discriminatedUnion("action", [
