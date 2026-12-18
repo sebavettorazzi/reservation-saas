@@ -389,21 +389,9 @@
 }
 
 .quote {
-  margin-top: 20px;
-  padding: 24px 28px;
-  border-radius: 22px;
-  border: 1px solid var(--femori-line);
+  margin-top: 24px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.quote p {
-  color: var(--femori-muted);
-  font-size: 16px;
-  line-height: 1.6;
-  max-width: 680px;
+  justify-content: center;
 }
 
 .quote .primary {
@@ -512,6 +500,5 @@
   .quote {
     flex-direction: column;
     align-items: stretch;
-    padding: 22px;
   }
 }

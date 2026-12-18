@@ -256,10 +256,6 @@ export default function Home() {
           ))}
         </div>
         <div className={styles.quote}>
-          <p>
-            El abono mensual se arma según el tamaño de tu negocio y los módulos que uses. Contame cuántas canchas
-            o puestos tenés y qué necesitás, y te paso un presupuesto. Podés cambiar de plan cuando quieras.
-          </p>
           <a href={QUOTE_URL} className={styles.primary} target="_blank" rel="noopener noreferrer">
             <WhatsAppIcon /> Pedí tu presupuesto
           </a>
