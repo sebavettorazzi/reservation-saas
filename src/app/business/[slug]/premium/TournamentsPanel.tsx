@@ -1021,9 +1021,6 @@ function CategoryCard({
                     {openRoster === team.id ? "Ocultar lista" : "Ver lista de buena fe"}
                   </button>
                 )}
-                {football && openRoster === team.id && (
-                  <FootballRoster team={team} busy={busy} onChange={onRosterChange} />
-                )}
                 {team.availability && <small className={styles.availability}>Puede: {availabilityText(team.availability)}</small>}
               </span>
               <button
@@ -1039,6 +1036,11 @@ function CategoryCard({
                 <button type="button" className={styles.linkDanger} disabled={busy} onClick={() => onRemoveTeam(team)}>
                   Baja
                 </button>
+              )}
+              {football && openRoster === team.id && (
+                <div className={styles.rosterRow}>
+                  <FootballRoster team={team} busy={busy} onChange={onRosterChange} />
+                </div>
               )}
             </li>
           ))}

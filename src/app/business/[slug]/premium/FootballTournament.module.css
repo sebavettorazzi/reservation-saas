@@ -36,7 +36,7 @@
 
 .addRow {
   display: grid;
-  grid-template-columns: 2fr 1.2fr 0.6fr auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.6fr) auto;
   gap: 6px;
 }
 
@@ -98,4 +98,15 @@
 .ranking li b {
   float: right;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .addRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .addRow input:first-child,
+  .addRow button {
+    grid-column: 1 / -1;
+  }
 }

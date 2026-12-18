@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import MatchScore, { type MatchScoreView } from "../torneos/MatchScore";
 import ScoreBoard from "../torneos/ScoreBoard";
 import FootballBoard, { type FootballAction, type FootballBoardMatch } from "../torneos/FootballBoard";
@@ -100,7 +101,8 @@ export default function MatchScorer({
     await onScore({ action: "manual", sets: parsed });
   }
 
-  return (
+  // Portal al body: los paneles con backdrop-filter atrapan a los position: fixed.
+  return createPortal(
     <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label={`Marcador ${match.title}`}>
       <div className={styles.sheet}>
         <div className={styles.top}>
@@ -278,7 +280,8 @@ export default function MatchScorer({
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
