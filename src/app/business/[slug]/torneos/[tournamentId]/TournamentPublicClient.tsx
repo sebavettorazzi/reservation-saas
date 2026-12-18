@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useTournamentVersion } from "@/lib/use-tournament-version";
 import { useRouter } from "next/navigation";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../FixtureView";
 import MatchScore from "../MatchScore";
@@ -85,7 +86,8 @@ export default function TournamentPublicClient({
 }) {
   const router = useRouter();
   // El organizador logueado puede seguir inscribiendo con la inscripción cerrada (parejas que llegan tarde).
-  const open = tournament.status === "REGISTRATION" || organizer;
+  const registrationOpen = tournament.status === "REGISTRATION";
+  const open = registrationOpen || organizer;
   const firstAvailable =
     tournament.categories.find((category) => category.spotsLeft > 0) ?? (organizer ? tournament.categories[0] : undefined);
   const [form, setForm] = useState<Form>({
@@ -109,14 +111,11 @@ export default function TournamentPublicClient({
   const football = tournament.sport === "FOOTBALL";
   const word = football ? "equipos" : "parejas";
   const liveMatches = tournament.matches.filter((match) => match.status === "LIVE");
-  const hasFixture = tournament.matches.length > 0;
 
-  // Marcador en vivo: con partidos en juego se actualiza cada 8 segundos; con fixture, cada minuto.
-  useEffect(() => {
-    if (!hasFixture) return;
-    const timer = setInterval(() => router.refresh(), liveMatches.length > 0 ? 8000 : 60000);
-    return () => clearInterval(timer);
-  }, [router, hasFixture, liveMatches.length]);
+  // En vivo: se fija si algo cambió (cada 3 s con partidos en juego, si no cada 10 s, y al volver a
+  // la pestaña) y recarga solo entonces, así todos los celulares ven cada punto casi al instante.
+  const refresh = useCallback(() => router.refresh(), [router]);
+  useTournamentVersion(slug, tournamentId, liveMatches.length > 0 ? 3000 : 10000, refresh);
 
   const availabilityFields = tournament.askAvailability ? (
     <fieldset className={styles.player}>
@@ -210,66 +209,10 @@ export default function TournamentPublicClient({
       ? formatDay(tournament.startDate)
       : `Del ${formatDay(tournament.startDate)} al ${formatDay(tournament.endDate)}`;
 
-  return (
-    <main className={styles.page}>
-      {business.logoUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- logo propio de cada negocio (ruta o URL)
-        <img className={styles.logo} src={business.logoUrl} alt={business.name} />
-      )}
-
-      <section className={styles.card}>
-        <p className={styles.eyebrow}>{business.name} · Torneo</p>
-        <h1>{tournament.name}</h1>
-        <p className={styles.lead}>
-          {dates} · de {formatMinutes(tournament.dayStartMinute)} a {formatMinutes(tournament.dayEndMinute)}
-        </p>
-        {tournament.description && <p className={styles.description}>{tournament.description}</p>}
-
-        <ul className={styles.categories}>
-          {tournament.categories.map((category) => (
-            <li key={category.id}>
-              <strong>{football ? "Fútbol" : category.name}</strong>
-              <span>
-                {open
-                  ? `${formatCurrency(category.price)} por ${football ? "equipo" : "pareja"} · ${
-                      category.spotsLeft > 0 ? `quedan ${category.spotsLeft} lugares` : "completo"
-                    }`
-                  : `${category.teams.length} ${word}`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {liveMatches.length > 0 && (
-        <section className={styles.card}>
-          <p className={styles.eyebrow}>En vivo</p>
-          <div className={styles.liveList}>
-            {liveMatches.map((match) =>
-              match.football ? (
-                <div key={match.id} className={styles.liveFootball}>
-                  <p className={styles.hintSmall}>
-                    {match.title}
-                    {match.court ? ` · ${match.court}` : ""}
-                  </p>
-                  <FootballBoard match={{ ...match, football: match.football }} />
-                </div>
-              ) : (
-              <MatchScore
-                key={match.id}
-                match={{
-                  ...match,
-                  title: football
-                    ? match.title
-                    : `${tournament.categories.find((category) => category.id === match.categoryId)?.name ?? ""} · ${match.title}`,
-                }}
-              />
-              )
-            )}
-          </div>
-        </section>
-      )}
-
+  // Formulario de inscripción: arriba para el público mientras está abierta; con la inscripción
+  // cerrada solo lo ve el organizador logueado, plegado al final (parejas que llegan tarde).
+  const registration = (
+    <>
       {open && football && firstAvailable && (
         <section className={styles.card}>
           <FootballRegisterForm
@@ -358,6 +301,70 @@ export default function TournamentPublicClient({
           )}
         </section>
       )}
+    </>
+  );
+
+  return (
+    <main className={styles.page}>
+      {business.logoUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- logo propio de cada negocio (ruta o URL)
+        <img className={styles.logo} src={business.logoUrl} alt={business.name} />
+      )}
+
+      <section className={styles.card}>
+        <p className={styles.eyebrow}>{business.name} · Torneo</p>
+        <h1>{tournament.name}</h1>
+        <p className={styles.lead}>
+          {dates} · de {formatMinutes(tournament.dayStartMinute)} a {formatMinutes(tournament.dayEndMinute)}
+        </p>
+        {tournament.description && <p className={styles.description}>{tournament.description}</p>}
+
+        <ul className={styles.categories}>
+          {tournament.categories.map((category) => (
+            <li key={category.id}>
+              <strong>{football ? "Fútbol" : category.name}</strong>
+              <span>
+                {registrationOpen
+                  ? `${formatCurrency(category.price)} por ${football ? "equipo" : "pareja"} · ${
+                      category.spotsLeft > 0 ? `quedan ${category.spotsLeft} lugares` : "completo"
+                    }`
+                  : `${category.teams.length} ${word}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {liveMatches.length > 0 && (
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>En vivo</p>
+          <div className={styles.liveList}>
+            {liveMatches.map((match) =>
+              match.football ? (
+                <div key={match.id} className={styles.liveFootball}>
+                  <p className={styles.hintSmall}>
+                    {match.title}
+                    {match.court ? ` · ${match.court}` : ""}
+                  </p>
+                  <FootballBoard match={{ ...match, football: match.football }} />
+                </div>
+              ) : (
+              <MatchScore
+                key={match.id}
+                match={{
+                  ...match,
+                  title: football
+                    ? match.title
+                    : `${tournament.categories.find((category) => category.id === match.categoryId)?.name ?? ""} · ${match.title}`,
+                }}
+              />
+              )
+            )}
+          </div>
+        </section>
+      )}
+
+      {registrationOpen && registration}
 
       {tournament.matches.some((match) => match.startTime) && (
         <section className={styles.card}>
@@ -408,6 +415,15 @@ export default function TournamentPublicClient({
           <p className={styles.eyebrow}>Goleadores y asistencias</p>
           <ScorersTable rows={tournament.scorers} />
         </section>
+      )}
+
+      {!registrationOpen && organizer && (
+        <details className={styles.card}>
+          <summary className={styles.eyebrow}>
+            Inscribir {football ? "un equipo" : "una pareja"} tarde (solo vos lo ves, como organizador)
+          </summary>
+          {registration}
+        </details>
       )}
     </main>
   );

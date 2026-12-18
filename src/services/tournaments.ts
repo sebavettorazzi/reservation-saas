@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { hasFeature } from "../lib/plans";
 import { prisma } from "../lib/prisma";
@@ -946,7 +946,12 @@ async function scoreMatchWhere(where: Prisma.TournamentMatchWhereInput, input: S
 
   if (input.action === "clock_start" || input.action === "clock_pause") {
     if (input.action === "clock_start" && !running) {
-      await prisma.tournamentMatch.update({ where: { id: match.id }, data: { clockStartedAt: now } });
+      // Con el cronómetro andando el partido ya figura "En vivo", aunque todavía no haya puntos.
+      const startsLive = match.status === "PENDING" && !view.winner;
+      await prisma.tournamentMatch.update({
+        where: { id: match.id },
+        data: { clockStartedAt: now, ...(startsLive ? { status: "LIVE" as const, scoreUpdatedAt: now } : {}) },
+      });
     }
     if (input.action === "clock_pause" && running) {
       await prisma.tournamentMatch.update({
@@ -989,7 +994,7 @@ async function scoreMatchWhere(where: Prisma.TournamentMatchWhereInput, input: S
     case "undo": {
       if (view.manual) return { status: "manual_result" };
       const pointLog = match.pointLog.slice(0, -1);
-      data = { pointLog, manualSets: null, status: pointLog ? "LIVE" : "PENDING", winner: null };
+      data = { pointLog, manualSets: null, status: pointLog || running || match.clockSeconds > 0 ? "LIVE" : "PENDING", winner: null };
       break;
     }
     case "manual": {
@@ -1378,4 +1383,51 @@ export async function getScorerMatch(token: string) {
     category: match.category.name,
     match: { ...view, warnings: [] },
   };
+}
+
+/**
+ * Huella del estado del torneo (marcadores, horarios, parejas, zonas): cambia
+ * con cualquier movimiento. Las pantallas la consultan seguido y recargan solo
+ * cuando cambia, así todos los dispositivos ven lo mismo casi al instante.
+ */
+export async function getTournamentVersion(slug: string, tournamentId: string) {
+  const tournament = await prisma.tournament.findFirst({
+    where: { id: tournamentId, business: { slug } },
+    select: {
+      status: true,
+      matches: {
+        orderBy: { id: "asc" },
+        select: {
+          id: true,
+          status: true,
+          pointLog: true,
+          manualSets: true,
+          firstServer: true,
+          teamAId: true,
+          teamBId: true,
+          staffId: true,
+          startTime: true,
+          scoreUpdatedAt: true,
+          clockSeconds: true,
+          clockStartedAt: true,
+          period: true,
+          periodOver: true,
+          penaltiesA: true,
+          penaltiesB: true,
+          _count: { select: { events: true } },
+        },
+      },
+      categories: {
+        orderBy: { id: "asc" },
+        select: {
+          teams: {
+            orderBy: { id: "asc" },
+            select: { id: true, groupLabel: true, paid: true, player1Name: true, player2Name: true, teamName: true },
+          },
+        },
+      },
+    },
+  });
+  if (!tournament) return null;
+  return createHash("sha1").update(JSON.stringify(tournament)).digest("base64url").slice(0, 16);
 }
