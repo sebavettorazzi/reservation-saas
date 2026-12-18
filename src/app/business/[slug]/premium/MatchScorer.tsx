@@ -6,6 +6,7 @@ import MatchScore, { type MatchScoreView } from "../torneos/MatchScore";
 import ScoreBoard from "../torneos/ScoreBoard";
 import FootballBoard, { type FootballAction, type FootballBoardMatch } from "../torneos/FootballBoard";
 import styles from "./MatchScorer.module.css";
+import ShareLink from "./ShareLink";
 
 type ScorerMatch = MatchScoreView & {
   ready: boolean;
@@ -70,6 +71,7 @@ export default function MatchScorer({
   days,
   courts,
   teams = [],
+  publicUrl,
   busy,
   error,
   onScore,
@@ -81,11 +83,15 @@ export default function MatchScorer({
   courts: { id: string; name: string }[];
   /** Parejas de la categoría, para cambiar a mano quién juega. */
   teams?: { id: string; name: string; groupLabel: string | null }[];
+  /** Link público del torneo (zonas, cuadro y resultados en vivo). */
+  publicUrl?: string;
   busy: boolean;
   error: string | null;
   onScore: (body: ScoreBody) => Promise<boolean>;
   onClose: () => void;
 }) {
+  // El modal solo se abre con un clic, así que siempre corre en el navegador.
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
   const [mode, setMode] = useState<"live" | "final">(match.manual ? "final" : "live");
   const [sets, setSets] = useState<{ a: string; b: string }[]>(() => {
     const filled = match.sets.map((set) => ({ a: String(set.a), b: String(set.b) }));
@@ -203,27 +209,23 @@ export default function MatchScorer({
           </div>
         )}
 
+        {publicUrl && (
+          <div className={styles.schedule}>
+            <p className={styles.label}>Link para ver el torneo en vivo</p>
+            <ShareLink url={publicUrl} message={`Seguí en vivo ${match.sideA} vs ${match.sideB} (${match.title}):`} showOpen />
+            <p className={styles.hint}>Es la página pública: zonas, cuadro y marcadores al instante. Sirve para el público.</p>
+          </div>
+        )}
+
         {match.ready && !match.manual && match.winner === null && (
           <div className={styles.schedule}>
             <p className={styles.label}>Link para cargar este partido en vivo</p>
             {match.scorerToken ? (
               <>
-                <div className={styles.linkRow}>
-                  <input
-                    readOnly
-                    value={`${typeof window === "undefined" ? "" : window.location.origin}/marcador/${match.scorerToken}`}
-                    onFocus={(event) => event.target.select()}
-                  />
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    onClick={() =>
-                      void navigator.clipboard?.writeText(`${window.location.origin}/marcador/${match.scorerToken}`)
-                    }
-                  >
-                    Copiar
-                  </button>
-                </div>
+                <ShareLink
+                  url={`${origin}/marcador/${match.scorerToken}`}
+                  message={`Link para cargar el marcador de ${match.sideA} vs ${match.sideB} (${match.title}):`}
+                />
                 <p className={styles.hint}>
                   Quien lo tenga puede cargar solo este partido, sin entrar al panel. Si se lo pasaste a alguien por
                   error, cambialo o anulalo.
