@@ -6,6 +6,7 @@ import styles from "./TournamentsPanel.module.css";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../torneos/FixtureView";
 import ScheduleView from "../torneos/ScheduleView";
 import MatchScorer from "./MatchScorer";
+import ShareLink from "./ShareLink";
 import type { FootballBoardMatch } from "../torneos/FootballBoard";
 import { FootballRoster, ScorersTable, type FootballTeamPlayer, type ScorerRow } from "./FootballTournament";
 
@@ -637,7 +638,6 @@ function TournamentDetailView({
   const [tournament, setTournament] = useState<TournamentDetail | null>(null);
   const [feedback, setFeedback] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [publicUrl, setPublicUrl] = useState(`/business/${slug}/torneos/${tournamentId}`);
   const [scoringId, setScoringId] = useState<string | null>(null);
 
@@ -781,24 +781,8 @@ function TournamentDetailView({
       )}
 
       <section className={styles.card}>
-        <p className={styles.eyebrow}>Link de inscripción</p>
-        <div className={styles.linkRow}>
-          <input readOnly value={publicUrl} onFocus={(event) => event.target.select()} />
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            onClick={async () => {
-              await navigator.clipboard?.writeText(publicUrl);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            }}
-          >
-            {copied ? "Copiado" : "Copiar"}
-          </button>
-          <a className={styles.secondaryButton} href={publicUrl} target="_blank" rel="noreferrer">
-            Ver
-          </a>
-        </div>
+        <p className={styles.eyebrow}>Link del torneo (inscripción y resultados en vivo)</p>
+        <ShareLink url={publicUrl} message={`Inscripción y resultados en vivo de ${tournament.name}:`} showOpen />
         <p className={styles.hint}>Compartilo por WhatsApp o redes. Ahí también se ven las zonas y el cuadro cuando los armes.</p>
         {tournament.canSimulate &&
           football &&
@@ -938,6 +922,7 @@ function TournamentDetailView({
               (category) => category.id === tournament.matches.find((match) => match.id === scoringId)!.categoryId
             )?.teams ?? []
           }
+          publicUrl={publicUrl}
           busy={busy}
           error={feedback?.tone === "error" ? feedback.text : null}
           onScore={(body) => send(`${url}/matches/${scoringId}`, { method: "POST", body: JSON.stringify(body) })}
