@@ -4,9 +4,9 @@ Cómo queda:
 
 | URL | Qué abre |
 | --- | --- |
-| `https://app.femori.ar` | La app (login, panel, super admin). Es la `NEXT_PUBLIC_APP_URL`. |
+| `https://app.femori.ar` | La app (login, panel, super admin). Es la `NEXT_PUBLIC_APP_URL`. La raíz manda al login. |
 | `https://<negocio>.femori.ar` | La página pública de reservas de ese negocio, por ejemplo `tresdetres.femori.ar`. |
-| `https://femori.ar` | Por ahora la app; más adelante la web de ventas. |
+| `https://femori.ar` y `www` | La web de ventas de Femori Studio (`src/app/page.tsx`, imágenes en `public/studio/`). |
 | `https://reservation-saas-3jwn.onrender.com` | Sigue andando igual. |
 
 El ruteo por subdominio está en `src/proxy.ts` y `src/lib/tenant-host.ts`. En un

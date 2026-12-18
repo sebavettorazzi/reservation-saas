@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseSubdomainAliases, resolveTenantSlug, tenantRewritePath } from "../src/lib/tenant-host";
+import { appHostRedirectPath, parseSubdomainAliases, resolveTenantSlug, tenantRewritePath } from "../src/lib/tenant-host";
 
 const aliases = parseSubdomainAliases("2deabril:2-de-abril, tresdetres:tres-de-tres");
 
@@ -53,5 +53,19 @@ describe("getPublicUrlCandidates", () => {
       "https://app.femori.ar/api/whatsapp/twilio",
       "https://reservation-saas-3jwn.onrender.com/api/whatsapp/twilio",
     ]);
+  });
+});
+
+describe("appHostRedirectPath", () => {
+  it("manda la raíz de app.<dominio> al login", () => {
+    assert.equal(appHostRedirectPath("app.femori.ar", "femori.ar", "/"), "/admin/login");
+    assert.equal(appHostRedirectPath("APP.femori.ar:443", "femori.ar", "/"), "/admin/login");
+  });
+
+  it("deja pasar el resto", () => {
+    assert.equal(appHostRedirectPath("app.femori.ar", "femori.ar", "/superadmin"), null);
+    assert.equal(appHostRedirectPath("femori.ar", "femori.ar", "/"), null);
+    assert.equal(appHostRedirectPath("www.femori.ar", "femori.ar", "/"), null);
+    assert.equal(appHostRedirectPath("app.femori.ar", undefined, "/"), null);
   });
 });

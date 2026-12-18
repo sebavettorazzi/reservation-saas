@@ -71,3 +71,17 @@ export function tenantRewritePath(pathname: string, slug: string) {
   const base = `/business/${encodeURIComponent(slug)}`;
   return pathname === "/" ? base : `${base}${pathname}`;
 }
+
+/**
+ * La raíz de app.femori.ar es el panel: manda al login en vez de mostrar la
+ * web de ventas, que vive en femori.ar. Devuelve el path al que redirigir, o null.
+ */
+export function appHostRedirectPath(host: string | null, rootDomain: string | undefined, pathname: string) {
+  const root = rootDomain ? normalizeHost(rootDomain) : "";
+
+  if (!host || !root || pathname !== "/") {
+    return null;
+  }
+
+  return normalizeHost(host) === `app.${root}` ? "/admin/login" : null;
+}
