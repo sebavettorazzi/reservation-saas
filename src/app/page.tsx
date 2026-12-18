@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Manrope } from "next/font/google";
-import { FemoriMark } from "./_femori/FemoriLogo";
+import { FemoriWordmark } from "./_femori/FemoriLogo";
 import styles from "./page.module.css";
 
 /**
@@ -139,9 +139,8 @@ export default function Home() {
     <main className={`${styles.page} ${manrope.className}`}>
       <header className={styles.nav}>
         <a href="#inicio" className={styles.brand} aria-label="Femori Studio">
-          <FemoriMark size={30} />
           <span className={styles.brandText}>
-            <strong>Femori</strong>
+            <FemoriWordmark />
             <span>Studio</span>
           </span>
         </a>
@@ -277,9 +276,8 @@ export default function Home() {
 
       <footer className={styles.footer}>
         <span className={styles.brand}>
-          <FemoriMark size={20} />
           <span className={styles.brandText}>
-            <strong>Femori</strong>
+            <FemoriWordmark />
             <span>Studio</span>
           </span>
         </span>
