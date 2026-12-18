@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { UpdateTeamSchema } from "@/contracts/tournament.contract";
-import { addTeamToGroup, deleteTeam, setTeamPaid, swapTeamGroups, updateTeamPlayers } from "@/services/tournaments";
+import { deleteTeam, setTeamGroup, setTeamPaid, swapTeamGroups, updateTeamPlayers } from "@/services/tournaments";
 import { authorizeTournaments, invalid } from "../../../authorize";
 
 type Context = { params: Promise<{ slug: string; tournamentId: string; teamId: string }> };
@@ -22,8 +22,8 @@ export async function PATCH(req: Request, context: Context) {
   if ("paid" in input) {
     return (await setTeamPaid(businessId, teamId, input.paid)) ? NextResponse.json({ ok: true }) : NOT_FOUND();
   }
-  if ("addToGroup" in input) {
-    const result = await addTeamToGroup(businessId, teamId, input.addToGroup);
+  if ("setGroup" in input) {
+    const result = await setTeamGroup(businessId, teamId, input.setGroup);
     switch (result.status) {
       case "ok":
         return NextResponse.json(result);
@@ -31,8 +31,13 @@ export async function PATCH(req: Request, context: Context) {
         return NOT_FOUND();
       case "no_fixture":
         return NextResponse.json({ error: "Todavía no hay fixture: armalo y la pareja entra en el sorteo." }, { status: 409 });
-      case "already_in_group":
-        return NextResponse.json({ error: "Esa pareja ya está en una zona. Usá \"Cambiar de zona\"." }, { status: 409 });
+      case "same_group":
+        return NextResponse.json({ error: "La pareja ya está en esa zona." }, { status: 409 });
+      case "played":
+        return NextResponse.json(
+          { error: "La pareja ya tiene un partido de zona con marcador. Borrá ese resultado antes de moverla." },
+          { status: 409 }
+        );
     }
   }
   if ("swapWithTeamId" in input) {

@@ -1049,7 +1049,7 @@ function CategoryCard({
                     {editingId === team.id
                       ? "Cerrar"
                       : category.hasFixture && !team.groupLabel
-                        ? "Agregar a una zona o editar"
+                        ? "Elegir zona o editar"
                         : category.hasFixture
                           ? "Editar o cambiar de zona"
                           : "Editar"}
@@ -1078,7 +1078,7 @@ function CategoryCard({
                     others={category.teams.filter((other) => other.groupLabel && other.groupLabel !== team.groupLabel)}
                     canSwap={category.hasFixture && Boolean(team.groupLabel)}
                     groups={
-                      category.hasFixture && !team.groupLabel
+                      category.hasFixture
                         ? [...new Set(category.teams.map((other) => other.groupLabel).filter((label): label is string => !!label))].sort()
                         : null
                     }
@@ -1182,7 +1182,7 @@ function TeamEditor({
   team: Team;
   others: Team[];
   canSwap: boolean;
-  /** Zonas existentes, si la pareja se anotó con el fixture armado y todavía no tiene zona. */
+  /** Zonas existentes, si hay fixture armado: el organizador elige la zona de la pareja. */
   groups: string[] | null;
   busy: boolean;
   onSave: (body: object, okText: string) => Promise<void>;
@@ -1194,7 +1194,7 @@ function TeamEditor({
     player2Phone: team.player2Phone,
   });
   const [swapWith, setSwapWith] = useState("");
-  const [addTo, setAddTo] = useState(groups?.[0] ?? "new");
+  const [zone, setZone] = useState(team.groupLabel ?? "none");
   const update = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
 
   return (
@@ -1234,32 +1234,33 @@ function TeamEditor({
       {groups && (
         <div className={styles.teamEditorSwap}>
           <label className={styles.field}>
-            <span>Agregar a la zona</span>
-            <select value={addTo} onChange={(event) => setAddTo(event.target.value)}>
+            <span>Zona</span>
+            <select value={zone} onChange={(event) => setZone(event.target.value)}>
               {groups.map((label) => (
                 <option key={label} value={label}>
                   Zona {label}
                 </option>
               ))}
               <option value="new">Zona nueva</option>
+              <option value="none">Sin zona</option>
             </select>
           </label>
           <button
             type="button"
             className={styles.primaryButton}
-            disabled={busy}
+            disabled={busy || zone === (team.groupLabel ?? "none")}
             onClick={() => {
-              const where = addTo === "new" ? "una zona nueva" : `la Zona ${addTo}`;
-              if (
-                window.confirm(
-                  `¿Agregar ${team.name} a ${where}? Se crean sus partidos contra cada pareja de esa zona. Si el cuadro no empezó, se rearma con las zonas nuevas.`
-                )
-              ) {
-                void onSave({ addToGroup: addTo }, `${team.name} agregada a ${where}.`);
+              const where = zone === "new" ? "una zona nueva" : zone === "none" ? "Sin zona" : `la Zona ${zone}`;
+              const detail =
+                zone === "none"
+                  ? "Se borran sus partidos de zona que no se jugaron."
+                  : "Se borran sus partidos de zona sin jugar y se crean los nuevos contra cada pareja de esa zona.";
+              if (window.confirm(`¿Pasar ${team.name} a ${where}? ${detail} Si el cuadro no empezó, se rearma.`)) {
+                void onSave({ setGroup: zone === "none" ? null : zone }, `${team.name}: ${where}.`);
               }
             }}
           >
-            Agregar a la zona
+            Mover
           </button>
         </div>
       )}
