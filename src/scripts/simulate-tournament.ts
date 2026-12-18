@@ -5,8 +5,7 @@ import { simulateTournamentResults } from "../services/tournament-simulate";
 /**
  * Completa un torneo de prueba con resultados inventados, punto a punto,
  * para ver cómo quedan las zonas, el cuadro y la final. Solo toca partidos
- * sin resultado y no manda WhatsApp. El super admin también lo puede hacer
- * desde el panel (botón "Simular resultados"), sin usar la Shell.
+ * sin resultado y no manda WhatsApp.
  *
  *   npm run tournament:simulate -- <id-del-torneo>              # solo muestra qué haría
  *   npm run tournament:simulate -- <id-del-torneo> --confirmar  # carga los resultados
