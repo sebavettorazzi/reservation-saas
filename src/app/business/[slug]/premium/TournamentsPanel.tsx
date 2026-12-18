@@ -793,6 +793,30 @@ function TournamentDetailView({
           </a>
         </div>
         <p className={styles.hint}>Compartilo por WhatsApp o redes. Ahí también se ven las zonas y el cuadro cuando los armes.</p>
+        {tournament.canSimulate &&
+          football &&
+          open &&
+          tournament.categories[0] &&
+          tournament.categories[0].teams.length < tournament.categories[0].maxTeams && (
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "¿Completar el cupo con equipos de ejemplo (nombres inventados, listas de buena fe de 10 a 14 jugadores)? No manda WhatsApp."
+                    )
+                  ) {
+                    void action({ action: "fill_example" }, "Listo: se cargaron equipos de ejemplo hasta completar el cupo.");
+                  }
+                }}
+              >
+                Cargar equipos de ejemplo (prueba)
+              </button>
+            </div>
+          )}
       </section>
 
       <section className={styles.card}>
@@ -838,7 +862,7 @@ function TournamentDetailView({
                   Sacar horarios
                 </button>
               )}
-              {tournament.canSimulate && !football && tournament.matches.some((match) => match.status !== "FINISHED") && (
+              {tournament.canSimulate && tournament.matches.some((match) => match.status !== "FINISHED") && (
                 <button
                   type="button"
                   className={styles.secondaryButton}
