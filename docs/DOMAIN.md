@@ -18,7 +18,7 @@ subdominio de negocio, `/` y las páginas públicas (`/torneos/...`) se reescrib
 | Variable | Valor |
 | --- | --- |
 | `ROOT_DOMAIN` | `femori.ar` |
-| `SUBDOMAIN_ALIASES` | `2deabril:2-de-abril,tresdetres:<slug de Tres de Tres>` |
+| `SUBDOMAIN_ALIASES` | `2deabril:2-de-abril,tresdetres:tres-de-tres` |
 | `NEXT_PUBLIC_APP_URL` | `https://app.femori.ar` (recién cuando el dominio ya abra con candado) |
 
 - Sin `ROOT_DOMAIN` no se reescribe nada.
