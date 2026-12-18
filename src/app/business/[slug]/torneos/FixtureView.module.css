@@ -10,7 +10,7 @@
   grid-template-columns: minmax(0, 1fr);
   padding: 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-soft);
   display: grid;
   gap: 10px;
   align-content: start;
@@ -18,7 +18,7 @@
 
 .group > strong small {
   font-weight: 500;
-  color: rgba(219, 234, 254, 0.6);
+  color: var(--color-text-soft);
 }
 
 .table {
@@ -30,7 +30,7 @@
 .table th {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(219, 234, 254, 0.55);
+  color: var(--color-text-soft);
   text-align: center;
   padding: 2px 4px 6px;
 }
@@ -42,13 +42,13 @@
 
 .table td {
   padding: 5px 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--color-line);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .qualifies td:first-child {
-  color: #bbf7d0;
+  color: var(--color-success-text);
   font-weight: 600;
 }
 
@@ -76,7 +76,7 @@
   margin: 0 0 8px;
   font-size: 12px;
   font-weight: 650;
-  color: rgba(219, 234, 254, 0.7);
+  color: var(--color-text-muted);
 }
 
 .roundMatches {

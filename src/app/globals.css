@@ -1,10 +1,58 @@
+/*
+ * Colores y tipografía de todo el sistema (paleta Salvia de Femori).
+ * Las pantallas usan solo estas variables: para cambiar la paleta (por ejemplo,
+ * una paleta por cliente más adelante) alcanza con redefinirlas acá o en un
+ * contenedor que las pise.
+ */
 :root {
-  --bg: #050816;
-  --card: #12192b;
-  --text: #e5edf7;
-  --muted: #8fa1bc;
-  --primary: #f97316;
-  --font-sans: "SF Pro Display", "Avenir Next", "Segoe UI", sans-serif;
+  /* Fondos */
+  --color-bg: #eef2ea;
+  --color-panel: #f8faf5;
+  --color-surface: #ffffff;
+  --color-surface-soft: rgba(255, 255, 255, 0.62);
+  --color-tint: rgba(44, 58, 49, 0.04);
+  --color-tint-strong: rgba(169, 198, 160, 0.3);
+  --color-dark: #1d2420;
+  --color-on-dark: #eef2ea;
+
+  /* Líneas */
+  --color-line: rgba(44, 58, 49, 0.12);
+  --color-line-strong: rgba(44, 58, 49, 0.24);
+
+  /* Texto */
+  --color-text: #2c3a31;
+  --color-text-muted: #56635a;
+  --color-text-soft: #66726a;
+
+  /* Marca */
+  --color-primary: #2c3a31;
+  --color-primary-hover: #1d2420;
+  --color-on-primary: #f4f7f1;
+  --color-accent: #a9c6a0;
+  --color-accent-soft: rgba(169, 198, 160, 0.3);
+  --color-accent-line: rgba(95, 138, 86, 0.45);
+  --color-accent-text: #44683d;
+  --color-sand: #e8d9c6;
+  --color-sand-soft: rgba(232, 217, 198, 0.55);
+  --color-chart: #86a97d;
+  --color-chart-alt: #c4936f;
+
+  /* Estados */
+  --color-success: #3f7a47;
+  --color-success-text: #2f6a37;
+  --color-success-soft: #dcebd5;
+  --color-success-line: rgba(47, 106, 55, 0.32);
+  --color-warning: #b57a1f;
+  --color-warning-text: #85570f;
+  --color-warning-soft: #f5e8cf;
+  --color-warning-line: rgba(133, 87, 15, 0.32);
+  --color-danger: #b5432f;
+  --color-danger-text: #a13a2b;
+  --color-danger-soft: #f6e0db;
+  --color-danger-line: rgba(161, 58, 43, 0.32);
+
+  --shadow-soft: 0 12px 32px rgba(44, 58, 49, 0.08);
+  --font-sans: var(--font-manrope), "Manrope", "Avenir Next", "Segoe UI", sans-serif;
 }
 
 * {
@@ -12,13 +60,13 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--color-bg);
+  color: var(--color-text);
   font-family: var(--font-sans);
 }
 

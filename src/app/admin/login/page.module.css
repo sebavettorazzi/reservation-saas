@@ -7,8 +7,8 @@
   padding: 32px 20px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% -10%, rgba(134, 239, 172, 0.14), transparent 28%),
-    linear-gradient(180deg, #000 0%, #06110c 100%);
+    radial-gradient(circle at 50% -10%, var(--color-accent-soft), transparent 28%),
+    var(--color-bg);
 }
 
 /* Logo del negocio del que se viene (ver businessSlugFromUrl). */
@@ -23,11 +23,11 @@
   left: 50%;
   width: min(132px, 40vw);
   aspect-ratio: 292 / 173;
-  background: var(--business-logo, none) center / contain no-repeat;
-  opacity: 0.85;
+  /* Los logos de los complejos son claros: van sobre una placa oscura. */
+  border-radius: 20px;
+  background: var(--business-logo, none) center / 82% auto no-repeat var(--color-dark);
+  box-shadow: var(--shadow-soft);
   transform: translateX(-50%);
-  /* The logo has a black background: blend it so it never shows as a box. */
-  mix-blend-mode: lighten;
   pointer-events: none;
 }
 
@@ -37,12 +37,12 @@
   width: min(100%, 380px);
   gap: 18px;
   padding: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--color-line);
   border-radius: 28px;
-  background: rgba(14, 23, 19, 0.78);
+  background: var(--color-panel);
   box-shadow:
-    0 30px 90px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 30px 90px rgba(44, 58, 49, 0.14),
+    inset 0 1px 0 var(--color-line);
   backdrop-filter: blur(24px) saturate(140%);
 }
 
@@ -52,7 +52,7 @@
 }
 
 .panel > p {
-  color: #9be7c3;
+  color: var(--color-success-text);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
@@ -67,7 +67,7 @@
 .panel label {
   display: grid;
   gap: 7px;
-  color: rgba(217, 231, 223, 0.84);
+  color: var(--color-text-muted);
 }
 
 .panel input,
@@ -76,25 +76,25 @@
   padding: 0 14px;
   font: inherit;
   font-size: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--color-line);
   border-radius: 16px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-text);
+  background: var(--color-surface-soft);
   outline: none;
 }
 
 .panel input:focus,
 .panel select:focus {
-  border-color: rgba(140, 240, 182, 0.45);
-  box-shadow: 0 0 0 4px rgba(140, 240, 182, 0.12);
+  border-color: var(--color-success-line);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
 }
 
 .panel button {
   min-height: 50px;
   border: 0;
   border-radius: 999px;
-  color: #042412;
-  background: #8cf0b6;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
   font-weight: 800;
   cursor: pointer;
 }
@@ -107,22 +107,22 @@
 .error {
   padding: 12px;
   border-radius: 16px;
-  color: #fecaca;
-  background: rgba(185, 28, 28, 0.2);
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
 }
 
 .panel select option {
-  color: #fff;
-  background: #0e1713;
+  color: var(--color-text);
+  background: var(--color-panel);
 }
 
 .hint {
-  color: rgba(217, 231, 223, 0.56);
+  color: var(--color-text-soft);
   font-size: 12px;
 }
 
 .panel > p.switch {
-  color: rgba(217, 231, 223, 0.72);
+  color: var(--color-text-muted);
   font-size: 14px;
   font-weight: 400;
   letter-spacing: normal;
@@ -131,19 +131,19 @@
 }
 
 .switch a {
-  color: #8cf0b6;
+  color: var(--color-success-text);
   font-weight: 700;
 }
 
 .success {
   padding: 12px;
   border-radius: 16px;
-  color: #bbf7d0;
-  background: rgba(21, 128, 61, 0.2);
+  color: var(--color-success-text);
+  background: var(--color-success-soft);
 }
 
 .panel > p.note {
-  color: rgba(217, 231, 223, 0.7);
+  color: var(--color-text-muted);
   font-size: 14px;
   font-weight: 400;
   letter-spacing: normal;
@@ -152,14 +152,14 @@
 
 .note {
   margin: 0;
-  color: rgba(217, 231, 223, 0.7);
+  color: var(--color-text-muted);
   font-size: 14px;
   line-height: 1.45;
 }
 
 .link {
   justify-self: center;
-  color: #9be7c3;
+  color: var(--color-success-text);
   font-size: 14px;
   text-decoration: none;
 }

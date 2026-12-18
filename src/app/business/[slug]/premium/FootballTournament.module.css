@@ -4,7 +4,7 @@
   margin-top: 8px;
   padding: 10px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-soft);
 }
 
 .table {
@@ -16,21 +16,21 @@
 .table th {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(219, 234, 254, 0.55);
+  color: var(--color-text-soft);
   text-align: left;
   padding: 2px 4px 6px;
 }
 
 .table td {
   padding: 5px 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--color-line);
   font-variant-numeric: tabular-nums;
 }
 
 .remove {
   border: 0;
   background: transparent;
-  color: rgba(248, 113, 113, 0.8);
+  color: var(--color-danger-text);
   cursor: pointer;
 }
 
@@ -45,9 +45,9 @@
   min-height: 36px;
   padding: 6px 8px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: #0f172a;
-  color: #f8fafc;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-panel);
+  color: var(--color-text);
   font: inherit;
   font-size: 13px;
 }
@@ -56,8 +56,8 @@
   border: 0;
   border-radius: 8px;
   padding: 6px 12px;
-  background: #93c5fd;
-  color: #0a0f17;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-weight: 600;
   cursor: pointer;
 }
@@ -65,7 +65,7 @@
 .hint {
   margin: 0;
   font-size: 13px;
-  color: rgba(219, 234, 254, 0.6);
+  color: var(--color-text-soft);
 }
 
 .scorers {
@@ -88,7 +88,7 @@
 }
 
 .ranking li > span small {
-  color: rgba(219, 234, 254, 0.55);
+  color: var(--color-text-soft);
 }
 
 .ranking li {
