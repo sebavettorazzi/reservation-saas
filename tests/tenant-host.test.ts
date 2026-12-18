@@ -34,6 +34,11 @@ describe("tenantRewritePath", () => {
     assert.equal(tenantRewritePath("/torneos/abc", "tres-de-tres"), "/business/tres-de-tres/torneos/abc");
   });
 
+  it("/admin abre el panel del negocio", () => {
+    assert.equal(tenantRewritePath("/admin", "2-de-abril"), "/business/2-de-abril/dashboard");
+    assert.equal(tenantRewritePath("/admin/", "2-de-abril"), "/business/2-de-abril/dashboard");
+  });
+
   it("panel, API y archivos quedan igual", () => {
     assert.equal(tenantRewritePath("/admin/login", "x"), null);
     assert.equal(tenantRewritePath("/business/x/dashboard", "x"), null);

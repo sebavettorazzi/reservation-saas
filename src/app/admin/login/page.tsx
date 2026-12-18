@@ -66,7 +66,7 @@ export default function AdminLoginPage() {
 
       const next = new URLSearchParams(window.location.search).get("next");
       const redirectTo =
-        next?.startsWith("/business/") || next === "/superadmin" ? next : payload.redirectTo ?? "/";
+        next?.startsWith("/business/") || next === "/superadmin" || next === "/admin" ? next : payload.redirectTo ?? "/";
       router.replace(redirectTo);
       router.refresh();
     } catch (loginError) {
