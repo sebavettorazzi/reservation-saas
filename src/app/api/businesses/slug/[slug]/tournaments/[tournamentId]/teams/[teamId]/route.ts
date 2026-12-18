@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { UpdateTeamSchema } from "@/contracts/tournament.contract";
-import { deleteTeam, setTeamPaid, swapTeamGroups, updateTeamPlayers } from "@/services/tournaments";
+import { addTeamToGroup, deleteTeam, setTeamPaid, swapTeamGroups, updateTeamPlayers } from "@/services/tournaments";
 import { authorizeTournaments, invalid } from "../../../authorize";
 
 type Context = { params: Promise<{ slug: string; tournamentId: string; teamId: string }> };
@@ -21,6 +21,19 @@ export async function PATCH(req: Request, context: Context) {
 
   if ("paid" in input) {
     return (await setTeamPaid(businessId, teamId, input.paid)) ? NextResponse.json({ ok: true }) : NOT_FOUND();
+  }
+  if ("addToGroup" in input) {
+    const result = await addTeamToGroup(businessId, teamId, input.addToGroup);
+    switch (result.status) {
+      case "ok":
+        return NextResponse.json(result);
+      case "not_found":
+        return NOT_FOUND();
+      case "no_fixture":
+        return NextResponse.json({ error: "Todavía no hay fixture: armalo y la pareja entra en el sorteo." }, { status: 409 });
+      case "already_in_group":
+        return NextResponse.json({ error: "Esa pareja ya está en una zona. Usá \"Cambiar de zona\"." }, { status: 409 });
+    }
   }
   if ("swapWithTeamId" in input) {
     const result = await swapTeamGroups(businessId, teamId, input.swapWithTeamId);

@@ -1047,7 +1047,7 @@ function CategoryCard({
                   {football
                     ? `${team.player1Name} · ${team.player1Phone} · ${team.players.length} jugadores`
                     : `${team.player1Phone || "sin tel."} · ${team.player2Phone || "sin tel."}`}
-                  {team.groupLabel ? ` · Zona ${team.groupLabel}` : ""}
+                  {team.groupLabel ? ` · Zona ${team.groupLabel}` : category.hasFixture ? " · Sin zona todavía" : ""}
                 </small>
                 {football && (
                   <button
@@ -1064,7 +1064,13 @@ function CategoryCard({
                     className={styles.linkButton}
                     onClick={() => setEditingId((current) => (current === team.id ? null : team.id))}
                   >
-                    {editingId === team.id ? "Cerrar" : category.hasFixture ? "Editar o cambiar de zona" : "Editar"}
+                    {editingId === team.id
+                      ? "Cerrar"
+                      : category.hasFixture && !team.groupLabel
+                        ? "Agregar a una zona o editar"
+                        : category.hasFixture
+                          ? "Editar o cambiar de zona"
+                          : "Editar"}
                   </button>
                 )}
                 {team.availability && <small className={styles.availability}>Puede: {availabilityText(team.availability)}</small>}
@@ -1089,6 +1095,11 @@ function CategoryCard({
                     team={team}
                     others={category.teams.filter((other) => other.groupLabel && other.groupLabel !== team.groupLabel)}
                     canSwap={category.hasFixture && Boolean(team.groupLabel)}
+                    groups={
+                      category.hasFixture && !team.groupLabel
+                        ? [...new Set(category.teams.map((other) => other.groupLabel).filter((label): label is string => !!label))].sort()
+                        : null
+                    }
                     busy={busy}
                     onSave={async (body, okText) => {
                       if (await onEditTeam(team, body, okText)) setEditingId(null);
@@ -1182,12 +1193,15 @@ function TeamEditor({
   team,
   others,
   canSwap,
+  groups,
   busy,
   onSave,
 }: {
   team: Team;
   others: Team[];
   canSwap: boolean;
+  /** Zonas existentes, si la pareja se anotó con el fixture armado y todavía no tiene zona. */
+  groups: string[] | null;
   busy: boolean;
   onSave: (body: object, okText: string) => Promise<void>;
 }) {
@@ -1198,6 +1212,7 @@ function TeamEditor({
     player2Phone: team.player2Phone,
   });
   const [swapWith, setSwapWith] = useState("");
+  const [addTo, setAddTo] = useState(groups?.[0] ?? "new");
   const update = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
 
   return (
@@ -1234,6 +1249,38 @@ function TeamEditor({
           Guardar cambios
         </button>
       </form>
+      {groups && (
+        <div className={styles.teamEditorSwap}>
+          <label className={styles.field}>
+            <span>Agregar a la zona</span>
+            <select value={addTo} onChange={(event) => setAddTo(event.target.value)}>
+              {groups.map((label) => (
+                <option key={label} value={label}>
+                  Zona {label}
+                </option>
+              ))}
+              <option value="new">Zona nueva</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className={styles.primaryButton}
+            disabled={busy}
+            onClick={() => {
+              const where = addTo === "new" ? "una zona nueva" : `la Zona ${addTo}`;
+              if (
+                window.confirm(
+                  `¿Agregar ${team.name} a ${where}? Se crean sus partidos contra cada pareja de esa zona. Si el cuadro no empezó, se rearma con las zonas nuevas.`
+                )
+              ) {
+                void onSave({ addToGroup: addTo }, `${team.name} agregada a ${where}.`);
+              }
+            }}
+          >
+            Agregar a la zona
+          </button>
+        </div>
+      )}
       {canSwap && (
         <div className={styles.teamEditorSwap}>
           <label className={styles.field}>

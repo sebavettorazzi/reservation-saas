@@ -476,8 +476,12 @@ export async function registerTeam(
     });
 
     if (!category) return { status: "not_found" };
-    if (category.tournament.status !== "REGISTRATION") return { status: "closed" };
-    if (category.teams.length >= category.maxTeams) return { status: "full" };
+    // El organizador puede sumar parejas tarde (con la inscripción cerrada o el cupo lleno):
+    // quedan "sin zona" hasta que las agregue a una zona desde el panel.
+    if (!options.organizer) {
+      if (category.tournament.status !== "REGISTRATION") return { status: "closed" };
+      if (category.teams.length >= category.maxTeams) return { status: "full" };
+    }
 
     // El organizador puede repetir o dejar vacío el teléfono (parejas anotadas en persona).
     if (!options.organizer) {
@@ -705,6 +709,100 @@ export async function generateFixture(
   });
 
   return { status: "ok", matches: matches.length };
+}
+
+export type AddTeamToGroupResult =
+  | { status: "ok"; matches: number; knockout: "rebuilt" | "kept_started" }
+  | { status: "not_found" }
+  | { status: "no_fixture" }
+  | { status: "already_in_group" };
+
+/**
+ * Suma a una zona (existente o nueva) una pareja que se anotó con el fixture
+ * ya armado: le crea los partidos contra cada pareja de esa zona, sin tocar
+ * los que ya se jugaron. Si el cuadro todavía no empezó, se rearma con las
+ * zonas actuales (puede cambiar la cantidad de clasificados).
+ */
+export async function addTeamToGroup(
+  businessId: string,
+  teamId: string,
+  groupLabel: string | "new"
+): Promise<AddTeamToGroupResult> {
+  const team = await prisma.tournamentTeam.findFirst({
+    where: { id: teamId, category: { tournament: { businessId } } },
+    select: {
+      id: true,
+      groupLabel: true,
+      category: {
+        select: {
+          id: true,
+          tournamentId: true,
+          qualifiersPerGroup: true,
+          teams: { select: { id: true, groupLabel: true } },
+          matches: { select: { stage: true, groupLabel: true, position: true, status: true, pointLog: true, manualSets: true } },
+        },
+      },
+    },
+  });
+  if (!team) return { status: "not_found" };
+  if (team.groupLabel) return { status: "already_in_group" };
+  const { category } = team;
+  if (category.matches.length === 0) return { status: "no_fixture" };
+
+  const labels = [...new Set(category.teams.map((item) => item.groupLabel).filter((label): label is string => !!label))].sort();
+  let label = groupLabel;
+  if (label === "new" || !labels.includes(label)) {
+    // Siguiente letra libre: A, B, C...
+    let code = 65;
+    while (labels.includes(String.fromCharCode(code))) code++;
+    label = String.fromCharCode(code);
+  }
+  const rivals = category.teams.filter((item) => item.groupLabel === label).map((item) => item.id);
+  const lastPosition = Math.max(
+    0,
+    ...category.matches.filter((match) => match.stage === "GROUP" && match.groupLabel === label).map((match) => match.position)
+  );
+  const base = { tournamentId: category.tournamentId, categoryId: category.id, stage: "GROUP" as const, groupLabel: label };
+  const newMatches = rivals.map((rivalId, index) => ({
+    ...base,
+    position: lastPosition + index + 1,
+    teamAId: rivalId,
+    teamBId: teamId,
+  }));
+
+  const knockout = category.matches.filter((match) => match.stage === "KNOCKOUT");
+  const knockoutStarted = knockout.some(
+    (match) => match.status !== "PENDING" || match.pointLog !== "" || match.manualSets !== null
+  );
+  const groups = [...new Set([...labels, label])].sort().map((item) => ({
+    label: item,
+    teamIds: [
+      ...category.teams.filter((other) => other.groupLabel === item).map((other) => other.id),
+      ...(item === label ? [teamId] : []),
+    ],
+  }));
+
+  await prisma.$transaction(async (tx) => {
+    await tx.tournamentTeam.update({ where: { id: teamId }, data: { groupLabel: label } });
+    if (newMatches.length) await tx.tournamentMatch.createMany({ data: newMatches });
+    if (!knockoutStarted) {
+      await tx.tournamentMatch.deleteMany({ where: { categoryId: category.id, stage: "KNOCKOUT" } });
+      const plan = buildKnockout(groups, category.qualifiersPerGroup);
+      await tx.tournamentMatch.createMany({
+        data: plan.map((match) => ({
+          tournamentId: category.tournamentId,
+          categoryId: category.id,
+          stage: "KNOCKOUT" as const,
+          round: match.round,
+          position: match.position,
+          slotALabel: match.slotALabel,
+          slotBLabel: match.slotBLabel,
+        })),
+      });
+    }
+  });
+
+  return { status: "ok", matches: newMatches.length, knockout: knockoutStarted ? "kept_started" : "rebuilt" };
 }
 
 export type CourtTournamentBlock = { staffId: string; start: Date; end: Date; label: string };
