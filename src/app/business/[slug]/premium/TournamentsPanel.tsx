@@ -864,24 +864,6 @@ function TournamentDetailView({
                   Sacar horarios
                 </button>
               )}
-              {tournament.canSimulate && tournament.matches.some((match) => match.status !== "FINISHED") && (
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        "¿Completar todos los partidos sin resultado con resultados inventados? Es para probar: no manda WhatsApp."
-                      )
-                    ) {
-                      void action({ action: "simulate_results" }, "Listo: se cargaron resultados de prueba hasta la final.");
-                    }
-                  }}
-                >
-                  Simular resultados (prueba)
-                </button>
-              )}
               <button type="button" className={styles.primaryButton} disabled={busy} onClick={scheduleMatches}>
                 Sugerir horarios
               </button>

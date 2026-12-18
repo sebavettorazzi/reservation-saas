@@ -56,7 +56,7 @@ Avisos por WhatsApp a las parejas, ranking del club, ingresos de inscripciones e
 
 Para ver cómo quedan zonas, cuadro y final sin jugar, se pueden inventar resultados punto a punto (con cronómetro) en todos los partidos sin resultado. No manda WhatsApp.
 
-Lo más simple: entrar al panel como super admin, abrir el torneo y tocar **Simular resultados (prueba)** en la tarjeta de Horarios. El botón solo lo ve el super admin (SUPERADMIN_EMAILS); los dueños no.
+El botón "Simular resultados (prueba)" se sacó del panel el 18/12/2026, con torneos reales en curso, para que nadie lo toque por error. La acción `simulate_results` sigue en la API (solo super admin).
 
 También hay comando, para correr en local:
 
