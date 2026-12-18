@@ -384,7 +384,7 @@
 .metricAmount {
   font-size: 13px;
   color: var(--color-text);
-  var(--color-text)-space: nowrap;
+  white-space: nowrap;
 }
 
 .field {

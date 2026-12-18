@@ -6,7 +6,7 @@
   border-radius: 999px;
   font-weight: 600;
   cursor: pointer;
-  var(--color-text)-space: nowrap;
+  white-space: nowrap;
 }
 
 .addButton,

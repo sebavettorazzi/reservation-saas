@@ -156,7 +156,7 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  var(--color-text)-space: nowrap;
+  white-space: nowrap;
 }
 
 .primaryButton {
