@@ -19,7 +19,7 @@ Costo estimado: web Starter US$7 + Postgres basic-256mb US$6 + 1 GB de disco US$
 6. Probar: `SMOKE_BASE_URL=https://TU-APP SMOKE_ADMIN_EMAIL=... SMOKE_ADMIN_PASSWORD=... npm run smoke` desde tu máquina (la contraseña se puede leer con `read -s` para que no quede en el historial).
 7. WhatsApp real: seguir [WHATSAPP.md](WHATSAPP.md).
 
-Dominio propio (opcional): Settings > Custom Domains en el servicio web, y un registro CNAME en el proveedor del dominio. Render emite el certificado HTTPS solo. Después actualizar `NEXT_PUBLIC_APP_URL`, `APP_URL` y la URL del webhook en Meta.
+Dominio propio y subdominio por negocio: ver [DOMAIN.md](DOMAIN.md).
 
 ## Requisitos de produccion
 
