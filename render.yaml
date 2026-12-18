@@ -24,6 +24,11 @@ services:
           property: connectionString
       - key: NEXT_PUBLIC_APP_URL
         sync: false
+      # Dominio propio con un subdominio por negocio. Ver docs/DOMAIN.md.
+      - key: ROOT_DOMAIN
+        sync: false
+      - key: SUBDOMAIN_ALIASES
+        sync: false
       - key: CRON_SECRET
         generateValue: true
       - key: SIGNUP_ENABLED

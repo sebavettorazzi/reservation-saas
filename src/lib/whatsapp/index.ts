@@ -303,3 +303,16 @@ export function getPublicUrl(path: string) {
   const base = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
   return base ? `${base}${path}` : null;
 }
+
+/**
+ * URLs públicas posibles para un path: NEXT_PUBLIC_APP_URL y la de onrender
+ * (RENDER_EXTERNAL_URL). Para verificar firmas de webhooks durante un cambio
+ * de dominio. Ambas vienen de la configuración, nunca del Host del pedido.
+ */
+export function getPublicUrlCandidates(path: string) {
+  const bases = [process.env.NEXT_PUBLIC_APP_URL, process.env.RENDER_EXTERNAL_URL]
+    .map((value) => value?.trim().replace(/\/+$/, ""))
+    .filter((value): value is string => Boolean(value));
+
+  return Array.from(new Set(bases)).map((base) => `${base}${path}`);
+}
