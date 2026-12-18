@@ -84,8 +84,10 @@ export default function TournamentPublicClient({
   organizer?: boolean;
 }) {
   const router = useRouter();
-  const open = tournament.status === "REGISTRATION";
-  const firstAvailable = tournament.categories.find((category) => category.spotsLeft > 0);
+  // El organizador logueado puede seguir inscribiendo con la inscripción cerrada (parejas que llegan tarde).
+  const open = tournament.status === "REGISTRATION" || organizer;
+  const firstAvailable =
+    tournament.categories.find((category) => category.spotsLeft > 0) ?? (organizer ? tournament.categories[0] : undefined);
   const [form, setForm] = useState<Form>({
     categoryId: firstAvailable?.id ?? "",
     player1Name: "",
@@ -316,7 +318,7 @@ export default function TournamentPublicClient({
                 <span>Categoría</span>
                 <select value={form.categoryId} onChange={(event) => update({ categoryId: event.target.value })}>
                   {tournament.categories.map((category) => (
-                    <option key={category.id} value={category.id} disabled={category.spotsLeft === 0}>
+                    <option key={category.id} value={category.id} disabled={category.spotsLeft === 0 && !organizer}>
                       {category.name} {category.spotsLeft === 0 ? "(completo)" : ""}
                     </option>
                   ))}
