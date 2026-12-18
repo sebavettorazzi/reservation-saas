@@ -1033,7 +1033,7 @@ function CategoryCard({
                 <small>
                   {football
                     ? `${team.player1Name} · ${team.player1Phone} · ${team.players.length} jugadores`
-                    : `${team.player1Phone} · ${team.player2Phone}`}
+                    : `${team.player1Phone || "sin tel."} · ${team.player2Phone || "sin tel."}`}
                   {team.groupLabel ? ` · Zona ${team.groupLabel}` : ""}
                 </small>
                 {football && (

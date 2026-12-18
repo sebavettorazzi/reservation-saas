@@ -459,7 +459,11 @@ export type RegisterTeamResult =
   | { status: "no_days" };
 
 /** Inscripción pública de una pareja. */
-export async function registerTeam(tournamentId: string, input: RegisterTeamInput): Promise<RegisterTeamResult> {
+export async function registerTeam(
+  tournamentId: string,
+  input: RegisterTeamInput,
+  options: { organizer?: boolean } = {}
+): Promise<RegisterTeamResult> {
   const digits = (value: string) => value.replace(/\D/g, "");
 
   return prisma.$transaction(async (tx) => {
@@ -475,11 +479,14 @@ export async function registerTeam(tournamentId: string, input: RegisterTeamInpu
     if (category.tournament.status !== "REGISTRATION") return { status: "closed" };
     if (category.teams.length >= category.maxTeams) return { status: "full" };
 
-    const newPhones = [digits(input.player1Phone), digits(input.player2Phone)];
-    const taken = category.teams.some((team) =>
-      [digits(team.player1Phone), digits(team.player2Phone)].some((phone) => newPhones.includes(phone))
-    );
-    if (taken) return { status: "duplicate" };
+    // El organizador puede repetir o dejar vacío el teléfono (parejas anotadas en persona).
+    if (!options.organizer) {
+      const newPhones = [digits(input.player1Phone), digits(input.player2Phone)].filter(Boolean);
+      const taken = category.teams.some((team) =>
+        [digits(team.player1Phone), digits(team.player2Phone)].some((phone) => phone && newPhones.includes(phone))
+      );
+      if (taken) return { status: "duplicate" };
+    }
 
     const { availability, ...teamInput } = input;
     // Solo se guarda si el torneo la pide, y solo días del torneo.

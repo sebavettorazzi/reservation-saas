@@ -74,11 +74,14 @@ export default function TournamentPublicClient({
   business,
   tournament,
   tournamentId,
+  organizer = false,
 }: {
   slug: string;
   business: { name: string; logoUrl: string | null };
   tournament: Tournament;
   tournamentId: string;
+  /** Admin del complejo logueado: el teléfono es opcional. */
+  organizer?: boolean;
 }) {
   const router = useRouter();
   const open = tournament.status === "REGISTRATION";
@@ -332,9 +335,9 @@ export default function TournamentPublicClient({
                     />
                   </label>
                   <label className={styles.field}>
-                    <span>Teléfono (WhatsApp)</span>
+                    <span>{organizer ? "Teléfono (opcional)" : "Teléfono (WhatsApp)"}</span>
                     <input
-                      required
+                      required={!organizer}
                       type="tel"
                       inputMode="tel"
                       placeholder="Ej. 351 555 1234"

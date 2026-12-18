@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getCurrentUser, getOwnedBusiness } from "@/lib/auth";
 import { hasFeature } from "@/lib/plans";
 import { getPublicTournament } from "@/services/tournaments";
 import TournamentPublicClient from "./TournamentPublicClient";
@@ -23,12 +24,16 @@ export default async function TournamentPage({ params }: PageProps) {
   if (!data) notFound();
 
   const { slug, tournamentId } = await params;
+  // El organizador logueado puede inscribir parejas sin teléfono (las que se anotaron en persona).
+  const user = await getCurrentUser().catch(() => null);
+  const organizer = Boolean(user && (await getOwnedBusiness(user, slug).catch(() => null)));
   return (
     <TournamentPublicClient
       slug={slug}
       business={{ name: data.business.name, logoUrl: data.business.logoUrl }}
       tournament={data.tournament}
       tournamentId={tournamentId}
+      organizer={organizer}
     />
   );
 }
