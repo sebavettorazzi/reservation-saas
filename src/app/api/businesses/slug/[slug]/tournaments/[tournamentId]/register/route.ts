@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser, getOwnedBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hasFeature } from "@/lib/plans";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
@@ -11,12 +12,18 @@ type Context = { params: Promise<{ slug: string; tournamentId: string }> };
 
 /** Inscripción pública de una pareja o de un equipo de fútbol (sin login). */
 export async function POST(req: Request, context: Context) {
-  const limit = rateLimit(`tournament-register:ip:${getClientIp(req)}`, 30, 10 * 60 * 1000);
-  if (!limit.allowed) {
-    return tooManyRequests(limit.retryAfterSeconds, "Demasiadas inscripciones seguidas. Probá de nuevo en unos minutos.");
+  const { slug, tournamentId } = await context.params;
+
+  // El organizador logueado puede cargar muchas parejas seguidas (las que se anotaron por WhatsApp).
+  const user = await getCurrentUser();
+  const isOrganizer = Boolean(user && (await getOwnedBusiness(user, slug)));
+  if (!isOrganizer) {
+    const limit = rateLimit(`tournament-register:ip:${getClientIp(req)}`, 30, 10 * 60 * 1000);
+    if (!limit.allowed) {
+      return tooManyRequests(limit.retryAfterSeconds, "Demasiadas inscripciones seguidas. Probá de nuevo en unos minutos.");
+    }
   }
 
-  const { slug, tournamentId } = await context.params;
   const tournament = await prisma.tournament.findFirst({
     where: { id: tournamentId, business: { slug } },
     select: { sport: true, business: { select: { plan: true } } },
