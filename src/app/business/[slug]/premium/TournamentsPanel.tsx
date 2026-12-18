@@ -760,9 +760,22 @@ function TournamentDetailView({
             <button
               type="button"
               className={styles.secondaryButton}
-              disabled={busy || anyFixture}
-              title={anyFixture ? "Borrá los fixtures para reabrir la inscripción" : undefined}
-              onClick={() => action({ action: "open_registration" }, "Inscripción abierta de nuevo.")}
+              disabled={busy}
+              onClick={() => {
+                if (
+                  anyFixture &&
+                  !window.confirm(
+                    "El fixture queda como está. Quienes se inscriban ahora aparecen \"Sin zona\" y los ubicás vos con el selector de zona de cada pareja. ¿Reabrir la inscripción?"
+                  )
+                )
+                  return;
+                void action(
+                  { action: "open_registration" },
+                  anyFixture
+                    ? "Inscripción abierta de nuevo. Las parejas nuevas aparecen sin zona: ubicalas con el selector."
+                    : "Inscripción abierta de nuevo."
+                );
+              }}
             >
               Reabrir inscripción
             </button>
@@ -879,6 +892,7 @@ function TournamentDetailView({
           onEditTeam={(team, body, okText) =>
             send(`${url}/teams/${team.id}`, { method: "PATCH", body: JSON.stringify(body) }, okText)
           }
+          onAddTeam={(body, okText) => send(`${url}/register`, { method: "POST", body: JSON.stringify(body) }, okText)}
           onRemoveTeam={(team) => {
             if (window.confirm(`¿Dar de baja a ${team.name}?`)) {
               void send(`${url}/teams/${team.id}`, { method: "DELETE" }, football ? "Equipo dado de baja." : "Pareja dada de baja.");
@@ -952,6 +966,7 @@ function CategoryCard({
   onTogglePaid,
   onEditTeam,
   onRemoveTeam,
+  onAddTeam,
   onGenerate,
   onClear,
   onMatchClick,
@@ -965,6 +980,8 @@ function CategoryCard({
   onTogglePaid: (team: Team) => void;
   onEditTeam: (team: Team, body: object, okText: string) => Promise<boolean>;
   onRemoveTeam: (team: Team) => void;
+  /** Inscribe una pareja desde el panel (padel). */
+  onAddTeam: (body: object, okText: string) => Promise<boolean>;
   onGenerate: (option: FormatOption) => void;
   onClear: () => void;
   onMatchClick: (match: Match) => void;
@@ -1089,6 +1106,21 @@ function CategoryCard({
         </ol>
       )}
 
+      {!football && (
+        <AddTeamForm
+          busy={busy}
+          hasFixture={category.hasFixture}
+          onAdd={(form) =>
+            onAddTeam(
+              { categoryId: category.id, ...form },
+              category.hasFixture
+                ? "Pareja inscripta. Quedó sin zona: tocá \"Elegir zona o editar\" para ubicarla."
+                : "Pareja inscripta."
+            )
+          }
+        />
+      )}
+
       <div className={styles.fixture}>
         <p className={styles.eyebrow}>Fixture</p>
         {category.hasFixture ? (
@@ -1161,6 +1193,82 @@ function CategoryCard({
 }
 
 /** Cambiar jugadores o teléfonos de una pareja, o intercambiarla de zona con otra que no haya jugado. */
+const EMPTY_TEAM = { player1Name: "", player1Phone: "", player2Name: "", player2Phone: "" };
+
+/** Inscripción desde el panel: sin teléfono, con la inscripción cerrada o el cupo lleno. */
+function AddTeamForm({
+  busy,
+  hasFixture,
+  onAdd,
+}: {
+  busy: boolean;
+  hasFixture: boolean;
+  onAdd: (form: typeof EMPTY_TEAM) => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(EMPTY_TEAM);
+  const update = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
+
+  if (!open) {
+    return (
+      <div className={styles.actions}>
+        <button type="button" className={styles.secondaryButton} onClick={() => setOpen(true)}>
+          + Inscribir pareja
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.teamEditor}>
+      <p className={styles.hint}>
+        La anotás vos: el teléfono es opcional y no importa si la inscripción está cerrada o el cupo lleno.
+        {hasFixture ? " Como el fixture ya está armado, queda sin zona y la ubicás vos." : ""}
+      </p>
+      <form
+        className={styles.teamEditorGrid}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (await onAdd(form)) {
+            setForm(EMPTY_TEAM);
+            setOpen(false);
+          }
+        }}
+      >
+        {([1, 2] as const).map((player) => (
+          <Fragment key={player}>
+            <label className={styles.field}>
+              <span>Jugador {player}</span>
+              <input
+                required
+                minLength={2}
+                placeholder="Nombre y apellido"
+                value={form[`player${player}Name`]}
+                onChange={(event) => update({ [`player${player}Name`]: event.target.value })}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Teléfono (opcional)</span>
+              <input
+                type="tel"
+                inputMode="tel"
+                value={form[`player${player}Phone`]}
+                onChange={(event) => update({ [`player${player}Phone`]: event.target.value })}
+              />
+            </label>
+          </Fragment>
+        ))}
+        <button type="submit" className={styles.primaryButton} disabled={busy}>
+          Inscribir
+        </button>
+        <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => setOpen(false)}>
+          Cancelar
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function TeamEditor({
   team,
   others,

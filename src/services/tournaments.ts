@@ -500,10 +500,11 @@ export async function registerTeam(
             day.date >= fromDbDate(category.tournament.startDate) && day.date <= fromDbDate(category.tournament.endDate)
         )
       : null;
-    if (days && days.length === 0) return { status: "no_days" };
+    // El organizador puede anotar sin días (la pareja se anotó en persona).
+    if (days && days.length === 0 && !options.organizer) return { status: "no_days" };
 
     const team = await tx.tournamentTeam.create({
-      data: { ...teamInput, availability: days ? { days } : Prisma.DbNull },
+      data: { ...teamInput, availability: days && days.length > 0 ? { days } : Prisma.DbNull },
     });
     return {
       status: "ok",
@@ -605,11 +606,11 @@ export async function swapTeamGroups(businessId: string, teamId: string, otherId
 export async function setRegistrationOpen(businessId: string, tournamentId: string, open: boolean) {
   const tournament = await prisma.tournament.findFirst({
     where: { id: tournamentId, businessId },
-    select: { _count: { select: { matches: true } } },
+    select: { id: true },
   });
   if (!tournament) return "not_found" as const;
-  // Con algún fixture armado no se reabre: se borraría el sorteo con parejas nuevas.
-  if (open && tournament._count.matches > 0) return "has_fixture" as const;
+  // Con fixture armado también se puede reabrir: las parejas nuevas quedan
+  // "sin zona" y el organizador las ubica a mano (setTeamGroup).
 
   await prisma.tournament.update({
     where: { id: tournamentId },
