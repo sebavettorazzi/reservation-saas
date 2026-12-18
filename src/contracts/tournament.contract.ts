@@ -141,6 +141,9 @@ export const TournamentActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("update_settings"),
     askAvailability: z.boolean().optional(),
+    /** Pádel: se pueden cambiar con el torneo en juego; los marcadores se recalculan con la regla nueva. */
+    goldenPoint: z.boolean().optional(),
+    superTiebreak: z.boolean().optional(),
   }),
   z.object({ action: z.literal("schedule_matches") }),
   z.object({ action: z.literal("clear_schedule") }),

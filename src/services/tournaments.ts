@@ -1025,7 +1025,7 @@ async function scoreMatchWhere(where: Prisma.TournamentMatchWhereInput, input: S
   return { status: "ok" };
 }
 
-export type TournamentSettings = { askAvailability?: boolean };
+export type TournamentSettings = { askAvailability?: boolean; goldenPoint?: boolean; superTiebreak?: boolean };
 
 export async function updateTournamentSettings(businessId: string, tournamentId: string, settings: TournamentSettings) {
   const { count } = await prisma.tournament.updateMany({ where: { id: tournamentId, businessId }, data: settings });

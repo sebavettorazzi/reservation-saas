@@ -66,6 +66,8 @@ export async function POST(req: Request, context: Context) {
     case "update_settings": {
       const ok = await updateTournamentSettings(businessId, tournamentId, {
         askAvailability: input.askAvailability,
+        goldenPoint: input.goldenPoint,
+        superTiebreak: input.superTiebreak,
       });
       return ok ? NextResponse.json({ ok: true }) : NOT_FOUND();
     }
