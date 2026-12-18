@@ -1029,7 +1029,34 @@ export type TournamentSettings = { askAvailability?: boolean; goldenPoint?: bool
 
 export async function updateTournamentSettings(businessId: string, tournamentId: string, settings: TournamentSettings) {
   const { count } = await prisma.tournament.updateMany({ where: { id: tournamentId, businessId }, data: settings });
-  return count > 0;
+  if (count === 0) return false;
+
+  // Con otra regla de tercer set o de punto de oro, los partidos cargados punto a
+  // punto pueden cambiar de ganador (o dejar de estar terminados): se recalculan.
+  if (settings.goldenPoint !== undefined || settings.superTiebreak !== undefined) {
+    const tournament = await prisma.tournament.findUniqueOrThrow({
+      where: { id: tournamentId },
+      select: { goldenPoint: true, superTiebreak: true, sport: true },
+    });
+    if (tournament.sport === "PADEL") {
+      const rules = rulesOf(tournament);
+      const matches = await prisma.tournamentMatch.findMany({
+        where: { tournamentId, pointLog: { not: "" } },
+        select: { id: true, pointLog: true, status: true, winner: true },
+      });
+      for (const match of matches) {
+        const { winner } = scoreFromPoints(match.pointLog, rules);
+        const status = winner ? "FINISHED" : "LIVE";
+        if (winner !== match.winner || status !== match.status) {
+          await prisma.tournamentMatch.update({
+            where: { id: match.id },
+            data: { winner, status, scoreUpdatedAt: new Date() },
+          });
+        }
+      }
+    }
+  }
+  return true;
 }
 
 /** Horarios de partido libres: cada día, en cada cancha, uno detrás del otro desde el inicio de la franja. */

@@ -94,3 +94,20 @@ describe("+game y saque", () => {
     assert.equal(scoreFromPoints("AAABBB", { ...DEFAULT_RULES, goldenPoint: false }).current!.goldenPoint, false);
   });
 });
+
+describe("cambiar la regla del tercer set con el partido en juego", () => {
+  // 1-1 en sets y diez puntos seguidos para A en el tercero.
+  const log = "aaaaaa" + "bbbbbb" + "A".repeat(10);
+
+  it("con super tie-break, los diez puntos ganan el partido", () => {
+    const score = scoreFromPoints(log, { ...DEFAULT_RULES, superTiebreak: true });
+    assert.equal(score.winner, "A");
+  });
+
+  it("con tercer set completo, los mismos puntos son games y el partido sigue", () => {
+    const score = scoreFromPoints(log, { ...DEFAULT_RULES, superTiebreak: false });
+    assert.equal(score.winner, null);
+    assert.deepEqual(score.current?.games, { a: 2, b: 0 });
+    assert.equal(score.current?.points.a, "30");
+  });
+});
