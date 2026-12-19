@@ -206,6 +206,78 @@ export async function listTournaments(businessId: string) {
   }));
 }
 
+/** Hoy en Argentina, YYYY-MM-DD. */
+function argentinaToday(now = new Date()) {
+  return new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+export type PublicTournamentListItem = {
+  id: string;
+  name: string;
+  sport: "PADEL" | "FOOTBALL";
+  startDate: string;
+  endDate: string;
+  registrationOpen: boolean;
+  categories: string[];
+  liveMatches: number;
+  when: "live" | "upcoming" | "finished";
+};
+
+/**
+ * Lista pública de torneos de un negocio (página /torneos): en juego primero,
+ * después los próximos (el más cercano arriba) y al final los terminados.
+ */
+export async function listPublicTournaments(slug: string) {
+  const business = await prisma.business.findUnique({
+    where: { slug },
+    select: { id: true, name: true, plan: true, logoUrl: true },
+  });
+  if (!business || !hasFeature(business.plan, "tournaments")) return null;
+
+  const tournaments = await prisma.tournament.findMany({
+    where: { businessId: business.id },
+    orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      sport: true,
+      startDate: true,
+      endDate: true,
+      status: true,
+      categories: { orderBy: { createdAt: "asc" }, select: { name: true } },
+      _count: { select: { matches: { where: { status: "LIVE" } } } },
+    },
+  });
+
+  const today = argentinaToday();
+  const items: PublicTournamentListItem[] = tournaments.map((tournament) => {
+    const startDate = fromDbDate(tournament.startDate);
+    const endDate = fromDbDate(tournament.endDate);
+    const liveMatches = tournament._count.matches;
+    const when = liveMatches > 0 || (startDate <= today && endDate >= today) ? "live" : startDate > today ? "upcoming" : "finished";
+    return {
+      id: tournament.id,
+      name: tournament.name,
+      sport: tournament.sport,
+      startDate,
+      endDate,
+      registrationOpen: tournament.status === "REGISTRATION",
+      categories: tournament.categories.map((category) => category.name),
+      liveMatches,
+      when,
+    };
+  });
+
+  const rank = { live: 0, upcoming: 1, finished: 2 } as const;
+  items.sort((a, b) => {
+    if (a.when !== b.when) return rank[a.when] - rank[b.when];
+    // Terminados: el más reciente arriba.
+    return a.when === "finished" ? b.endDate.localeCompare(a.endDate) : a.startDate.localeCompare(b.startDate);
+  });
+
+  return { business: { name: business.name, logoUrl: business.logoUrl }, tournaments: items };
+}
+
 export type CreateTournamentResult =
   | { status: "ok"; id: string; conflictingAppointments: number }
   | { status: "invalid_courts" };

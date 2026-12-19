@@ -217,6 +217,8 @@ export default function TournamentsPanel({
     setSelectedIdState(id);
     setUrlQuery({ torneo: id });
   };
+  // Se arma en el navegador para usar el dominio con el que entró el organizador.
+  const listUrl = typeof window === "undefined" ? "" : `${window.location.origin}/business/${slug}/torneos`;
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -269,6 +271,16 @@ export default function TournamentsPanel({
       </header>
 
       {error && <p className={styles.error}>{error}</p>}
+
+      {tournaments !== null && tournaments.length > 0 && listUrl && (
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>Link con todos los torneos</p>
+          <ShareLink url={listUrl} message="Torneos y resultados en vivo:" showOpen />
+          <p className={styles.hint}>
+            Un solo link para el público: ve la lista de torneos (en juego, próximos y terminados) y elige cuál mirar.
+          </p>
+        </section>
+      )}
 
       {creating && (
         <CreateTournamentForm

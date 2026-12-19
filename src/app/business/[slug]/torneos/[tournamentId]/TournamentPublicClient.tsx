@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { useTournamentVersion } from "@/lib/use-tournament-version";
 import { useRouter } from "next/navigation";
@@ -310,6 +311,10 @@ export default function TournamentPublicClient({
         // eslint-disable-next-line @next/next/no-img-element -- logo propio de cada negocio (ruta o URL)
         <img className={styles.logo} src={business.logoUrl} alt={business.name} />
       )}
+
+      <Link className={styles.backLink} href={`/business/${slug}/torneos`}>
+        ← Todos los torneos
+      </Link>
 
       <section className={styles.card}>
         <p className={styles.eyebrow}>{business.name} · Torneo</p>
