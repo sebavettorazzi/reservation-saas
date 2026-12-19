@@ -4,6 +4,7 @@ import {
   DEFAULT_RULES,
   formatSets,
   groupStandings,
+  manualSetsError,
   manualWinner,
   scoreFromPoints,
   trimPointLog,
@@ -109,5 +110,29 @@ describe("cambiar la regla del tercer set con el partido en juego", () => {
     assert.equal(score.winner, null);
     assert.deepEqual(score.current?.games, { a: 2, b: 0 });
     assert.equal(score.current?.points.a, "30");
+  });
+});
+
+describe("manualSetsError: tie-breaks con 2 de diferencia", () => {
+  const superRules = { ...DEFAULT_RULES, superTiebreak: true };
+  const fullRules = { ...DEFAULT_RULES, superTiebreak: false };
+
+  it("acepta sets y super tie-break bien cerrados", () => {
+    assert.equal(manualSetsError([{ a: 6, b: 4 }, { a: 7, b: 6 }], superRules), null);
+    assert.equal(manualSetsError([{ a: 6, b: 4 }, { a: 3, b: 6 }, { a: 10, b: 8 }], superRules), null);
+    assert.equal(manualSetsError([{ a: 6, b: 4 }, { a: 3, b: 6 }, { a: 12, b: 10 }], superRules), null);
+    assert.equal(manualSetsError([{ a: 6, b: 4 }, { a: 3, b: 6 }, { a: 7, b: 5 }], fullRules), null);
+  });
+
+  it("rechaza super tie-break sin 2 de diferencia o sin llegar a 10", () => {
+    assert.match(manualSetsError([{ a: 6, b: 4 }, { a: 3, b: 6 }, { a: 10, b: 9 }], superRules) ?? "", /2 de diferencia/);
+    assert.match(manualSetsError([{ a: 6, b: 4 }, { a: 3, b: 6 }, { a: 9, b: 7 }], superRules) ?? "", /10/);
+    assert.match(manualSetsError([{ a: 6, b: 4 }, { a: 3, b: 6 }, { a: 13, b: 10 }], superRules) ?? "", /2 de diferencia/);
+  });
+
+  it("rechaza sets mal cerrados y partidos sin ganador", () => {
+    assert.match(manualSetsError([{ a: 6, b: 5 }, { a: 6, b: 2 }]) ?? "", /Set 1/);
+    assert.match(manualSetsError([{ a: 8, b: 6 }, { a: 6, b: 2 }]) ?? "", /Set 1/);
+    assert.match(manualSetsError([{ a: 6, b: 4 }]) ?? "", /Falta un set/);
   });
 });
