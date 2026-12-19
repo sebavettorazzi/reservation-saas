@@ -293,3 +293,10 @@
   border: 1px solid var(--color-success-line);
   background: var(--color-success-soft);
 }
+
+.backLink {
+  width: min(100%, 720px);
+  color: var(--color-accent-text);
+  font-weight: 650;
+  text-decoration: none;
+}
