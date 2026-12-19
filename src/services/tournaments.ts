@@ -363,6 +363,8 @@ export async function getTournamentForAdmin(businessId: string, tournamentId: st
         player2Name: team.player2Name,
         player2Phone: team.player2Phone,
         paid: team.paid,
+        player1Paid: team.player1Paid,
+        player2Paid: team.player2Paid,
         groupLabel: team.groupLabel,
         availability: parseAvailability(team.availability),
         teamName: team.teamName,
@@ -520,7 +522,29 @@ export async function setTeamPaid(businessId: string, teamId: string, paid: bool
   });
   if (!team) return false;
 
-  await prisma.tournamentTeam.update({ where: { id: teamId }, data: { paid, paidAt: paid ? new Date() : null } });
+  // Marcar la pareja entera también marca a los dos jugadores.
+  await prisma.tournamentTeam.update({
+    where: { id: teamId },
+    data: { paid, paidAt: paid ? new Date() : null, player1Paid: paid, player2Paid: paid },
+  });
+  return true;
+}
+
+/** Pádel: marca el pago de un jugador. La pareja figura paga cuando pagaron los dos. */
+export async function setPlayerPaid(businessId: string, teamId: string, player: 1 | 2, paid: boolean) {
+  const team = await prisma.tournamentTeam.findFirst({
+    where: { id: teamId, category: { tournament: { businessId } } },
+    select: { id: true, player1Paid: true, player2Paid: true, paidAt: true },
+  });
+  if (!team) return false;
+
+  const player1Paid = player === 1 ? paid : team.player1Paid;
+  const player2Paid = player === 2 ? paid : team.player2Paid;
+  const both = player1Paid && player2Paid;
+  await prisma.tournamentTeam.update({
+    where: { id: teamId },
+    data: { player1Paid, player2Paid, paid: both, paidAt: both ? (team.paidAt ?? new Date()) : null },
+  });
   return true;
 }
 
@@ -1540,7 +1564,7 @@ export async function getTournamentVersion(slug: string, tournamentId: string) {
         select: {
           teams: {
             orderBy: { id: "asc" },
-            select: { id: true, groupLabel: true, paid: true, player1Name: true, player2Name: true, teamName: true },
+            select: { id: true, groupLabel: true, paid: true, player1Paid: true, player2Paid: true, player1Name: true, player2Name: true, teamName: true },
           },
         },
       },

@@ -402,9 +402,13 @@ model TournamentTeam {
   player1Phone String
   player2Name  String
   player2Phone String
-  /// Pago de la inscripción, marcado a mano desde el panel.
+  /// Pago de la inscripción, marcado a mano desde el panel. En pádel es
+  /// "pagaron los dos" (se mantiene igual a player1Paid && player2Paid).
   paid         Boolean   @default(false)
   paidAt       DateTime?
+  /// Pádel: pago de cada jugador (la mitad de la inscripción cada uno).
+  player1Paid  Boolean   @default(false)
+  player2Paid  Boolean   @default(false)
   /// Zona asignada al armar el fixture ("A", "B", ...).
   groupLabel   String?
   /// Días y hora desde la que puede jugar: { "days": [{ "date": "2026-12-20", "fromMinute": 1200 }] }.

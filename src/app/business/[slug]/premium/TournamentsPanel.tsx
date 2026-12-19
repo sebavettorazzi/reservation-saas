@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTournamentVersion } from "@/lib/use-tournament-version";
 import { setUrlQuery } from "@/lib/url-query";
+import { surname } from "@/services/tournament-names";
 import styles from "./TournamentsPanel.module.css";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../torneos/FixtureView";
 import ScheduleView from "../torneos/ScheduleView";
@@ -46,6 +47,9 @@ type Team = {
   player2Name: string;
   player2Phone: string;
   paid: boolean;
+  /** Pádel: pago de cada jugador. */
+  player1Paid: boolean;
+  player2Paid: boolean;
   groupLabel: string | null;
   availability: Availability;
   /** Fútbol: nombre del equipo y lista de buena fe. */
@@ -954,6 +958,12 @@ function TournamentDetailView({
           matches={tournament.matches.filter((match) => match.categoryId === category.id)}
           registrationOpen={open}
           busy={busy}
+          onTogglePlayerPaid={(team, player) =>
+            send(`${url}/teams/${team.id}`, {
+              method: "PATCH",
+              body: JSON.stringify({ playerPaid: player, paid: !(player === 1 ? team.player1Paid : team.player2Paid) }),
+            })
+          }
           onTogglePaid={(team) =>
             send(`${url}/teams/${team.id}`, { method: "PATCH", body: JSON.stringify({ paid: !team.paid }) })
           }
@@ -1038,6 +1048,7 @@ function CategoryCard({
   registrationOpen,
   busy,
   onTogglePaid,
+  onTogglePlayerPaid,
   onEditTeam,
   onRemoveTeam,
   onAddTeam,
@@ -1053,6 +1064,8 @@ function CategoryCard({
   registrationOpen: boolean;
   busy: boolean;
   onTogglePaid: (team: Team) => void;
+  /** Pádel: pago de un jugador (cada uno paga la mitad). */
+  onTogglePlayerPaid: (team: Team, player: 1 | 2) => void;
   onEditTeam: (team: Team, body: object, okText: string) => Promise<boolean>;
   onRemoveTeam: (team: Team) => void;
   /** Inscribe una pareja desde el panel (padel). */
@@ -1064,6 +1077,11 @@ function CategoryCard({
   onMatchClick: (match: Match) => void;
 }) {
   const paid = category.teams.filter((team) => team.paid).length;
+  // En pádel se cobra por jugador: cada uno paga la mitad de la inscripción.
+  const playersPaid = category.teams.reduce(
+    (total, team) => total + (team.player1Paid ? 1 : 0) + (team.player2Paid ? 1 : 0),
+    0
+  );
   const currentFormat =
     category.formatOptions.find(
       (option) => option.groupSize === category.groupSize && option.qualifiersPerGroup === category.qualifiersPerGroup
@@ -1091,12 +1109,12 @@ function CategoryCard({
           </span>
           <span>
             <strong>
-              {paid}/{category.teams.length}
+              {football ? `${paid}/${category.teams.length}` : `${playersPaid}/${category.teams.length * 2}`}
             </strong>
-            pagaron
+            {football ? "pagaron" : "jugadores pagaron"}
           </span>
           <span>
-            <strong>{formatCurrency(paid * category.price)}</strong>
+            <strong>{formatCurrency(football ? paid * category.price : (playersPaid * category.price) / 2)}</strong>
             cobrado
           </span>
         </div>
@@ -1142,15 +1160,38 @@ function CategoryCard({
                 )}
                 {team.availability && <small className={styles.availability}>Puede: {availabilityText(team.availability)}</small>}
               </span>
-              <button
-                type="button"
-                className={team.paid ? styles.paidOn : styles.paidOff}
-                disabled={busy}
-                onClick={() => onTogglePaid(team)}
-                aria-pressed={team.paid}
-              >
-                {team.paid ? "Pagó" : "No pagó"}
-              </button>
+              {football ? (
+                <button
+                  type="button"
+                  className={team.paid ? styles.paidOn : styles.paidOff}
+                  disabled={busy}
+                  onClick={() => onTogglePaid(team)}
+                  aria-pressed={team.paid}
+                >
+                  {team.paid ? "Pagó" : "No pagó"}
+                </button>
+              ) : (
+                <span className={styles.playerPayments}>
+                  {([1, 2] as const).map((player) => {
+                    const done = player === 1 ? team.player1Paid : team.player2Paid;
+                    const name = surname(player === 1 ? team.player1Name : team.player2Name);
+                    return (
+                      <button
+                        key={player}
+                        type="button"
+                        className={done ? styles.paidOn : styles.paidOff}
+                        disabled={busy}
+                        onClick={() => onTogglePlayerPaid(team, player)}
+                        aria-pressed={done}
+                        title={done ? "Tocá para marcar que no pagó" : "Tocá para marcar que pagó"}
+                      >
+                        {done ? "✓ " : ""}
+                        {name}
+                      </button>
+                    );
+                  })}
+                </span>
+              )}
               {!category.hasFixture && (
                 <button type="button" className={styles.linkDanger} disabled={busy} onClick={() => onRemoveTeam(team)}>
                   Baja

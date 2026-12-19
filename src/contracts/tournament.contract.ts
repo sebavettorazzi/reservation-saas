@@ -114,6 +114,8 @@ export const RegisterFootballTeamSchema = z
   });
 
 export const UpdateTeamSchema = z.union([
+  /** Pádel: pago de un jugador (va antes que { paid } para no perder playerPaid). */
+  z.object({ playerPaid: z.union([z.literal(1), z.literal(2)]), paid: z.boolean() }),
   z.object({ paid: z.boolean() }),
   /** Cambiar jugadores o teléfonos (se da de baja uno y entra otro). */
   z.object({
