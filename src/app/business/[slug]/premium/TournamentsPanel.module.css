@@ -383,6 +383,19 @@
   cursor: pointer;
 }
 
+.playerPayments {
+  display: grid;
+  gap: 4px;
+  justify-items: stretch;
+}
+
+.playerPayments button {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .paidOn {
   border: 1px solid var(--color-success-line);
   background: var(--color-success-soft);

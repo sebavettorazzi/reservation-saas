@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { UpdateTeamSchema } from "@/contracts/tournament.contract";
-import { deleteTeam, setTeamGroup, setTeamPaid, swapTeamGroups, updateTeamPlayers } from "@/services/tournaments";
+import { deleteTeam, setPlayerPaid, setTeamGroup, setTeamPaid, swapTeamGroups, updateTeamPlayers } from "@/services/tournaments";
 import { authorizeTournaments, invalid } from "../../../authorize";
 
 type Context = { params: Promise<{ slug: string; tournamentId: string; teamId: string }> };
@@ -19,6 +19,11 @@ export async function PATCH(req: Request, context: Context) {
   const input = parsed.data;
   const businessId = auth.business.id;
 
+  if ("playerPaid" in input) {
+    return (await setPlayerPaid(businessId, teamId, input.playerPaid, input.paid))
+      ? NextResponse.json({ ok: true })
+      : NOT_FOUND();
+  }
   if ("paid" in input) {
     return (await setTeamPaid(businessId, teamId, input.paid)) ? NextResponse.json({ ok: true }) : NOT_FOUND();
   }
