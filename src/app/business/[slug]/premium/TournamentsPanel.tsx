@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTournamentVersion } from "@/lib/use-tournament-version";
+import { setUrlQuery } from "@/lib/url-query";
 import styles from "./TournamentsPanel.module.css";
 import FixtureView, { type FixtureMatch, type GroupTableView } from "../torneos/FixtureView";
 import ScheduleView from "../torneos/ScheduleView";
@@ -196,11 +197,22 @@ async function readError(response: Response) {
  * Pestaña Torneos (Premium): crear torneos con canchas bloqueadas, ver
  * inscriptos, marcar pagos y armar el fixture de cada categoría.
  */
-export default function TournamentsPanel({ slug }: { slug: string }) {
+export default function TournamentsPanel({
+  slug,
+  initialTournamentId = null,
+}: {
+  slug: string;
+  /** Torneo abierto según la dirección (?torneo=), para que recargar no lo cierre. */
+  initialTournamentId?: string | null;
+}) {
   const apiBase = `/api/businesses/slug/${encodeURIComponent(slug)}/tournaments`;
   const [tournaments, setTournaments] = useState<TournamentSummary[] | null>(null);
   const [courts, setCourts] = useState<Court[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedIdState] = useState<string | null>(initialTournamentId);
+  const setSelectedId = (id: string | null) => {
+    setSelectedIdState(id);
+    setUrlQuery({ torneo: id });
+  };
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
