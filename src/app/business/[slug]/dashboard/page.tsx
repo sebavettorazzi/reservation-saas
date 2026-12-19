@@ -16,10 +16,15 @@ type PageProps = {
   params: Promise<{
     slug: string;
   }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function BusinessDashboardPage({ params }: PageProps) {
+export default async function BusinessDashboardPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  // ?tab=...&torneo=... : al recargar se vuelve a la misma pestaña y torneo.
+  const query = await searchParams;
+  const tab = typeof query.tab === "string" ? query.tab : null;
+  const tournamentId = typeof query.torneo === "string" ? query.torneo : null;
   const user = await getCurrentUser();
   const business = user ? await getOwnedBusiness(user, slug) : null;
 
@@ -39,6 +44,8 @@ export default async function BusinessDashboardPage({ params }: PageProps) {
       slug={slug}
       plan={business.plan}
       upgradeUrl={process.env.PREMIUM_UPGRADE_URL?.trim() || null}
+      initialTab={tab}
+      initialTournamentId={tournamentId}
     />
   );
 }

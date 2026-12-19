@@ -6,6 +6,7 @@ import OwnerAlertsCard from "./OwnerAlertsCard";
 import TournamentsPanel from "./TournamentsPanel";
 import BusinessDashboardClient, { type DashboardTab } from "../dashboard/BusinessDashboardClient";
 import { hasFeature, type Plan } from "@/lib/plans";
+import { setUrlQuery } from "@/lib/url-query";
 import styles from "./page.module.css";
 
 type PremiumMetric = {
@@ -124,6 +125,7 @@ type ExpenseForm = {
   notes: string;
 };
 type PremiumTab = DashboardTab | "analytics" | "finances" | "tournaments";
+const PREMIUM_TABS: PremiumTab[] = ["appointments", "hours", "settings", "analytics", "finances", "tournaments"];
 
 const EMPTY_EXPENSE_FORM: ExpenseForm = {
   title: "",
@@ -805,12 +807,23 @@ export default function PremiumDashboardClient({
   slug,
   plan,
   upgradeUrl,
+  initialTab = null,
+  initialTournamentId = null,
 }: {
   slug: string;
   plan: Plan;
   upgradeUrl: string | null;
+  /** Pestaña de la dirección (?tab=), para que recargar no vuelva a la Agenda. */
+  initialTab?: string | null;
+  initialTournamentId?: string | null;
 }) {
-  const [activeTab, setActiveTab] = useState<PremiumTab>("appointments");
+  const [activeTab, setActiveTabState] = useState<PremiumTab>(
+    PREMIUM_TABS.includes(initialTab as PremiumTab) ? (initialTab as PremiumTab) : "appointments"
+  );
+  const setActiveTab = (tab: PremiumTab) => {
+    setActiveTabState(tab);
+    setUrlQuery({ tab: tab === "appointments" ? null : tab, ...(tab === "tournaments" ? {} : { torneo: null }) });
+  };
   const tabs: { id: PremiumTab; label: string; locked: boolean }[] = [
     { id: "appointments", label: "Agenda", locked: false },
     { id: "hours", label: "Horarios", locked: false },
@@ -839,7 +852,7 @@ export default function PremiumDashboardClient({
         ))}
       </nav>
       {activeTab === "tournaments" ? (
-        activeLocked ? <PremiumUpsell view="tournaments" upgradeUrl={upgradeUrl} /> : <TournamentsPanel slug={slug} />
+        activeLocked ? <PremiumUpsell view="tournaments" upgradeUrl={upgradeUrl} /> : <TournamentsPanel slug={slug} initialTournamentId={initialTournamentId} />
       ) : activeTab === "analytics" || activeTab === "finances" ? (
         activeLocked ? (
           <PremiumUpsell view={activeTab} upgradeUrl={upgradeUrl} />
