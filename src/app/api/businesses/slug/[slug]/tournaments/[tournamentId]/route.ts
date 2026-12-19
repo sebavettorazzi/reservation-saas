@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { TournamentActionSchema } from "@/contracts/tournament.contract";
 import {
   clearFixture,
+  drawUnzonedGroups,
   clearTournamentSchedule,
   deleteTournament,
   generateFixture,
@@ -111,6 +112,22 @@ export async function POST(req: Request, context: Context) {
     case "clear_fixture": {
       const ok = await clearFixture(businessId, input.categoryId);
       return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Categoría no encontrada." }, { status: 404 });
+    }
+    case "draw_unzoned": {
+      const result = await drawUnzonedGroups(businessId, input.categoryId, input.groupSize);
+      switch (result.status) {
+        case "not_found":
+          return NextResponse.json({ error: "Categoría no encontrada." }, { status: 404 });
+        case "no_fixture":
+          return NextResponse.json({ error: "Primero armá el fixture de la categoría." }, { status: 409 });
+        case "not_enough_teams":
+          return NextResponse.json(
+            { error: "Hacen falta al menos 3 sin zona. Con menos, ubicalas una por una con \"Elegir zona o editar\"." },
+            { status: 409 }
+          );
+        case "ok":
+          return NextResponse.json(result);
+      }
     }
   }
 }

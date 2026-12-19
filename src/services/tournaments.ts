@@ -834,6 +834,96 @@ export async function setTeamGroup(
   };
 }
 
+export type DrawUnzonedResult =
+  | { status: "ok"; groups: string[]; matches: number; knockout: "rebuilt" | "kept_started" }
+  | { status: "not_found" }
+  | { status: "no_fixture" }
+  | { status: "not_enough_teams" };
+
+/**
+ * Arma zonas nuevas (C, D...) con las parejas que quedaron sin zona, con el
+ * fixture ya armado y aunque haya resultados: las zonas existentes no se
+ * tocan. Si el cuadro todavía no empezó, se rearma con todas las zonas.
+ */
+export async function drawUnzonedGroups(
+  businessId: string,
+  categoryId: string,
+  groupSize: 3 | 4,
+  random?: () => number
+): Promise<DrawUnzonedResult> {
+  const category = await prisma.tournamentCategory.findFirst({
+    where: { id: categoryId, tournament: { businessId } },
+    select: {
+      id: true,
+      tournamentId: true,
+      qualifiersPerGroup: true,
+      teams: { orderBy: { createdAt: "asc" }, select: { id: true, groupLabel: true } },
+      matches: {
+        select: { stage: true, groupLabel: true, status: true, pointLog: true, manualSets: true },
+      },
+    },
+  });
+  if (!category) return { status: "not_found" };
+  if (category.matches.length === 0) return { status: "no_fixture" };
+
+  const unzoned = category.teams.filter((team) => !team.groupLabel).map((team) => team.id);
+  if (unzoned.length < 3) return { status: "not_enough_teams" };
+
+  const used = new Set(category.teams.map((team) => team.groupLabel).filter((label): label is string => !!label));
+  const free = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").filter((letter) => !used.has(letter));
+  const drawn = drawGroups(unzoned, groupSize, random).map((group, index) => ({ ...group, label: free[index] }));
+
+  const base = { tournamentId: category.tournamentId, categoryId: category.id };
+  const groupMatches = drawn.flatMap((group) =>
+    roundRobin(group).map((match) => ({
+      ...base,
+      stage: "GROUP" as const,
+      groupLabel: group.label,
+      position: match.position,
+      teamAId: match.teamAId,
+      teamBId: match.teamBId,
+    }))
+  );
+
+  const hasScore = (match: { status: string; pointLog: string; manualSets: unknown }) =>
+    match.status !== "PENDING" || match.pointLog !== "" || match.manualSets !== null;
+  const knockoutStarted = category.matches.some((match) => match.stage === "KNOCKOUT" && hasScore(match));
+  const allGroups = [
+    ...[...used].sort().map((label) => ({
+      label,
+      teamIds: category.teams.filter((team) => team.groupLabel === label).map((team) => team.id),
+    })),
+    ...drawn,
+  ];
+
+  await prisma.$transaction(async (tx) => {
+    for (const group of drawn) {
+      await tx.tournamentTeam.updateMany({ where: { id: { in: group.teamIds } }, data: { groupLabel: group.label } });
+    }
+    await tx.tournamentMatch.createMany({ data: groupMatches });
+    if (!knockoutStarted) {
+      await tx.tournamentMatch.deleteMany({ where: { categoryId: category.id, stage: "KNOCKOUT" } });
+      await tx.tournamentMatch.createMany({
+        data: buildKnockout(allGroups, category.qualifiersPerGroup).map((match) => ({
+          ...base,
+          stage: "KNOCKOUT" as const,
+          round: match.round,
+          position: match.position,
+          slotALabel: match.slotALabel,
+          slotBLabel: match.slotBLabel,
+        })),
+      });
+    }
+  });
+
+  return {
+    status: "ok",
+    groups: drawn.map((group) => group.label),
+    matches: groupMatches.length,
+    knockout: knockoutStarted ? "kept_started" : "rebuilt",
+  };
+}
+
 export type CourtTournamentBlock = { staffId: string; start: Date; end: Date; label: string };
 
 /**

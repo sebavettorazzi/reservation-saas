@@ -948,6 +948,12 @@ function TournamentDetailView({
           onEditTeam={(team, body, okText) =>
             send(`${url}/teams/${team.id}`, { method: "PATCH", body: JSON.stringify(body) }, okText)
           }
+          onDrawUnzoned={(groupSize) =>
+            action(
+              { action: "draw_unzoned", categoryId: category.id, groupSize },
+              `Zonas nuevas armadas en ${category.name}. Las que ya estaban quedaron igual.`
+            )
+          }
           onAddTeam={(body, okText) => send(`${url}/register`, { method: "POST", body: JSON.stringify(body) }, okText)}
           onRemoveTeam={(team) => {
             if (window.confirm(`¿Dar de baja a ${team.name}?`)) {
@@ -1023,6 +1029,7 @@ function CategoryCard({
   onEditTeam,
   onRemoveTeam,
   onAddTeam,
+  onDrawUnzoned,
   onGenerate,
   onClear,
   onMatchClick,
@@ -1038,6 +1045,8 @@ function CategoryCard({
   onRemoveTeam: (team: Team) => void;
   /** Inscribe una pareja desde el panel (padel). */
   onAddTeam: (body: object, okText: string) => Promise<boolean>;
+  /** Arma zonas nuevas con las parejas sin zona (fixture ya armado). */
+  onDrawUnzoned: (groupSize: 3 | 4) => void;
   onGenerate: (option: FormatOption) => void;
   onClear: () => void;
   onMatchClick: (match: Match) => void;
@@ -1052,6 +1061,7 @@ function CategoryCard({
   const [editingId, setEditingId] = useState<string | null>(null);
   const football = sport === "FOOTBALL";
   const word = teamsWord(sport);
+  const unzoned = category.hasFixture ? category.teams.filter((team) => !team.groupLabel).length : 0;
 
   return (
     <section className={styles.card}>
@@ -1160,6 +1170,25 @@ function CategoryCard({
             </li>
           ))}
         </ol>
+      )}
+
+      {unzoned >= 3 && (
+        <div className={styles.teamEditor}>
+          <p className={styles.hint}>
+            Hay {unzoned} {word} sin zona. Podés armarles zonas nuevas por sorteo: las zonas que ya existen y sus
+            resultados no se tocan.
+          </p>
+          <div className={styles.actions}>
+            <button type="button" className={styles.primaryButton} disabled={busy} onClick={() => onDrawUnzoned(3)}>
+              Armar zonas de 3
+            </button>
+            {unzoned >= 4 && (
+              <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => onDrawUnzoned(4)}>
+                Armar zonas de 4
+              </button>
+            )}
+          </div>
+        </div>
       )}
 
       {!football && (

@@ -138,6 +138,12 @@ export const TournamentActionSchema = z.discriminatedUnion("action", [
     qualifiersPerGroup: z.union([z.literal(2), z.literal(3)]),
   }),
   z.object({ action: z.literal("clear_fixture"), categoryId: z.string().uuid() }),
+  /** Zonas nuevas con las parejas sin zona, sin tocar las que ya existen. */
+  z.object({
+    action: z.literal("draw_unzoned"),
+    categoryId: z.string().uuid(),
+    groupSize: z.union([z.literal(3), z.literal(4)]),
+  }),
   z.object({
     action: z.literal("update_settings"),
     askAvailability: z.boolean().optional(),
