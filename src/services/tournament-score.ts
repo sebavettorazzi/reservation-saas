@@ -199,6 +199,37 @@ export function manualWinner(result: ManualResult, rules: ScoreRules = DEFAULT_R
   return null;
 }
 
+/**
+ * Revisa un resultado cargado a mano antes de guardarlo: cada set tiene que
+ * estar terminado (6 con 2 de diferencia, o 7-5 / 7-6) y el super tie-break,
+ * a 10 con 2 de diferencia (10-8, 11-9, 12-10...). Devuelve el error o null.
+ */
+export function manualSetsError(sets: { a: number; b: number }[], rules: ScoreRules = DEFAULT_RULES): string | null {
+  const won = { A: 0, B: 0 };
+  for (const [index, set] of sets.entries()) {
+    const label = `Set ${index + 1}`;
+    if (won.A === rules.setsToWin || won.B === rules.setsToWin) return "Sobran sets: el partido ya estaba definido.";
+    const high = Math.max(set.a, set.b);
+    const low = Math.min(set.a, set.b);
+    const isSuper = rules.superTiebreak && index === rules.setsToWin * 2 - 2 && won.A === won.B;
+    if (isSuper) {
+      if (high < 10 || high - low < 2 || (high > 10 && high - low !== 2)) {
+        return `Super tie-break ${set.a}-${set.b}: se gana a 10 con 2 de diferencia (10-8, 11-9, 12-10...).`;
+      }
+    } else {
+      const g = rules.gamesPerSet;
+      const normal = high === g && high - low >= 2;
+      const long = high === g + 1 && (low === g - 1 || low === g);
+      if (!normal && !long) {
+        return `${label} ${set.a}-${set.b}: se gana a ${g} con 2 de diferencia, o ${g + 1}-${g - 1} / ${g + 1}-${g} con tie-break.`;
+      }
+    }
+    won[set.a > set.b ? "A" : "B"]++;
+  }
+  if (won.A < rules.setsToWin && won.B < rules.setsToWin) return "Falta un set: el partido todavía no tiene ganador.";
+  return null;
+}
+
 /** "6-4 3-6 10-8": el super tie-break se muestra con sus puntos. */
 export function formatSets(sets: SetScore[]) {
   return sets.map((set) => (set.tiebreak && set.a + set.b === 1 ? `${set.tiebreak.a}-${set.tiebreak.b}` : `${set.a}-${set.b}`)).join(" ");

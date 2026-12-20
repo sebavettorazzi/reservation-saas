@@ -11,7 +11,7 @@ import {
   type ResultMatch,
   type ResultTeam,
 } from "./tournament-results";
-import { DEFAULT_RULES, manualWinner, scoreFromPoints, trimPointLog, type ScoreRules, type Side } from "./tournament-score";
+import { DEFAULT_RULES, manualSetsError, manualWinner, scoreFromPoints, trimPointLog, type ScoreRules, type Side } from "./tournament-score";
 import {
   MATCH_SLOT_MINUTES,
   scheduleMatches,
@@ -1185,6 +1185,8 @@ async function scoreMatchWhere(where: Prisma.TournamentMatchWhereInput, input: S
       break;
     }
     case "manual": {
+      const problem = manualSetsError(input.sets, rules);
+      if (problem) return { status: "rejected", message: problem };
       const winner = manualWinner({ sets: input.sets }, rules);
       if (!winner) return { status: "invalid_result" };
       data = { pointLog: "", manualSets: input.sets, status: "FINISHED", winner };
