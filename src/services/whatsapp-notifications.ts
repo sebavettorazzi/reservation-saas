@@ -35,7 +35,7 @@ export type DispatchSummary = {
 type Outcome = "sent" | "simulated" | "skipped" | "failed" | "retrying";
 
 const notificationInclude = {
-  business: { select: { name: true, plan: true } },
+  business: { select: { name: true, plan: true, suspendedAt: true } },
   appointment: {
     select: {
       id: true,
@@ -127,6 +127,10 @@ async function claimNotification(notificationId: string, now: Date) {
 
 function getSkipReason(notification: QueuedNotification, now: Date) {
   const { appointment, business } = notification;
+
+  if (business.suspendedAt) {
+    return "El negocio está suspendido.";
+  }
 
   if (notification.kind === "CUSTOMER_CONFIRMATION") {
     return !hasFeature(business.plan, "whatsappConfirmation")
@@ -288,7 +292,7 @@ export async function notifyOwner(
       select: {
         businessId: true,
         startTime: true,
-        business: { select: { name: true, plan: true, ownerAlertPhone: true } },
+        business: { select: { name: true, plan: true, ownerAlertPhone: true, suspendedAt: true } },
         customer: { select: { name: true, phone: true } },
         staff: { select: { name: true } },
         service: { select: { name: true } },
@@ -297,7 +301,12 @@ export async function notifyOwner(
 
     const recipient = appointment?.business.ownerAlertPhone?.trim();
 
-    if (!appointment || !recipient || !hasFeature(appointment.business.plan, "whatsappOwnerAlerts")) {
+    if (
+      !appointment ||
+      !recipient ||
+      appointment.business.suspendedAt ||
+      !hasFeature(appointment.business.plan, "whatsappOwnerAlerts")
+    ) {
       return null;
     }
 
@@ -360,7 +369,7 @@ async function findAppointmentForReply(from: string, token: string | null, repli
     status: true,
     startTime: true,
     customer: { select: { phone: true } },
-    business: { select: { name: true } },
+    business: { select: { name: true, suspendedAt: true } },
   } as const;
 
   if (token) {
@@ -429,7 +438,8 @@ export async function handleInboundReply(reply: InboundReply, sender: WhatsAppSe
     return;
   }
 
-  if (appointment.status !== "PENDING" || appointment.startTime <= new Date()) {
+  // Con el negocio suspendido no se toca la reserva ni se contesta.
+  if (appointment.business.suspendedAt || appointment.status !== "PENDING" || appointment.startTime <= new Date()) {
     return;
   }
 

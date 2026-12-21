@@ -75,6 +75,10 @@ model Business {
   /// URL https. Vacío = sin logo / portada genérica.
   logoUrl       String?
   coverImageUrl String?
+  /// Suspendido desde /superadmin (por ejemplo, un cliente que dejó el
+  /// servicio): sin panel, sin reservas públicas ni torneos y sin WhatsApp.
+  /// No borra nada; null = activo.
+  suspendedAt   DateTime?
   ownerId     String
   createdAt   DateTime         @default(now())
 

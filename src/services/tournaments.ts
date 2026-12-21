@@ -228,8 +228,8 @@ export type PublicTournamentListItem = {
  * después los próximos (el más cercano arriba) y al final los terminados.
  */
 export async function listPublicTournaments(slug: string) {
-  const business = await prisma.business.findUnique({
-    where: { slug },
+  const business = await prisma.business.findFirst({
+    where: { slug, suspendedAt: null },
     select: { id: true, name: true, plan: true, logoUrl: true },
   });
   if (!business || !hasFeature(business.plan, "tournaments")) return null;
@@ -464,7 +464,7 @@ export async function deleteTournament(businessId: string, tournamentId: string)
 /** Torneo para la página pública: sin teléfonos. Null si no existe o el negocio no tiene torneos. */
 export async function getPublicTournament(slug: string, tournamentId: string) {
   const tournament = await prisma.tournament.findFirst({
-    where: { id: tournamentId, business: { slug } },
+    where: { id: tournamentId, business: { slug, suspendedAt: null } },
     include: {
       business: { select: { name: true, slug: true, plan: true, logoUrl: true } },
       courts: { select: { staff: { select: { id: true, name: true } } } },
@@ -1546,8 +1546,9 @@ export async function revokeScorerLink(businessId: string, matchId: string) {
 
 /** Partido del link de marcador, con lo justo para la pantalla (sin teléfonos). */
 export async function getScorerMatch(token: string) {
-  const match = await prisma.tournamentMatch.findUnique({
-    where: { scorerToken: token },
+  // Con el negocio suspendido el link del marcador deja de andar.
+  const match = await prisma.tournamentMatch.findFirst({
+    where: { scorerToken: token, tournament: { business: { suspendedAt: null } } },
     select: {
       ...MATCH_SELECT,
       tournament: {
@@ -1608,7 +1609,7 @@ export async function getScorerMatch(token: string) {
  */
 export async function getTournamentVersion(slug: string, tournamentId: string) {
   const tournament = await prisma.tournament.findFirst({
-    where: { id: tournamentId, business: { slug } },
+    where: { id: tournamentId, business: { slug, suspendedAt: null } },
     select: {
       status: true,
       matches: {

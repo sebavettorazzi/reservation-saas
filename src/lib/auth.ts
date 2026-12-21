@@ -62,13 +62,45 @@ export async function getOwnedBusiness(user: { id: string; email: string }, slug
     return prisma.business.findUnique({ where: { slug }, select });
   }
 
+  // Un negocio suspendido solo lo ve el super admin (para revisarlo o reactivarlo).
   return prisma.business.findFirst({
     where: {
       slug,
+      suspendedAt: null,
       OR: [{ ownerId: user.id }, { members: { some: { userId: user.id } } }],
     },
     select,
   });
+}
+
+/** true si el usuario es admin del negocio `slug` y ese negocio está suspendido. */
+export async function isSuspendedAdmin(user: { id: string }, slug: string) {
+  const business = await prisma.business.findFirst({
+    where: {
+      slug,
+      suspendedAt: { not: null },
+      OR: [{ ownerId: user.id }, { members: { some: { userId: user.id } } }],
+    },
+    select: { id: true },
+  });
+  return Boolean(business);
+}
+
+/**
+ * true si el usuario administra algún negocio y todos están suspendidos: no
+ * puede entrar. Un usuario sin negocios (o con alguno activo) no queda bloqueado.
+ */
+export async function isLockedBySuspension(user: { id: string; email: string }) {
+  if (isSuperAdminEmail(user.email)) {
+    return false;
+  }
+
+  const businesses = await prisma.business.findMany({
+    where: { OR: [{ ownerId: user.id }, { members: { some: { userId: user.id } } }] },
+    select: { suspendedAt: true },
+  });
+
+  return businesses.length > 0 && businesses.every((business) => business.suspendedAt !== null);
 }
 
 /** A dónde mandar al usuario después de entrar. */
@@ -80,6 +112,7 @@ export async function getHomePath(user: { id: string; email: string }) {
   const business = await prisma.business.findFirst({
     where: {
       slug: { not: null },
+      suspendedAt: null,
       OR: [{ ownerId: user.id }, { members: { some: { userId: user.id } } }],
     },
     orderBy: { createdAt: "asc" },

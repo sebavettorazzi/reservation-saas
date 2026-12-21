@@ -11,6 +11,7 @@ function getArgentinaDayBounds(dateValue: string) {
 
 export async function listBookingBusinesses() {
   return prisma.business.findMany({
+    where: { suspendedAt: null },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -31,9 +32,13 @@ export async function listBookingBusinesses() {
 }
 
 /** Tarifas que se pueden reservar: las que tienen al menos una cancha activa. */
-export async function listBusinessServices(businessId: string) {
+export async function listBusinessServices(businessId: string, options: { includeSuspended?: boolean } = {}) {
   return prisma.service.findMany({
-    where: { businessId, staff: { some: { staff: { active: true } } } },
+    where: {
+      businessId,
+      ...(options.includeSuspended ? {} : { business: { suspendedAt: null } }),
+      staff: { some: { staff: { active: true } } },
+    },
     orderBy: [{ duration: "asc" }, { price: "asc" }, { name: "asc" }],
     select: {
       id: true,
@@ -51,9 +56,13 @@ export async function listBusinessServices(businessId: string) {
   });
 }
 
-export async function getBusinessBySlug(slug: string) {
-  const business = await prisma.business.findUnique({
-    where: { slug },
+/**
+ * Negocio para la página pública. Null si no existe o está suspendido (salvo
+ * includeSuspended, para que el super admin pueda ver la página igual).
+ */
+export async function getBusinessBySlug(slug: string, options: { includeSuspended?: boolean } = {}) {
+  const business = await prisma.business.findFirst({
+    where: { slug, ...(options.includeSuspended ? {} : { suspendedAt: null }) },
     select: {
       id: true,
       name: true,
@@ -87,7 +96,7 @@ export async function getBusinessBySlug(slug: string) {
     return null;
   }
 
-  const services = await listBusinessServices(business.id);
+  const services = await listBusinessServices(business.id, options);
 
   return {
     ...business,

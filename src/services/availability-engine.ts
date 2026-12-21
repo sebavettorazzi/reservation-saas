@@ -77,6 +77,7 @@ export async function getAvailableSlots(
   const service = await prisma.service.findFirst({
     where: { id: serviceId, businessId },
     include: {
+      business: { select: { suspendedAt: true } },
       staff: {
         // Las canchas desactivadas no se ofrecen.
         where: { staff: { active: true } },
@@ -94,6 +95,11 @@ export async function getAvailableSlots(
 
   if (!service) {
     throw new Error("Service not found");
+  }
+
+  // Negocio suspendido desde /superadmin: no se ofrece ningún horario.
+  if (service.business.suspendedAt) {
+    return [];
   }
 
   const { start, end } = getArgentinaDayBounds(parts);

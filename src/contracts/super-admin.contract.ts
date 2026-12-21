@@ -39,6 +39,8 @@ export const CreateBusinessSchema = z.object({
 
 export const ChangePlanSchema = z.object({ plan: PlanSchema });
 
+export const SetSuspendedSchema = z.object({ suspended: z.boolean() });
+
 export const SetPasswordSchema = z.object({ password: PasswordSchema });
 
 export type AdminAccountInput = z.infer<typeof AdminAccountSchema>;

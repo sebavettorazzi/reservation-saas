@@ -29,7 +29,7 @@ export async function POST(req: Request, context: Context) {
   }
 
   const tournament = await prisma.tournament.findFirst({
-    where: { id: tournamentId, business: { slug } },
+    where: { id: tournamentId, business: { slug, suspendedAt: null } },
     select: { sport: true, business: { select: { plan: true } } },
   });
   if (!tournament || !hasFeature(tournament.business.plan, "tournaments")) {

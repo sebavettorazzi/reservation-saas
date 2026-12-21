@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSuperAdmin } from "@/lib/auth";
 import { getBusinessBySlug } from "@/services/business-catalog";
 
 type Context = {
@@ -10,7 +11,8 @@ type Context = {
 export async function GET(_req: Request, context: Context) {
   try {
     const { slug } = await context.params;
-    const business = await getBusinessBySlug(slug);
+    const superAdmin = await getSuperAdmin().catch(() => null);
+    const business = await getBusinessBySlug(slug, { includeSuspended: Boolean(superAdmin) });
 
     if (!business) {
       return NextResponse.json(
