@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
-import { createUserSession, getHomePath, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { createUserSession, getHomePath, isLockedBySuspension, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { bootstrapSuperAdmin } from "@/lib/superadmin";
@@ -28,6 +28,13 @@ export async function POST(req: Request) {
 
     if (!user || !verifyPassword(body.password, user.passwordHash)) {
       return NextResponse.json({ error: "Credenciales inválidas." }, { status: 401 });
+    }
+
+    if (await isLockedBySuspension(user)) {
+      return NextResponse.json(
+        { error: "El servicio de este negocio está suspendido. Escribinos si querés volver a usarlo." },
+        { status: 403 }
+      );
     }
 
     if (!user.passwordHash.includes(":")) {

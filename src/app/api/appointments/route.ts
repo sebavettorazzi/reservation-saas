@@ -52,7 +52,7 @@ export async function POST(req: Request) {
         businessId,
       },
       include: {
-        business: { select: { plan: true, name: true } },
+        business: { select: { plan: true, name: true, suspendedAt: true } },
       },
     });
 
@@ -60,6 +60,13 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Service not found for this business" },
         { status: 404 }
+      );
+    }
+
+    if (service.business.suspendedAt) {
+      return NextResponse.json(
+        { error: "Este negocio no está tomando reservas online por el momento." },
+        { status: 403 }
       );
     }
 

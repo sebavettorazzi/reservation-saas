@@ -18,6 +18,15 @@ Cada negocio tiene su propio logo y su portada (columnas `logoUrl` y `coverImage
 
 Vacío = sin logo (la página arranca sin el espacio de arriba) o portada genérica (degradé verde). 2 de Abril quedó con el logo de Malvinas y la foto de la cancha de siempre.
 
+## Suspender un negocio
+
+Para un cliente que deja el servicio: en la tarjeta del negocio, **Suspender negocio** y confirmar.
+
+- Sus admins no pueden entrar (el login les dice que el servicio está suspendido) y las sesiones abiertas pierden acceso al panel.
+- La página pública y los torneos muestran "Servicio no disponible"; no se puede reservar ni inscribirse, y los links de marcador dejan de andar.
+- No sale ningún WhatsApp (confirmaciones, avisos al dueño ni respuestas).
+- No se borra nada. **Reactivar negocio** deja todo como estaba. El super admin sigue viendo el panel y la página pública del negocio suspendido.
+
 ## Quién entra
 
 El acceso no depende de nada que esté en el repo (que es público). Lo define la variable de entorno:

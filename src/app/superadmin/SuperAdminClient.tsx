@@ -223,6 +223,7 @@ type RunFn = (action: () => Promise<string>) => Promise<boolean>;
 
 function BusinessCard({ business, run }: { business: SuperAdminBusiness; run: RunFn }) {
   const [pendingPlan, setPendingPlan] = useState<Plan | null>(null);
+  const [pendingStatus, setPendingStatus] = useState(false);
   const [addingAdmin, setAddingAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
   const slug = business.slug ?? "";
@@ -250,15 +251,38 @@ function BusinessCard({ business, run }: { business: SuperAdminBusiness; run: Ru
     }
   }
 
+  const suspended = Boolean(business.suspendedAt);
+
+  async function toggleSuspended() {
+    setBusy(true);
+    const ok = await run(async () => {
+      await send(`/api/superadmin/businesses/${slug}/status`, "PATCH", { suspended: !suspended });
+      return suspended
+        ? `${business.name} quedó activo otra vez: panel, reservas y WhatsApp como estaban.`
+        : `${business.name} quedó suspendido. No se borró nada; podés reactivarlo cuando quieras.`;
+    });
+    setBusy(false);
+
+    if (ok) {
+      setPendingStatus(false);
+    }
+  }
+
   const { counts } = business;
 
   return (
-    <article className={styles.card}>
+    <article className={suspended ? `${styles.card} ${styles.cardSuspended}` : styles.card}>
       <div className={styles.cardTop}>
         <div>
-          <h2>{business.name}</h2>
+          <h2>
+            {business.name}
+            {suspended ? <span className={styles.suspendedBadge}>Suspendido</span> : null}
+          </h2>
           <p className={styles.muted}>
             /{slug} · {categoryLabel(business.category)}
+            {business.suspendedAt
+              ? ` · desde el ${new Date(business.suspendedAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}`
+              : ""}
           </p>
         </div>
         <div className={styles.segmented} aria-label="Plan">
@@ -291,6 +315,27 @@ function BusinessCard({ business, run }: { business: SuperAdminBusiness; run: Ru
         </div>
       ) : null}
 
+      {pendingStatus ? (
+        <div className={styles.confirmRow}>
+          <span>
+            {suspended
+              ? `¿Reactivar ${business.name}? Vuelven el panel, las reservas online, los torneos y los WhatsApp.`
+              : `¿Suspender ${business.name}? Sus admins no van a poder entrar, la página pública y los torneos muestran "Servicio no disponible" y no sale ningún WhatsApp. No se borra nada.`}
+          </span>
+          <button
+            type="button"
+            className={suspended ? styles.primaryButton : styles.dangerButton}
+            disabled={busy}
+            onClick={toggleSuspended}
+          >
+            {suspended ? "Reactivar" : "Suspender"}
+          </button>
+          <button type="button" className={styles.ghostButton} onClick={() => setPendingStatus(false)}>
+            Cancelar
+          </button>
+        </div>
+      ) : null}
+
       <p className={styles.meta}>
         {counts.resources === 0 && counts.services === 0
           ? "Sin canchas ni servicios cargados"
@@ -315,6 +360,16 @@ function BusinessCard({ business, run }: { business: SuperAdminBusiness; run: Ru
       </ul>
 
       <BrandingRow business={business} run={run} />
+
+      {!pendingStatus ? (
+        <button
+          type="button"
+          className={suspended ? styles.linkButton : styles.dangerLink}
+          onClick={() => setPendingStatus(true)}
+        >
+          {suspended ? "Reactivar negocio" : "Suspender negocio"}
+        </button>
+      ) : null}
 
       {addingAdmin ? (
         <AddAdminForm

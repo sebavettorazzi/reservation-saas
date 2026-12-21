@@ -23,6 +23,7 @@ export async function listBusinessesForSuperAdmin() {
       plan: true,
       logoUrl: true,
       coverImageUrl: true,
+      suspendedAt: true,
       createdAt: true,
       owner: { select: userSummary },
       members: {
@@ -33,9 +34,10 @@ export async function listBusinessesForSuperAdmin() {
     },
   });
 
-  return businesses.map(({ members, _count, createdAt, ...business }) => ({
+  return businesses.map(({ members, _count, createdAt, suspendedAt, ...business }) => ({
     ...business,
     createdAt: createdAt.toISOString(),
+    suspendedAt: suspendedAt?.toISOString() ?? null,
     admins: [
       { ...business.owner, role: "OWNER" as const },
       ...members
@@ -224,4 +226,29 @@ export async function updateBusinessBranding(slug: string, branding: { logoUrl: 
   });
 
   return { status: "ok" as const, branding: updated };
+}
+
+/**
+ * Suspende o reactiva un negocio. Suspendido: sus admins no entran al panel,
+ * la página pública y los torneos muestran "Servicio no disponible" y no sale
+ * ningún WhatsApp. No borra nada: al reactivarlo queda todo como estaba.
+ */
+export async function setBusinessSuspended(slug: string, suspended: boolean) {
+  const business = await prisma.business.findUnique({ where: { slug }, select: { id: true, suspendedAt: true } });
+
+  if (!business) {
+    return { status: "business_not_found" as const };
+  }
+
+  if (Boolean(business.suspendedAt) === suspended) {
+    return { status: "ok" as const, suspendedAt: business.suspendedAt?.toISOString() ?? null };
+  }
+
+  const updated = await prisma.business.update({
+    where: { id: business.id },
+    data: { suspendedAt: suspended ? new Date() : null },
+    select: { suspendedAt: true },
+  });
+
+  return { status: "ok" as const, suspendedAt: updated.suspendedAt?.toISOString() ?? null };
 }

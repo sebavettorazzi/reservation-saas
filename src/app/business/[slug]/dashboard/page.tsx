@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getCurrentUser, getOwnedBusiness } from "@/lib/auth";
+import { getCurrentUser, getOwnedBusiness, isSuspendedAdmin } from "@/lib/auth";
 import { parseSubdomainAliases, resolveTenantSlug } from "@/lib/tenant-host";
 import PremiumDashboardClient from "../premium/PremiumDashboardClient";
 
@@ -27,6 +27,11 @@ export default async function BusinessDashboardPage({ params, searchParams }: Pa
   const tournamentId = typeof query.torneo === "string" ? query.torneo : null;
   const user = await getCurrentUser();
   const business = user ? await getOwnedBusiness(user, slug) : null;
+
+  if (!business && user && (await isSuspendedAdmin(user, slug))) {
+    // Negocio suspendido: el layout ya muestra "Servicio no disponible".
+    return null;
+  }
 
   if (!business) {
     // En el subdominio del negocio (2deabril.femori.ar/admin) se vuelve a /admin.
